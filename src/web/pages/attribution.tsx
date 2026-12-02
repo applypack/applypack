@@ -3,6 +3,7 @@ import type { FC } from 'hono/jsx';
 import { adzunaAttribution } from '../../fetchers/adzuna';
 import { FRANCE_TRAVAIL_LICENCE_URL } from '../../fetchers/francetravail';
 import { t } from '../../i18n/t';
+import { safeHref } from '../format';
 
 /*
  * What a vendor's terms make us say next to a listing (ADR 0034). The
@@ -13,6 +14,15 @@ import { t } from '../../i18n/t';
  * That wording is the vendor's and is never translated (`translate="no"`);
  * only our own labels around it come from the catalog (ADR 0061).
  */
+
+export const CeruleanLink: FC<{ url: string; class?: string }> = ({ url, class: cls }) => {
+  if (!safeHref(url)) return <span translate="no">Cerulean</span>;
+  return <a href={url} target="_blank" rel="noopener" translate="no" class={`text-meta text-ink-muted underline ${cls ?? ''}`}>Cerulean</a>;
+};
+
+/** Where the "via" label names an aggregator, Cerulean asks for a link to the original listing. */
+export const ListingSource: FC<{ source: { name: string; atsType: string }; url: string }> = ({ source, url }) =>
+  source.atsType === 'CERULEAN' ? <CeruleanLink url={url} /> : <span translate="no">{source.name}</span>;
 
 export const AdzunaLabel: FC<{ market: string; class?: string }> = ({ market, class: cls }) => {
   const a = adzunaAttribution(market);
@@ -99,6 +109,7 @@ export function sourceLine(
 
 /** The plain-text form for a Telegram line, where an image cannot go. */
 function attributionLine(atsType: string, atsToken: string): string | null {
+  if (atsType === 'CERULEAN') return 'Source: Cerulean';
   if (atsType === 'FRANCETRAVAIL') return `Source: France Travail — licence: ${FRANCE_TRAVAIL_LICENCE_URL}`;
   if (atsType !== 'ADZUNA') return null;
   try {

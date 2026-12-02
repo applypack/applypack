@@ -125,6 +125,7 @@ of truth when the two disagree.
 - 0064 The classifier reports facts, and code computes the fit score *(amends 0028)*
 - 0065 Interview preparation reads the person's own history, for one posting
 - 0066 A tailored copy belongs to its posting; the resume changes from its own page
+- 0067 Read a bounded window of Cerulean listings
 
 Check a proposal against these before touching process layout, sources,
 scheduling, profiles, how the AI is called, the resume score or employer

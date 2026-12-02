@@ -21,6 +21,7 @@ import { fetchAshby } from './ashby';
 import { fetchLarajobs } from './larajobs';
 import { fetchRemoteOk } from './remoteok';
 import { fetchRemotive } from './remotive';
+import { fetchCerulean } from './cerulean';
 import { fetchArbeitnow } from './arbeitnow';
 import { fetchHnHiring } from './hn-hiring';
 import { fetchWorkable } from './workable';
@@ -373,6 +374,8 @@ export async function fetchOne(
       return fetchRemoteOk(company.id);
     case AtsType.REMOTIVE:
       return fetchRemotive(company.id);
+    case AtsType.CERULEAN:
+      return fetchCerulean(company.id, context);
     case AtsType.ARBEITNOW:
       return fetchArbeitnow({ id: company.id, atsToken: company.atsToken });
     case AtsType.HN_HIRING:

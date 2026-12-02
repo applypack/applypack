@@ -142,6 +142,13 @@ const SEED_COMPANIES: SeedCompany[] = [
     careerUrl: 'https://remotive.com',
   },
   {
+    name: 'Cerulean',
+    atsType: AtsType.CERULEAN,
+    atsToken: 'cerulean',
+    careerUrl: 'https://ceruleanjobs.com/',
+    active: false,
+  },
+  {
     // EU-skewed; enable when an EU search is relevant.
     name: 'Arbeitnow Feed',
     atsType: AtsType.ARBEITNOW,

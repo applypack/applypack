@@ -24,6 +24,7 @@ const SOURCE_NAMES: Record<string, string> = {
   WEWORKREMOTELY: 'We Work Remotely',
   HN_HIRING: 'HN Who is hiring',
   HN_JOBS: 'HN Jobs',
+  CERULEAN: 'Cerulean',
   ARBEITNOW: 'Arbeitnow',
   GOLANGPROJECTS: 'Golang Projects',
   WORKINGNOMADS: 'Working Nomads',
