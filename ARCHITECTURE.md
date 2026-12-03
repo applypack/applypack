@@ -236,6 +236,7 @@ src/
   app-version.ts               ← APP_VERSION from package.json: the sidebar, the User-Agent, the update check
   versions.ts                  ← pure: parseVersion, isNewer — release tags compared
   update-check.ts              ← the optional weekly look at GitHub's latest release (off by default)
+  changelog.ts                 ← pure: CHANGELOG.md → releases with their sections, for /whats-new
   text-utils.ts                ← pure helpers: parseTagList, extractJson, extractAtsToken, feedItemKey,
                                  daysSince, hashShortId, maskToken, decideStageStrategy
   text-language.ts             ← pure: which language a posting is in, and the notice that the comparison and the letter are English (TASKS S20)
@@ -262,6 +263,9 @@ src/
   csv.ts                       ← pure: csvCell / csvTable — the BOM, CRLF and the formula guard every export shares
   fingerprint.ts               ← SimHash of a JD body + cross-listing search, pure (ADR 0018)
   apply-link.ts                ← pure: flags an apply link nobody can apply through (ADR 0023)
+  link-safety.ts               ← pure: linkDanger — an address that deceives by its shape, or a host on the list (ADR 0068)
+  link-list.ts                 ← pure: the optional phishing host list — its address, ceilings, parseHostList (ADR 0069)
+  link-list-store.ts           ← the weekly download, the link_list row, the hourly load into link-safety
   countries.{json,ts}          ← the gazetteer: 86 countries, cities, region groups; lookups (pure, ADR 0031)
   location.ts                  ← parseLocation: string + fetcher hints → workplace/countries/regions (pure, ADR 0031)
   location-corpus.json         ← every stored location string on 2026-09-03 with its pinned reading (a test)
@@ -583,6 +587,7 @@ src/
     upload.ts                   ← multipart resume upload helper + 5 MB limit
     employer-mode.ts            ← the switch, cached in the web process; requireEmployerMode on every /screen route
     update-notice.ts            ← the sidebar's "a newer release is out": the check's answer, cached an hour in the web process
+    whats-new.ts                ← the shipped releases and the menu's "new" mark (AppSettings.seenVersion)
     job-facets.ts               ← /jobs place / workplace / posted facets: params, where, chip counts; the list's URLs (jobsHref), the filters in force (pure)
     job-tabs.ts                 ← the job page's tabs: resolveJobTab (explicit, else inferred from match= / letter=), jobHref, the labels with what exists (pure)
     job-pick.ts                 ← the jobs a candidate launcher offers (fit threshold, newest, ?job= kept)
@@ -851,6 +856,8 @@ erDiagram
     Json aiUsage "retired in 2.21.0; the ai_call ledger replaced it"
     Boolean updateCheck "look for a newer release weekly, off by default"
     String latestVersion "the last release the check saw"
+    String seenVersion "the release whose notes were last opened on /whats-new"
+    Boolean linkList "download the list of known phishing hosts weekly, off by default (ADR 0069)"
     Int aiBudgetCents "monthly ceiling on billed AI money, NULL = none (ADR 0055)"
     String aiBudgetAlerted "the last budget warning sent, YYYY-MM:080 / :100"
     Int reapplyDays "the re-apply window, NULL = off (ADR 0056)"
