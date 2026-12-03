@@ -56,7 +56,8 @@
     "postinstall": "node scripts/prisma.cjs generate"
   },
   "overrides": {
-    "deepmerge-ts": "^8.0.2"
+    "deepmerge-ts": "^8.0.2",
+    "effect": "3.22.5"
   },
   "allowScripts": {
     "@embedded-postgres/darwin-arm64": true,
