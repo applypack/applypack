@@ -55,9 +55,16 @@ run, and is never run on this machine.
 - **Its CI waits for the read.** A fork's workflow run is approved only after
   the diff is read; a PR that edits `.github/` is not approved at all before
   Nazar says so.
-- **It lands through a branch of this repo.** A fork PR is not merged as it
-  is: its commits go to a branch here, with what the review changed on top,
-  and that branch gets the PR into `main`.
+- **It lands through an intake branch.** A fork PR is not merged as it is:
+  its commits go to `intake/<PR number>-<short name>` in this repo, with the
+  author's authorship kept and what the review changed as separate commits
+  on top, and that branch gets the PR into `main`, merged with a merge
+  commit (a squash would drop the author from the contributors). CI's
+  *from this repository* job fails on a fork's PR on purpose: it is the
+  lock, and the fork's PR closes as merged by itself once its commits land.
+  There is no `dev` branch in the flow (decided 2026-12-02): `main` is the
+  latest release, and the steps are in CONTRIBUTING.md → "How a change gets
+  in".
 - **What stops the work:** a new network destination, a dependency nobody
   asked for, obfuscated or minified code outside `public/vendor/`, a change
   to how secrets are read, logged or sent, code that writes outside the data

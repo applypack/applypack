@@ -75,15 +75,42 @@ install script needs its line in `allowScripts` in `package.json`
 - By contributing you agree your work is licensed under the
   [MIT license](./LICENSE), the same as the project.
 
-## How a pull request from a fork is handled
+## How a change gets in
 
-Every line of it is read before any of it is run, and it is run in a
-container, never on a maintainer's machine. A change to `package.json`
-scripts or dependencies, the lockfile, `scripts/`, `.github/` or the
-Dockerfile gets a second read and should say in the description why it is
-needed. CI on a fork's PR starts after that read. What is merged is a branch
-of this repository carrying your commits, with your authorship, and whatever
-the review changed on top.
+One branch matters: `main`. It is always the latest release, and it is what
+people install from. Nothing is pushed to it; everything arrives by pull
+request with CI green.
+
+```
+ a maintainer's change      branch ─────────────────────────▶ PR ─▶ main ─▶ tag + release
+
+ your change (a fork)       fork ─▶ PR ─▶ read ─▶ intake/<number>-<name> ─▶ PR ─▶ main
+                                          │            │
+                                     every line    your commits, then fixes,
+                                                   then a run in a container
+```
+
+What that means for a pull request from a fork:
+
+1. **Open it against `main`**, as usual. One check on it will be red:
+   *from this repository*. That is expected and nothing for you to fix. It
+   is the lock that keeps a fork's branch from being merged as it is.
+2. **It is read before it is run.** Every line, and it is run in a
+   container, never on a maintainer's machine. A change to `package.json`
+   scripts or dependencies, the lockfile, `scripts/`, `.github/` or the
+   Dockerfile gets a second read and should say in the description why it is
+   needed. The rest of CI starts after that read.
+3. **Your commits go to an intake branch** of this repository,
+   `intake/<PR number>-<short name>`, with your authorship kept. Whatever
+   the review changes goes on top as separate commits, so you can see what
+   was changed and why.
+4. **The intake branch is merged**, with a merge commit, never a squash.
+   GitHub then marks your pull request as merged by itself, and you are in
+   the contributors list.
+
+You do not need a `dev` branch, a second pull request or special access.
+A dependency update (Dependabot) is treated as outside code too: read
+first, run by CI.
 
 ## PR checklist
 

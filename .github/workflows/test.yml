@@ -7,6 +7,25 @@ on:
     branches: [main]
 
 jobs:
+  # The lock of CONTRIBUTING.md → "How a change gets in": a fork's branch is
+  # never merged as it is. It is read, its commits go to an intake branch of
+  # this repository, and that branch is what gets merged. Checks nothing out
+  # and runs nothing of the pull request.
+  source:
+    name: from this repository
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: A pull request from a fork is not merged as it is
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error title=Expected on a pull request from a fork::Nothing for you to fix. A maintainer reads the change, brings your commits into an intake branch of this repository, and merges that. See CONTRIBUTING.md, How a change gets in."
+            exit 1
+          fi
+
   test:
     name: lint:types + tests + prisma validate
     runs-on: ubuntu-latest
