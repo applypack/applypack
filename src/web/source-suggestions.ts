@@ -3,7 +3,8 @@ import { getSourceKeys } from '../settings';
 import { unlockedSources } from '../source-keys';
 import { listActiveProfiles } from '../profiles';
 import { isBlankProfile } from '../profile-guards';
-import { suggestSources, type SourceSuggestion } from '../starter-packs/suggest';
+import type { Profile } from '@prisma/client';
+import { suggestSources, type SourceSuggestion, type SuggestSearch } from '../starter-packs/suggest';
 
 /**
  * The token-driven feeds the running searches call for, with their state on
@@ -16,7 +17,19 @@ export async function currentSuggestions(): Promise<SourceSuggestion[]> {
     listActiveProfiles(),
     getSourceKeys(),
   ]);
-  return suggestSources(profiles.filter((p) => !isBlankProfile(p)), tracked, { unlocked: unlockedSources(keys) });
+  const searches = await withIndustries(profiles.filter((p) => !isBlankProfile(p)));
+  return suggestSources(searches, tracked, { unlocked: unlockedSources(keys) });
+}
+
+/**
+ * Each search with the sectors its resume shows — the linked resume's, or
+ * every saved resume's while none is linked, since any of them may be picked.
+ * A source called for by a sector (Cerulean, ADR 0067) reads them.
+ */
+export async function withIndustries(profiles: readonly Profile[]): Promise<SuggestSearch[]> {
+  const resumes = await prisma.resume.findMany({ where: { hidden: false }, select: { id: true, industries: true } });
+  const every = resumes.flatMap((r) => r.industries);
+  return profiles.map((p) => ({ ...p, industries: resumes.find((r) => r.id === p.resumeId)?.industries ?? every }));
 }
 
 /** The ones a single press would turn on: not tracked yet, or tracked and switched off. */

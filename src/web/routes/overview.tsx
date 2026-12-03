@@ -84,6 +84,7 @@ overviewRoute.get('/', async (c) => {
       select: {
         id: true,
         title: true,
+        url: true,
         location: true,
         workplace: true,
         countries: true,

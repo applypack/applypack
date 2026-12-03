@@ -11,6 +11,21 @@ const php: SuggestSearch = {
 };
 
 describe('suggestSources', () => {
+  it('offers Cerulean only to a search whose resume or own words name the luxury trade', () => {
+    const anywhere = { ...php, countries: [], regions: [] };
+    const cerulean = (s: SuggestSearch, tracked: Parameters<typeof suggestSources>[1] = []) =>
+      suggestSources([s], tracked).filter((x) => x.atsType === 'CERULEAN');
+    assert.deepEqual(cerulean(anywhere), []);
+    assert.deepEqual(cerulean({ ...anywhere, industries: ['fintech', 'e-commerce', 'retail', 'hospitality'] }), []);
+    // A word inside another is not the trade: "Beautyrest" the mattress, "perfumed".
+    assert.deepEqual(cerulean({ ...anywhere, industries: ['Beautyrest', 'watchmakingsoft'] }), []);
+    const fits = cerulean({ ...anywhere, industries: ['Luxury retail'] }, [{ id: 9, atsType: 'CERULEAN', atsToken: 'cerulean', active: false }]);
+    assert.deepEqual(fits.map((s) => [s.name, s.state, s.companyId, s.reason]), [['Cerulean', 'off', 9, 'Luxury, fashion or beauty in "PHP/Laravel"']]);
+    assert.equal(cerulean({ ...anywhere, roleTypes: ['Jewellery buyer'] }).length, 1);
+    assert.equal(cerulean({ ...anywhere, name: 'Fashion merchandising', stackRequired: [] }).length, 1);
+    assert.equal(cerulean({ ...anywhere, stackRequired: ['cosmetics'] }).length, 1);
+  });
+
   it('offers DOU and Djinni rows for a search that names Ukraine, from its stack', () => {
     const out = suggestSources([php], []);
     assert.deepEqual(

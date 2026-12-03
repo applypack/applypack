@@ -24,10 +24,10 @@ https://applypack.dev/tour.webm)
 
 What it does:
 
-* Checks 33 kinds of source, most of them hourly: twelve ATS vendors
+* Checks 34 kinds of source, most of them hourly: twelve ATS vendors
   (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee,
   Breezy, BambooHR, Pinpoint, Rippling, Personio, Teamtailor) on company
-  boards you pick, twenty aggregators with the monthly HN "Who is
+  boards you pick, twenty-one aggregators with the monthly HN "Who is
   hiring" thread among them, and any RSS or Atom feed you paste
 * An AI classifier reads each full description against your profile.
   "Remote · Germany" is not a US-remote match, and "full-stack" in a

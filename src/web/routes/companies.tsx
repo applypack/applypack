@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { isUniqueViolation, prisma } from '../../db';
 import { logger } from '../../logger';
 import { probeAts } from '../../ats-probe';
-import { classifyFetchCount, healthUpdate, quietReason } from '../../fetchers/source-health';
+import { classifyFetchCount, healthUpdate, quietReason, wasSwitchedOff } from '../../fetchers/source-health';
 import { getSettings, getSourceKeys, pausedFamilies } from '../../settings';
 import { unlockedSources } from '../../source-keys';
 import { toStringArray } from '../../text-utils';
@@ -157,7 +157,9 @@ companiesRoute.get('/companies', async (c) => {
     quiet:
       c.active && !paused.includes(c.atsType)
         ? quietReason(c, now)
-        : null,
+        : !c.active && wasSwitchedOff(c)
+          ? 'off'
+          : null,
   }));
 
   const counts = countsBySegment();
