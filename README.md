@@ -240,7 +240,10 @@ yours before making a subscription your primary engine.
 
 Cheap deterministic filters drop the obvious misses first, so the AI only
 reads postings that might be for you. Everything it reads arrives inside
-untrusted-text markers, so a posting cannot hijack the prompt.
+untrusted-text markers, so a posting cannot hijack the prompt. A link that
+deceives — a look-alike of a known site, a password inside the address, a
+bare IP, a program file — is never drawn as a link: the page says it was
+blocked, why, and which source sent it.
 
 Coverage is two-tier, because the HR vendors have no "all jobs" API:
 **direct boards** for the companies you track (paste a board URL; the form

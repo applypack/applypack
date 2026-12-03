@@ -319,6 +319,7 @@ clause at the start of the affected job/handler. The toggles live on
 | `screeningRetentionDays`         | 90       | How long a screening keeps its applicant files and verdicts before the weekly cleanup deletes it (ADR 0048) |
 | `reapplyDays`                    | null     | Off. 30 / 60 / 90 / 180: a new posting at a company with a job marked Applied inside that many days is turned away before any AI (a watched company on "every posting" excepted). Settings → Applications → Avoid duplicate applications (ADR 0056) |
 | `updateCheck`                    | false    | Off: ApplyPack never asks anyone about itself. On: one request a week (the cleanup job, and once when turned on) to GitHub's latest-release API; the sidebar says "vX.Y.Z is out" and Settings → General → Updates gives the commands. It never updates anything |
+| `linkList`                       | false    | Off: no list of known phishing sites is downloaded and nothing is requested. On: one conditional request a week (the cleanup job, and once when turned on) for a public host list, checked on this machine; a posting's link to a listed host is blocked like any other deceiving link. Settings → General → Link protection (ADR 0069) |
 | `openAiBaseUrl`                  | NULL     | The OpenAI-compatible engine's server, set on its card (Settings → AI & costs → Server address) or by the wizard's **Use it** on a model found on this computer; NULL = `OPENAI_BASE_URL`. A server on this machine or the user's network takes no key and is billed as local |
 | `localAiUrl`                     | NULL     | The local engine's Ollama root (Settings → AI & costs → Local model → Ollama address, or the wizard's **Use it** on Ollama); NULL = `OLLAMA_URL`. Local addresses only (ADR 0057) |
 | `localContextTokens`             | NULL     | The context window the local engine asks for on every call: 8k / 16k / 32k / 64k tokens; NULL = 16 384. A prompt estimated larger than it is refused before it is sent, and the next engine takes the call |
@@ -1148,6 +1149,43 @@ in hand. Nothing runs on a visit.
 - **Stored** as one `interview_prep` row per job; preparing again replaces
   it. When the posting or the history changes after it was written, the tab
   says so.
+
+## Link safety (ADR 0068, 0069)
+
+A link from outside (a feed's apply link, a verifier's finding, a careers
+page, an imported row) is drawn as a link only when `web/format.ts:safeHref`
+lets it through: http(s), and `link-safety.ts:linkDanger` finds nothing. The
+rules are true by definition, with no request to anyone:
+
+| Reason        | What it catches |
+| ------------- | --------------- |
+| `credentials` | a user name or password inside the address |
+| `ipHost`      | a bare IP address where a site's name belongs |
+| `mixedScript` | Latin mixed with Cyrillic or Greek look-alike letters in one label |
+| `lookalike`   | a known site's domain used as a prefix of someone else's (`greenhouse.io.jobs-apply.example`); a country code after it (`google.com.ua`) is fine |
+| `executable`  | an address that ends in a program file (`.exe`, `.msi`, `.apk`, `.dmg` …) |
+| `listed`      | a host on the optional list of known phishing sites (below) |
+
+The address is still stored as it arrived (`httpHref`), so nothing is lost
+and a rule that turns out wrong hides nothing for good. A blocked link is
+never a link: the job page shows a notice with the reason, the source it came
+from and the address as text; Telegram and Discord messages carry the name
+without a link; the posting takes the `apply-url-dangerous` flag; and
+`/companies` lists the sources that sent such links.
+
+The list is opt-in (`AppSettings.linkList`, off by default): the
+phishing-filter host list (CC BY-SA 4.0), fetched once a week by the cleanup
+job with a conditional request and kept in `link_list`. A host matches whole,
+with or without `www.`, never by the domain above it. No address a person
+looks at ever leaves the machine.
+
+## What's new (v2.73.0)
+
+`/whats-new` shows the last ten releases from the `CHANGELOG.md` the install
+shipped with (the checkout, or the copy in the image), so the page asks nobody.
+The version line at the bottom of the menu is its link and carries a mark
+while the running release is newer than `AppSettings.seenVersion`; opening the
+page stores the version. An install still in its first-run setup sees no mark.
 
 ## Hard out-of-scope (Phase 7+)
 
