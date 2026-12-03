@@ -573,6 +573,8 @@ model AppSettings {
   // makes about itself. `latestVersion` is the last release it saw.
   updateCheck                    Boolean   @default(false)
   latestVersion                  String?
+  // The release whose "What's new" was last opened (web/whats-new.ts); NULL = never.
+  seenVersion                    String?
   latestCheckedAt                DateTime?
   // ADR 0055: a monthly ceiling on BILLED AI money, in cents; null = none.
   // It warns at 80 % and 100 % on the alert channels and never stops a call.

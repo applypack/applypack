@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.73.0] — 2026-12-02
+
+### Added
+- **What's new**, in the dashboard. The version at the bottom of the menu is
+  a link to a page that lists the last ten releases — what was added,
+  changed and fixed in each. After an update the menu says "What's new"
+  beside the version until the page is opened, and the releases that came
+  since your last visit are marked **New**.
+- The page reads the release notes that came with your own install
+  (`CHANGELOG.md`, also copied into the Docker image), so it makes no
+  request to anyone and works offline. The notes are in English; the page
+  around them is in your language.
+
 ## [2.71.1] — 2026-11-15
 
 ### Fixed
