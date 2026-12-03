@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.72.0] — 2026-12-02
+
+### Added
+- **Cerulean, a source for work outside software** (#779, from #778 by John
+  Philip Green; ADR 0067). It lists openings at luxury houses — fashion,
+  watches, jewellery, beauty — through a public API, with no account and no
+  key. It comes **switched off**, on a new install and on an update alike,
+  and nothing is requested from it until you switch it on.
+- Companies → Add sources → **Sources for your searches** offers it only to
+  a search whose resume or own words name that trade. A software search is
+  never shown it; anyone can still switch its row on by hand.
+- Every Cerulean listing credits it and links to its page there, on the job
+  list, the job page, the Overview and in alerts. The link carries no
+  referral tag.
+- Its descriptions are 300-character excerpts, and the stored text says so:
+  a fit score on one rests on that much.
+
+### Changed
+- An opt-in source that keeps answering wrongly is switched off by itself:
+  after six failed reads in a row Cerulean's row goes off and Companies →
+  **Quiet sources** says so; its switch turns it back on. A failure of your
+  own connection never counts. Every other source keeps the old behaviour —
+  it stays on and shows as failing.
+- A Cerulean page whose rows no longer read is a failure, not an empty
+  board; it is read at most every four hours; its API's redirects are
+  refused.
+
 ## [2.71.1] — 2026-11-15
 
 ### Fixed
