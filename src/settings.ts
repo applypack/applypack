@@ -8,6 +8,7 @@ import { parseSourceKeys, type KeyedSource, type SourceKeyField, type SourceKeys
 import { parsePackSettings, type PackSettings } from './pack/settings';
 import { parseSchedule, type Schedule } from './user-schedule';
 import { config } from './config';
+import { APP_VERSION } from './app-version';
 import { isLocale, languageKeptAtSetup, type Locale } from './i18n/locale';
 import { t } from './i18n/t';
 import { telegramFailure, telegramReason, type TelegramFailure } from './notify/telegram-check';
@@ -190,6 +191,8 @@ export async function setSetupCompleted(shownIn: Locale): Promise<void> {
     update: { setupCompletedAt: new Date() },
     create: { id: SETTINGS_ID, setupCompletedAt: new Date() },
   });
+  // A new install has read nothing yet and has nothing to be told: "What's new" starts with the next update.
+  await prisma.appSettings.updateMany({ where: { id: SETTINGS_ID, seenVersion: null }, data: { seenVersion: APP_VERSION } });
   const kept = languageKeptAtSetup(shownIn);
   if (kept) await prisma.appSettings.updateMany({ where: { id: SETTINGS_ID, locale: null }, data: { locale: kept } });
   logger.info('settings: setup marked complete');
@@ -200,17 +203,23 @@ export async function setSetupCompleted(shownIn: Locale): Promise<void> {
  * and whether setup is done (web/language.ts turns the last two into the
  * language of the request). One read per request.
  */
-export async function getDisplaySettings(): Promise<{ timezone: string; locale: Locale | null; setupCompleted: boolean }> {
+export async function getDisplaySettings(): Promise<{ timezone: string; locale: Locale | null; setupCompleted: boolean; seenVersion: string | null }> {
   const row = await prisma.appSettings.findUnique({
     where: { id: SETTINGS_ID },
-    select: { schedule: true, locale: true, setupCompletedAt: true },
+    select: { schedule: true, locale: true, setupCompletedAt: true, seenVersion: true },
   });
   return {
     timezone: parseSchedule(row?.schedule ?? null, config.TZ).timezone,
     locale: storedLocale(row?.locale ?? null),
     // No row yet is a first run: init.ts has not seeded, and the wizard is what comes next.
     setupCompleted: row ? row.setupCompletedAt !== null : false,
+    seenVersion: row?.seenVersion ?? null,
   };
+}
+
+/** The person opened "What's new" on this release (web/routes/whats-new.tsx — the one writer after setup). */
+export async function setSeenVersion(version: string): Promise<void> {
+  await prisma.appSettings.updateMany({ where: { id: SETTINGS_ID }, data: { seenVersion: version } });
 }
 
 /** ADR 0061: the interface's language, chosen in the menu or on Settings → General. */
