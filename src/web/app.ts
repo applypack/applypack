@@ -42,6 +42,7 @@ import { countriesRoute } from './routes/countries';
 import { screenRoute } from './routes/screen';
 import { ensureEmployerMode } from './employer-mode';
 import { ensureUpdateNotice } from './update-notice';
+import { ensureKnownHosts } from '../link-list-store';
 import { withDisplayZone } from './display-zone';
 import { hasUnseenRelease, withUnseenRelease } from './whats-new';
 import { whatsNewRoute } from './routes/whats-new';
@@ -158,6 +159,7 @@ app.use('*', async (c, next) => {
   try {
     await ensureEmployerMode();
     await ensureUpdateNotice();
+    await ensureKnownHosts();
     display = await getDisplaySettings();
   } catch (err) {
     logger.warn({ err, path: c.req.path }, 'web: employer mode unknown — database unreachable');

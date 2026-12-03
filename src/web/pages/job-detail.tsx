@@ -779,6 +779,7 @@ const BLOCKED_WORDS: Record<LinkDanger, MessageKey> = {
   mixedScript: 'job.linkBlocked.mixedScript',
   lookalike: 'job.linkBlocked.lookalike',
   executable: 'job.linkBlocked.executable',
+  listed: 'job.linkBlocked.listed',
 };
 
 /** A link `safeHref` refused: why, which source brought it, and the address as text, never as a link (ADR 0068). */

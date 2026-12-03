@@ -34,6 +34,7 @@ import {
   setReapplyDays,
   setDashboardUrl,
   setUpdateCheck,
+  setLinkList,
   setTelegramEnabled,
   testTelegramTarget,
   setNotificationTargetActive,
@@ -96,6 +97,7 @@ import { checkForUpdate } from '../../update-check';
 import { isNewer } from '../../versions';
 import { isReapplyChoice } from '../../employer';
 import { forgetUpdateNotice } from '../update-notice';
+import { dropLinkList, forgetKnownHosts, linkListState, refreshLinkList } from '../../link-list-store';
 import { billingOf, checkLocalAiUrl, checkOpenAiBaseUrl, isLocalUrl, type AiBilling } from '../../ai-usage';
 import { checkDashboardUrl } from '../../notify/dashboard-link';
 import { billingNotes } from '../../ai-spend';
@@ -434,6 +436,7 @@ async function loadSettingsProps(here: string, tab: SettingsTab) {
       latest: settings.latestVersion,
       checkedAt: settings.latestCheckedAt,
     },
+    linkList: { enabled: settings.linkList, state: await linkListState() },
     sourceHealthAlerts: settings.sourceHealthAlerts,
     disabledSources: settings.disabledSources,
     hnParserEnabled: settings.hnParserEnabled,
@@ -1108,6 +1111,24 @@ settingsRoute.post('/settings/stages/:key/rename', async (c) => {
     (work) => renameStage(work, key, label),
     t('settingsRoute.stages.renamed'),
   );
+});
+
+/** ADR 0069: turning the list on downloads it now — one request — so links are checked from this minute; off deletes it. */
+settingsRoute.post('/settings/link-list-toggle', async (c) => {
+  const back = '/settings?tab=general#links';
+  const enabling = switchParam((await c.req.parseBody()).on);
+  if (enabling === null) return flashRedirect(back, 'err', t('http.noSwitchState'));
+  await setLinkList(enabling);
+  forgetKnownHosts();
+  if (!enabling) {
+    await dropLinkList();
+    return flashRedirect(back, 'ok', t('settingsRoute.linkList.off'));
+  }
+  const outcome = await refreshLinkList();
+  const state = await linkListState();
+  return outcome === 'failed' || state === null
+    ? flashRedirect(back, 'err', t('settingsRoute.linkList.noAnswer'))
+    : flashRedirect(back, 'ok', t('settingsRoute.linkList.on', { n: state.count }));
 });
 
 /**

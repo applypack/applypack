@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { linkDanger } from './link-safety';
+import { linkDanger, setListedHosts } from './link-safety';
 
 describe('linkDanger', () => {
   const safe = [
@@ -46,5 +46,18 @@ describe('linkDanger', () => {
     assert.equal(linkDanger('javascript:alert(1)'), null);
     assert.equal(linkDanger('not a url'), null);
     assert.equal(linkDanger(''), null);
+  });
+});
+
+describe('a listed host', () => {
+  test('is blocked whole, with or without www, and never by the domain above it', (t) => {
+    t.after(() => setListedHosts(new Set()));
+    assert.equal(linkDanger('https://login.bad.example/apply'), null);
+    setListedHosts(new Set(['login.bad.example', 'evil-page.github.io']));
+    assert.equal(linkDanger('https://login.bad.example/apply'), 'listed');
+    assert.equal(linkDanger('https://www.login.bad.example/apply'), 'listed');
+    assert.equal(linkDanger('https://evil-page.github.io/'), 'listed');
+    assert.equal(linkDanger('https://bad.example/'), null);
+    assert.equal(linkDanger('https://other.github.io/'), null);
   });
 });

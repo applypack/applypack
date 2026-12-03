@@ -69,6 +69,8 @@ import type { AiBilling } from '../../ai-usage';
 import type { MessageKey } from '../../i18n/catalog';
 import { weekdayName } from '../../i18n/format';
 import { countryChip, placeName, workplaceName } from '../../i18n/places';
+import type { LinkListState } from '../../link-list-store';
+import { LINK_LIST_HOME, LINK_LIST_NAME } from '../../link-list';
 import { t } from '../../i18n/t';
 import { LanguageSettings } from '../language-menu';
 import type { ProfileLine } from '../profile-line';
@@ -233,6 +235,8 @@ export interface SettingsProps {
   pack: PackSettings;
   /** TASKS N9: the optional weekly look at GitHub's releases, and what it last saw. */
   updates: { enabled: boolean; current: string; latest: string | null; checkedAt: Date | null };
+  /** ADR 0069: the optional list of known phishing hosts, and what is stored of it. */
+  linkList: { enabled: boolean; state: LinkListState | null };
   /** TASKS S5: the system's login entry for `npm start`; unavailable in Docker and dev. */
   loginItem: LoginItemState;
   logs: LogView;
@@ -650,6 +654,7 @@ export const SettingsPage: FC<SettingsProps> = ({
   dashboard,
   pack,
   updates,
+  linkList,
   loginItem,
   logs,
   sourceHealthAlerts,
@@ -1572,6 +1577,30 @@ export const SettingsPage: FC<SettingsProps> = ({
           {t('settings.sayInTheSidebarWhen')}
         </ToggleRow>
         {updates.enabled && updates.checkedAt && <UpdateLine {...updates} checkedAt={updates.checkedAt} />}
+      </Section>
+      )}
+
+      {activeTab === 'general' && (
+      <Section id="links" title={t('settings.links')} desc={t('settings.linksDesc')}>
+        <ToggleRow
+          label={t('settings.links.list')}
+          enabled={linkList.enabled}
+          action="/settings/link-list-toggle"
+          onLabel={t('settings.checkingWeekly')}
+          offLabel={t('settings.off')}
+          more={tRich('settings.links.more', {}, {
+            list: () => (
+              <a href={LINK_LIST_HOME} target="_blank" rel="noopener" class="underline" translate="no">
+                {LINK_LIST_NAME}
+              </a>
+            ),
+          })}
+        >
+          {t('settings.links.hint')}
+        </ToggleRow>
+        {linkList.enabled && linkList.state && (
+          <Hint>{t('settings.links.state', { n: linkList.state.count, at: formatDate(linkList.state.fetchedAt), checked: formatDate(linkList.state.checkedAt) })}</Hint>
+        )}
       </Section>
       )}
 

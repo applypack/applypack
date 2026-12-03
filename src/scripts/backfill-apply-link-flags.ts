@@ -2,6 +2,7 @@ import { AtsType } from '@prisma/client';
 import { logger } from '../logger';
 import { prisma } from '../db';
 import { APPLY_LINK_FLAGS, checkApplyLink } from '../apply-link';
+import { ensureKnownHosts } from '../link-list-store';
 
 /*
  * One-shot backfill for F13 (ADR 0023): annotate stored postings whose apply
@@ -19,6 +20,8 @@ import { APPLY_LINK_FLAGS, checkApplyLink } from '../apply-link';
 const DRY_RUN = process.argv.includes('--dry-run');
 
 async function main(): Promise<void> {
+  // With the list of known phishing hosts turned on, its hosts are flagged too (ADR 0069).
+  await ensureKnownHosts();
   const jobs = await prisma.job.findMany({
     select: {
       id: true,
