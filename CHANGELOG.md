@@ -43,6 +43,12 @@ All notable changes to this project are documented here. The format follows
   board; it is read at most every four hours; its API's redirects are
   refused.
 
+### Security
+- `effect`, a library the database tooling brings in, is pinned to 3.22.5:
+  the version it shipped with had a known slow-regex flaw
+  (GHSA-7589-6fvf-x4pw). ApplyPack never fed it outside text; the pin clears
+  the audit that guards every release.
+
 ## [2.71.1] — 2026-11-15
 
 ### Fixed
@@ -7374,6 +7380,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.72.0]: https://github.com/applypack/applypack/compare/v2.71.1...v2.72.0
 [2.71.1]: https://github.com/applypack/applypack/compare/v2.71.0...v2.71.1
 [2.71.0]: https://github.com/applypack/applypack/compare/v2.70.0...v2.71.0
 [2.70.0]: https://github.com/applypack/applypack/compare/v2.69.1...v2.70.0
