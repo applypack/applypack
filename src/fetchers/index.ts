@@ -8,6 +8,7 @@ import { isBlankProfile } from '../profile-guards';
 import { EMPTY_CONTEXT, searchPlaces, type FetchContext } from './fetch-context';
 import {
   QUIET_STREAK,
+  switchesOff,
   classifyFetchCount,
   classifyFetchError,
   expectedFailure,
@@ -319,11 +320,14 @@ async function recordFetchHealth(
 ): Promise<void> {
   const health = healthUpdate(status, company.consecutiveFailures, lastFullCount, new Date());
   const streak = health.consecutiveFailures;
+  // An opt-in source that keeps answering wrongly is switched off, and its row says why (ADR 0067).
+  const off = switchesOff(company.atsType, status, streak);
   try {
     await prisma.company.update({
       where: { id: company.id },
       data: {
         ...health,
+        ...(off && { active: false }),
         // Stamped after EVERY attempt, failures included: a board that throws
         // has to wait its interval like a healthy one, or a broken feed is
         // retried every heartbeat while a working one waits an hour.
@@ -336,6 +340,9 @@ async function recordFetchHealth(
   } catch (err) {
     logger.error({ err, company: company.name }, 'fetcher: health write failed');
     return;
+  }
+  if (off) {
+    logger.warn({ company: company.name, status, streak }, 'fetcher: source switched off after repeated failures');
   }
   if (streak === QUIET_STREAK) {
     logger.warn(

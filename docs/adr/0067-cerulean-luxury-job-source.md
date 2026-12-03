@@ -12,6 +12,8 @@ Seed one optional source, disabled by default, read at most once in four hours. 
 
 Use the listing slug as its external ID and the named house as its employer. Credit Cerulean alongside listings and in notifications, and link to the original listing by the address the API gave, with nothing added: a referral tag would tell the vendor which of its visitors run ApplyPack. The stored description ends with a line saying it is an excerpt, as Adzuna's does, because the classifier scores what it is given.
 
+Three guards, because the source is somebody else's API and nobody's search depends on it. Six failed reads in a row (a day) switch the row off by themselves — never on a network failure, which is the machine being offline — and Companies → Quiet sources says so, with the row's own switch to turn it back on (`source-health.ts:switchesOff`). A page of rows none of which reads is a failure, not an empty board. The link is built from the slug, so nothing the API appends to an address is kept, and a redirect of the API itself is refused.
+
 ## Consequences
 
 An installation can enable the source without an account or API key, and one whose searches are about software is never shown it as a suggestion. A fit score on a Cerulean posting rests on 300 characters; the full text is one click away, and Compare or a pack reads only what is stored. The bounded read can miss postings during a large influx or after downtime. Downloading the entire index each hour would impose more load on both services. Querying each country independently would make request volume depend on profile configuration.

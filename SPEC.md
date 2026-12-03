@@ -53,7 +53,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for diagrams.
 | LARAJOBS_RSS       | aggregator    | none      | Single RSS, all jobs under one synthetic Company |
 | REMOTEOK           | aggregator    | none      | First array element is meta (`legal:`) — dropped via `slice(1)` |
 | REMOTIVE           | aggregator    | none      | `?category=software-dev`; read no sooner than six hours apart, as its notice asks (`source-order.ts:pollIntervalFloorMs`) |
-| CERULEAN           | aggregator    | none      | Luxury industry; **disabled by default**, offered on /companies only to a search whose resume or own words name that trade (ADR 0067); read at most every 4 h; descriptions are 300-character excerpts and say so; every listing credits Cerulean and links to its page there |
+| CERULEAN           | aggregator    | none      | Luxury industry; **disabled by default**, offered on /companies only to a search whose resume or own words name that trade (ADR 0067); read at most every 4 h; descriptions are 300-character excerpts and say so; switched off by itself after six failed reads in a row, with a line on Companies → Quiet sources; the link is built from the slug and a redirect of the API is refused; every listing credits Cerulean and links to its page there |
 | ARBEITNOW          | aggregator    | none      | EU-skewed; **disabled by default**              |
 | DOU                | aggregator    | feed query (`category=PHP&remote`) | Ukraine's board via its RSS; one row per query; **disabled by default** (stage 3b) |
 | DJINNI             | aggregator    | feed filter (`primary_keyword=PHP&employment=remote&region=UKR`) | Ukraine's marketplace via its RSS; location comes from the filter; **disabled by default** (stage 3b) |

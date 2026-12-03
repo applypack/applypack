@@ -30,6 +30,7 @@ import { sourceFamily, wordedSource } from '../source-groups';
 import { sourceLabel } from '../source-names';
 import { companyDeleteConfirm, type CompanyDeleteImpact } from '../delete-confirm';
 import {
+  AUTO_OFF_STREAK,
   QUIET_STREAK,
   SILENT_DAYS,
   describeStatus,
@@ -239,11 +240,13 @@ const QuietSources: FC<{ companies: CompanyRow[]; fetchingEnabled: boolean }> = 
                 <span translate="no">
                   <Code>{c.atsToken}</Code>
                 </span>
-                <Badge tone={c.quiet === 'failing' ? 'danger' : 'warn'}>
-                  {c.quiet === 'failing' ? t('companies.failing') : t('companies.silent')}
+                <Badge tone={c.quiet === 'silent' ? 'warn' : 'danger'}>
+                  {c.quiet === 'off' ? t('companies.switchedOff') : c.quiet === 'failing' ? t('companies.failing') : t('companies.silent')}
                 </Badge>
                 <span>
-                  {c.quiet === 'failing'
+                  {c.quiet === 'off'
+                    ? t('companies.quiet.switchedOff', { n: AUTO_OFF_STREAK })
+                    : c.quiet === 'failing'
                     ? healthStreak(c.lastFetchStatus, c.atsType, c.consecutiveFailures)
                     : c.lastOkAt
                       ? t('companies.quiet.lastPosting', { when: formatRelative(c.lastOkAt) })
@@ -251,7 +254,7 @@ const QuietSources: FC<{ companies: CompanyRow[]; fetchingEnabled: boolean }> = 
                 </span>
               </div>
             </div>
-            {c.atsType === AtsType.FOLDER ? (
+            {c.quiet === 'off' ? null : c.atsType === AtsType.FOLDER ? (
               // A folder has no board to probe: its files say what went wrong.
               <Button href={`/companies/${c.id}/files`} size="sm" variant="secondary">
                 {t('companies.files')}

@@ -16,6 +16,8 @@ import {
   isFailureStatus,
   isSilent,
   nextStreak,
+  switchesOff,
+  wasSwitchedOff,
   quietReason,
   type FetchStatus,
   type SourceHealth,
@@ -142,6 +144,24 @@ describe('advancesLastOk — a 304 is only as good as what it repeats', () => {
       if (status === 'ok' || status === 'not_modified') continue;
       assert.equal(advancesLastOk(status, 99), false, status);
     }
+  });
+});
+
+describe('switchesOff — an opt-in source that keeps answering wrongly', () => {
+  it('takes Cerulean down at the sixth failed read, and no other source at any', () => {
+    assert.equal(switchesOff('CERULEAN', 'bad_payload', 5), false);
+    assert.equal(switchesOff('CERULEAN', 'bad_payload', 6), true);
+    assert.equal(switchesOff('CERULEAN', 'server', 9), true);
+    assert.equal(switchesOff('GREENHOUSE', 'slug_gone', 40), false);
+    assert.equal(switchesOff('REMOTIVE', 'server', 40), false);
+  });
+  it('never on the machine being offline', () => {
+    assert.equal(switchesOff('CERULEAN', 'network', 30), false);
+  });
+  it('is read back off the row for the page', () => {
+    assert.equal(wasSwitchedOff({ atsType: 'CERULEAN', consecutiveFailures: 6 }), true);
+    assert.equal(wasSwitchedOff({ atsType: 'CERULEAN', consecutiveFailures: 2 }), false);
+    assert.equal(wasSwitchedOff({ atsType: 'LEVER', consecutiveFailures: 9 }), false);
   });
 });
 

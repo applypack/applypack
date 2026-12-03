@@ -28,8 +28,8 @@ test('maps a Cerulean listing to its employer, its own link and source date', ()
 });
 
 test('the link is the vendor\'s own, and a cut-off description says it is one', () => {
-  const tagged = url + '?locale=fr#apply';
-  assert.equal(mapCeruleanJob({ ...listing, url: tagged }, 7)?.url, tagged);
+  assert.equal(mapCeruleanJob({ ...listing, url: url + '?next=https://elsewhere.example#apply' }, 7)?.url, url);
+  assert.equal(mapCeruleanJob({ ...listing, description: 'x'.repeat(70_000) }, 7)?.description.length, 60_000);
   const cut = 'x'.repeat(300);
   assert.equal(mapCeruleanJob({ ...listing, description: cut }, 7)?.description, `${cut}\n\n${NOTE}`);
   assert.equal(mapCeruleanJob({ ...listing, description: 'x'.repeat(301) }, 7)?.description, 'x'.repeat(301));
@@ -59,6 +59,14 @@ test('keeps multiple or regional searches global and stops at the end', async (t
     assert.equal((await fetchCerulean(7, context)).length, 1);
   }
   assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('a page whose rows no longer read is a failure, never an empty board', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (_input: string, init?: RequestInit) => {
+    assert.equal(init?.redirect, 'error');
+    return Response.json({ results: [{ ...listing, title: undefined, name: 'Watchmaker' }], hasMore: false });
+  });
+  await assert.rejects(fetchCerulean(7, EMPTY_CONTEXT), /schema invalid/);
 });
 
 test('an invalid response fails the source read', async (t) => {
