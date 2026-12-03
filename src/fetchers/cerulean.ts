@@ -9,6 +9,9 @@ import type { FetchContext } from './fetch-context';
 const ENDPOINT = 'https://ceruleanjobs.com/api/search';
 const PAGE_SIZE = 48; // The public API's maximum.
 const MAX_PAGES = 3;
+/** The Search API cuts `description` at this many characters (its developer page, read 2026-12-02). */
+const EXCERPT_CHARS = 300;
+const EXCERPT_NOTE = 'Excerpt only (Cerulean) — the full posting is behind the link.';
 const pageSchema = z.object({ results: z.array(z.unknown()), hasMore: z.boolean() });
 const jobSchema = z.object({
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
@@ -28,26 +31,25 @@ export function mapCeruleanJob(raw: unknown, companyId: number): NormalizedJob |
   if (!parsed.success) return null;
   const j = parsed.data;
   if (j.url.split(/[?#]/, 1)[0] !== `https://ceruleanjobs.com/jobs/${j.slug}/`) return null;
-  const url = new URL(j.url);
-  url.searchParams.set('utm_source', 'applypack');
-  url.searchParams.set('utm_medium', 'feed');
-  url.searchParams.set('utm_campaign', 'jobs-feed');
+  const text = j.description?.trim() || j.summary?.trim() || '';
   const country = j.country ? findCountry(j.country) : null;
   return {
     companyId,
     externalId: j.slug,
     employer: cleanEmployer(j.brand?.name),
     title: j.title,
-    url: url.href,
+    url: j.url,
     location: [...new Set([j.city, j.region, j.country].filter(Boolean))].join(', '),
     ...(country && { locationHints: { countries: [country.code] } }),
-    description: j.description?.trim() || j.summary?.trim() || '',
+    // The model scores what it is given: a cut-off text says it is one, as Adzuna's does.
+    description: text.length <= EXCERPT_CHARS ? [text, EXCERPT_NOTE].filter(Boolean).join('\n\n') : text,
     postedAt: safeDate(j.datePosted),
   };
 }
 
-// The default feed is newest first. Read a bounded window on each tick; no
-// credentials or profile text leave ApplyPack. The API accepts one country.
+// The default feed is newest first. Read a bounded window on each read; no
+// credentials or profile text leave ApplyPack, and the listing's link is the
+// vendor's own, untagged. The API accepts one country.
 export async function fetchCerulean(companyId: number, context: FetchContext): Promise<NormalizedJob[]> {
   const url = new URL(ENDPOINT);
   url.searchParams.set('limit', String(PAGE_SIZE));

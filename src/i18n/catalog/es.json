@@ -597,6 +597,7 @@
   "sources.reason.uk": "🇬🇧 Reino Unido en “{search}”",
   "sources.reason.netherlands": "🇳🇱 Países Bajos en “{search}”",
   "sources.reason.germanyOrUk": "🇩🇪🇬🇧 Alemania o Reino Unido en “{search}”",
+  "sources.reason.luxury": "Lujo, moda o belleza en “{search}”",
   "sources.flash.noSource": "Esa petición no indicaba ninguna fuente, así que no se añadió nada. Abre Fuentes para tus búsquedas en Añadir fuentes y pulsa allí Añadir (desactivada).",
   "sources.flash.notSuggested": "Esa fuente no está entre las sugerencias de hoy, así que no se añadió nada. Fuentes para tus búsquedas, en Añadir fuentes, muestra las actuales.",
   "sources.flash.alreadyListed": "“{name}” ya está en tu lista, así que no se añadió nada. Búscala en la tabla de arriba.",
