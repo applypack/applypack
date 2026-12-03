@@ -82,6 +82,7 @@ gets a dated addendum at the end of the ADR.
 - [0066 — A tailored copy belongs to its posting; the resume changes from its own page](./0066-a-tailored-copy-belongs-to-its-posting.md)
 - [0067 — Read a bounded window of Cerulean listings](./0067-cerulean-luxury-job-source.md)
 - [0068 — A link that deceives is blocked where links are drawn](./0068-dangerous-links-are-blocked-where-links-are-drawn.md)
+- [0069 — Known phishing hosts are an opt-in download, checked locally](./0069-known-phishing-hosts-are-an-opt-in-download.md)
 
 ## When to write a new one
 

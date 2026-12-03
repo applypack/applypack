@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.75.0] — 2026-12-02
+
+### Added
+- **Known phishing sites**, as an option. Settings → General → **Link
+  protection** can add a public list of phishing sites to the built-in
+  rules: a posting whose link leads to a site on it loses the link, with
+  the same notice. Off by default.
+- Turned on, ApplyPack downloads the list once a week (phishing-filter by
+  the malware-filter project, CC BY-SA 4.0) and compares every link with it
+  on your computer. No address of yours is sent anywhere. Turning it off
+  deletes the list.
+
 ## [2.74.0] — 2026-12-02
 
 ### Added
@@ -7398,6 +7410,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.75.0]: https://github.com/applypack/applypack/compare/v2.74.0...v2.75.0
 [2.74.0]: https://github.com/applypack/applypack/compare/v2.73.0...v2.74.0
 [2.73.0]: https://github.com/applypack/applypack/compare/v2.72.0...v2.73.0
 [2.72.0]: https://github.com/applypack/applypack/compare/v2.71.1...v2.72.0

@@ -39,6 +39,8 @@ export interface AppSettingsView {
   /** The last release the check saw, and when; null until it has looked. */
   latestVersion: string | null;
   latestCheckedAt: Date | null;
+  /** ADR 0069: check links against a downloaded list of known phishing hosts; off by default. */
+  linkList: boolean;
   /** TASKS S1: the OpenAI-compatible engine's server; null = OPENAI_BASE_URL from .env. */
   openAiBaseUrl: string | null;
   /** ADR 0057: the local engine's Ollama root (null = OLLAMA_URL) and its context window (null = the default). */
@@ -140,6 +142,7 @@ export async function getSettings(): Promise<AppSettingsView> {
     updateCheck: row.updateCheck,
     latestVersion: row.latestVersion,
     latestCheckedAt: row.latestCheckedAt,
+    linkList: row.linkList,
     openAiBaseUrl: row.openAiBaseUrl,
     localAiUrl: row.localAiUrl,
     localContextTokens: row.localContextTokens,
@@ -394,6 +397,14 @@ export async function setUpdateCheck(enabled: boolean): Promise<void> {
     where: { id: SETTINGS_ID },
     update: { updateCheck: enabled },
     create: { id: SETTINGS_ID, updateCheck: enabled },
+  });
+}
+
+export async function setLinkList(enabled: boolean): Promise<void> {
+  await prisma.appSettings.upsert({
+    where: { id: SETTINGS_ID },
+    update: { linkList: enabled },
+    create: { id: SETTINGS_ID, linkList: enabled },
   });
 }
 

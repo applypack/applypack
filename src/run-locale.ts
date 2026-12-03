@@ -1,6 +1,7 @@
 import { SOURCE_LOCALE, withLocale, type Locale } from './i18n/locale';
 import { logger } from './logger';
 import { getDisplaySettings } from './settings';
+import { ensureKnownHosts } from './link-list-store';
 
 /*
  * The language a worker run writes its messages in (ADR 0061, stage 4): the
@@ -22,5 +23,7 @@ async function runLocale(): Promise<Locale> {
 
 /** `run` in the interface's language, read now. */
 export async function inRunLocale<T>(run: () => Promise<T>): Promise<T> {
+  // Every run that may flag or send a link starts here, so this is also where it learns the listed hosts (ADR 0069).
+  await ensureKnownHosts();
   return withLocale(await runLocale(), run);
 }
