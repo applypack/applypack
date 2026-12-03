@@ -11,9 +11,9 @@ const listing = {
   localizedUrl: 'https://ceruleanjobs.ch/fr/jobs/example/',
 };
 
-test('maps a Cerulean listing to its employer, canonical link and source date', () => {
+test('maps a Cerulean listing to its employer, referral link and source date', () => {
   assert.deepEqual(mapCeruleanJob(listing, 7), {
-    companyId: 7, externalId: slug, url, employer: 'Example House', title: 'Watchmaker',
+    companyId: 7, externalId: slug, url: url + '?utm_source=applypack&utm_medium=feed&utm_campaign=jobs-feed', employer: 'Example House', title: 'Watchmaker',
     location: 'Geneva, Switzerland', locationHints: { countries: ['CH'] },
     description: 'Maintain mechanical watches.', postedAt: new Date(listing.datePosted),
   });
@@ -23,6 +23,19 @@ test('maps a Cerulean listing to its employer, canonical link and source date', 
   assert.equal(sparse?.location, '');
   assert.equal(mapCeruleanJob({ ...listing, url: listing.localizedUrl }, 7), null);
   assert.equal(mapCeruleanJob({ ...listing, title: ' ' }, 7), null);
+});
+
+test('adding referral tags preserves the listing identity, query values and fragment', () => {
+  const result = mapCeruleanJob({ ...listing, url: url + '?tag=a&tag=b&locale=fr&utm_source=old&utm_source=older#apply' }, 7);
+  assert.equal(result?.externalId, slug);
+  const link = new URL(result!.url);
+  assert.equal(link.origin + link.pathname, url);
+  assert.deepEqual(link.searchParams.getAll('utm_source'), ['applypack']);
+  assert.equal(link.searchParams.get('utm_medium'), 'feed');
+  assert.equal(link.searchParams.get('utm_campaign'), 'jobs-feed');
+  assert.deepEqual(link.searchParams.getAll('tag'), ['a', 'b']);
+  assert.equal(link.searchParams.get('locale'), 'fr');
+  assert.equal(link.hash, '#apply');
 });
 
 test('requests a single search country, deduplicates overlapping pages, and caps the read', async (t) => {

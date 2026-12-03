@@ -10,7 +10,7 @@ Cerulean lists roles across luxury employers. Its public Search API returns rece
 
 Seed one optional source, disabled by default. Each read requests up to three pages of 48 postings, starting with the newest. If every active search together specifies exactly one country and no region, ask the API for that country. For broader searches, read the global feed and let ApplyPack apply the searches locally.
 
-Use the listing slug as its external ID and the named house as its employer. Credit Cerulean alongside listings and in notifications, and keep the canonical listing URL from the API.
+Use the listing slug as its external ID and the named house as its employer. Credit Cerulean alongside listings and in notifications, and link to the original listing with `utm_source=applypack`, `utm_medium=feed` and `utm_campaign=jobs-feed`. Keep other query parameters and the fragment.
 
 ## Consequences
 

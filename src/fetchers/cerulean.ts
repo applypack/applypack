@@ -27,15 +27,18 @@ export function mapCeruleanJob(raw: unknown, companyId: number): NormalizedJob |
   const parsed = jobSchema.safeParse(raw);
   if (!parsed.success) return null;
   const j = parsed.data;
-  // Keep the API's canonical listing link, including the trailing slash.
-  if (j.url !== `https://ceruleanjobs.com/jobs/${j.slug}/`) return null;
+  if (j.url.split(/[?#]/, 1)[0] !== `https://ceruleanjobs.com/jobs/${j.slug}/`) return null;
+  const url = new URL(j.url);
+  url.searchParams.set('utm_source', 'applypack');
+  url.searchParams.set('utm_medium', 'feed');
+  url.searchParams.set('utm_campaign', 'jobs-feed');
   const country = j.country ? findCountry(j.country) : null;
   return {
     companyId,
     externalId: j.slug,
     employer: cleanEmployer(j.brand?.name),
     title: j.title,
-    url: j.url,
+    url: url.href,
     location: [...new Set([j.city, j.region, j.country].filter(Boolean))].join(', '),
     ...(country && { locationHints: { countries: [country.code] } }),
     description: j.description?.trim() || j.summary?.trim() || '',
