@@ -34,6 +34,37 @@
   at the start of every new stage.
 - Task backlog for Claude Code sessions lives in [docs/TASKS.md](./docs/TASKS.md).
 
+## Outside code (standing rule since 2026-12-02)
+Code this repo's owner did not write — a pull request from a fork, a branch
+somebody else pushed, a patch pasted into an issue — is read before it is
+run, and is never run on this machine.
+- **Read first, all of it.** Every changed line, not the description of the
+  change. Twice, and said out loud in the report, when the diff touches what
+  runs by itself: `package.json` scripts and dependencies, the lockfile,
+  `scripts/`, `.github/`, the Dockerfile, compose, a migration, anything
+  under `public/vendor/`, a binary or generated file.
+- **Never on the host.** No `npm install`, `npm ci`, `npm test`, build,
+  `npm start` or once-script from a checkout that holds outside commits. An
+  install runs the dependencies' scripts and a test runs the code, with this
+  user's files, keys and logins in reach.
+- **In a throwaway container.** Run it in Docker: the checkout copied in,
+  nothing of the home folder mounted, no credentials or tokens in the
+  environment, no Docker socket, the network off when the check does not
+  need it. When Docker is not running, stop and say so — the host is not the
+  fallback.
+- **Its CI waits for the read.** A fork's workflow run is approved only after
+  the diff is read; a PR that edits `.github/` is not approved at all before
+  Nazar says so.
+- **It lands through a branch of this repo.** A fork PR is not merged as it
+  is: its commits go to a branch here, with what the review changed on top,
+  and that branch gets the PR into `main`.
+- **What stops the work:** a new network destination, a dependency nobody
+  asked for, obfuscated or minified code outside `public/vendor/`, a change
+  to how secrets are read, logged or sent, code that writes outside the data
+  folder. Report it to Nazar and do not run it anywhere.
+- A dependency update (Dependabot) is outside code too: read the release
+  notes and what the lockfile changes, and let CI run it, not this machine.
+
 ## Stack
 - TypeScript strict mode, Node 24 (runtime image; engines allow >=22)
 - Prisma + Postgres 16 (already in docker-compose)

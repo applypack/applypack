@@ -75,6 +75,16 @@ install script needs its line in `allowScripts` in `package.json`
 - By contributing you agree your work is licensed under the
   [MIT license](./LICENSE), the same as the project.
 
+## How a pull request from a fork is handled
+
+Every line of it is read before any of it is run, and it is run in a
+container, never on a maintainer's machine. A change to `package.json`
+scripts or dependencies, the lockfile, `scripts/`, `.github/` or the
+Dockerfile gets a second read and should say in the description why it is
+needed. CI on a fork's PR starts after that read. What is merged is a branch
+of this repository carrying your commits, with your authorship, and whatever
+the review changed on top.
+
 ## PR checklist
 
 - [ ] `npm run lint:types && npm test` green
