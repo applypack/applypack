@@ -430,8 +430,9 @@ run, and is never run on this machine.
 - CI runs `npm run lint:types` (`tsc --noEmit`) + `npm test` on every
   push and PR, around three gates: `npm audit --omit=dev
   --audit-level=high` (a fix the parent package has not shipped goes in
-  `overrides` — deepmerge-ts 8 under prisma 6 today, GHSA-ggr8-5vv4-36mx;
-  drop it once prisma releases the fix), `npm run exports:audit` (a dead or
+  `overrides` — under prisma 6 today: deepmerge-ts 8, GHSA-ggr8-5vv4-36mx,
+  and effect 3.22.5, GHSA-7589-6fvf-x4pw, pinned to a release two weeks
+  old rather than the newest; drop each once prisma releases the fix), `npm run exports:audit` (a dead or
   over-exported export fails) and `src/env-example.test.ts` (`.env.example`
   against `config.ts` and every `process.env` read). It then migrates a
   Postgres service, fails when `prisma migrate diff` finds the schema and
