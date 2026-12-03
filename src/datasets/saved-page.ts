@@ -11,7 +11,7 @@ import { cleanEmployer } from '../employer';
 import { decodeHtmlEntities, stripHtml } from '../http';
 import type { WorkplaceCode } from '../location';
 import { clipText, normalizeUrlKey, storableText } from '../text-utils';
-import { safeHref } from '../web/format';
+import { httpHref } from '../web/format';
 import { readDate } from './map';
 
 /** What the page's `JobPosting` block says, each fact null when it does not. */
@@ -94,7 +94,7 @@ function field(value: unknown): string | null {
 
 function link(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > MAX_LINK_CHARS) return null;
-  return safeHref(decodeHtmlEntities(value.trim()));
+  return httpHref(decodeHtmlEntities(value.trim()));
 }
 
 /** One attribute of one tag, its entities decoded; quoted or bare. */

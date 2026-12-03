@@ -1,3 +1,4 @@
+import { safeHref } from './web/format';
 import { logger } from './logger';
 import { getSettings, listActiveNotificationTargets, markTargetUsed } from './settings';
 import { prisma } from './db';
@@ -320,7 +321,8 @@ export function formatSourceHealthLine(sources: QuietSourceAlert[]): string {
 export function formatPageChangeMessage(pages: readonly PageChangeNotice[]): string {
   const header = `*★ ${telegramText('pageChange.header', { n: pages.length })}*`;
   const lines = pages.map(
-    (p) => `• [${escapeMarkdownV2(p.companyName)}](${escapeMarkdownV2Url(p.url)})`,
+    // A page whose address deceives is named, never linked (ADR 0068).
+    (p) => (safeHref(p.url) ? `• [${escapeMarkdownV2(p.companyName)}](${escapeMarkdownV2Url(p.url)})` : `• ${escapeMarkdownV2(p.companyName)}`),
   );
   return [header, ...lines, telegramText('pageChange.footer')].join('\n');
 }

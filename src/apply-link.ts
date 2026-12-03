@@ -8,15 +8,20 @@
  * its destination and a video page genuinely cannot take an application,
  * whether or not either has appeared yet.
  *
- * Flags only — nothing here rejects, hides or rewrites a row. The output
+ * Flags only — nothing here rejects, hides or rewrites a row. (A dangerous
+ * link is blocked where links are drawn, not here: ADR 0068.) The output
  * joins the model's own tags in `Job.redFlags`.
  */
+
+import { linkDanger } from './link-safety';
 
 /** Kebab-case to match the existing red-flag vocabulary ("stack-mismatch", …). */
 export const APPLY_URL_MISSING = 'apply-url-missing';
 export const APPLY_URL_UNUSABLE = 'apply-url-unusable';
 export const APPLY_URL_SHORTENED = 'apply-url-shortened';
 export const APPLY_URL_NOT_AN_APPLICATION = 'apply-url-not-an-application';
+/** The one tag here whose link is also taken away: `link-safety.ts` says why, `safeHref` blocks it (ADR 0068). */
+export const APPLY_URL_DANGEROUS = 'apply-url-dangerous';
 
 /** Every tag this module can produce, for the UI legend and the guard test. */
 export const APPLY_LINK_FLAGS = [
@@ -24,6 +29,7 @@ export const APPLY_LINK_FLAGS = [
   APPLY_URL_UNUSABLE,
   APPLY_URL_SHORTENED,
   APPLY_URL_NOT_AN_APPLICATION,
+  APPLY_URL_DANGEROUS,
 ] as const;
 
 /**
@@ -126,6 +132,7 @@ export function checkApplyLink(link: ApplyLink): string[] {
   if (onDomain(host, NOT_AN_APPLICATION_HOSTS)) {
     flags.push(APPLY_URL_NOT_AN_APPLICATION);
   }
+  if (linkDanger(url) !== null) flags.push(APPLY_URL_DANGEROUS);
   return flags;
 }
 

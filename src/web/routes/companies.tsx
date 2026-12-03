@@ -28,7 +28,8 @@ import {
   allowedAttempt,
   keyOf,
 } from '../../starter-packs/resolve';
-import { CompaniesPage } from '../pages/companies';
+import { CompaniesPage, type BlockedLinks } from '../pages/companies';
+import { APPLY_URL_DANGEROUS } from '../../apply-link';
 import { readBoardInput } from '../add-company';
 import { sourceLabel } from '../source-names';
 import type { WatchedRow } from '../pages/watchlist';
@@ -210,6 +211,7 @@ companiesRoute.get('/companies', async (c) => {
       flash={flash}
       fetchingEnabled={settings.fetchingEnabled}
       muted={await listMutes()}
+      blockedLinks={await blockedLinks()}
     />,
     200,
     { 'Set-Cookie': clearFlashCookie() },
@@ -673,4 +675,25 @@ companiesRoute.post('/companies/new', async (c) => {
 /** Back to the list with a flash, in the cookie every page reads (flash.ts) — the watchlist and mute routes land here too. */
 function redirectWithFlash(kind: 'ok' | 'err', text: string): Response {
   return flashRedirect('/companies', kind, text);
+}
+
+/** How many titles a source's row names; the count beside them is the whole number. */
+const BLOCKED_TITLES = 3;
+
+/** The postings whose link was blocked, by the source that brought them (ADR 0068). */
+async function blockedLinks(): Promise<BlockedLinks[]> {
+  const jobs = await prisma.job.findMany({
+    where: { redFlags: { has: APPLY_URL_DANGEROUS } },
+    select: { id: true, title: true, company: { select: { name: true } } },
+    orderBy: { id: 'desc' },
+    take: 500,
+  });
+  const bySource = new Map<string, BlockedLinks>();
+  for (const job of jobs) {
+    const row = bySource.get(job.company.name) ?? { source: job.company.name, count: 0, jobs: [] };
+    row.count++;
+    if (row.jobs.length < BLOCKED_TITLES) row.jobs.push({ id: job.id, title: job.title });
+    bySource.set(job.company.name, row);
+  }
+  return [...bySource.values()];
 }
