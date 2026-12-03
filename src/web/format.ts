@@ -3,6 +3,7 @@ import type { JobStatus } from '@prisma/client';
 import { displayZone } from './display-zone';
 import { formatDateTime, formatNumber } from '../i18n/format';
 import { t } from '../i18n/t';
+import { linkDanger } from '../link-safety';
 
 /** The posting's own money and period (src/currency.ts); null columns read as USD a year. */
 /**
@@ -12,6 +13,17 @@ import { t } from '../i18n/t';
  * no link at all (audit FETCH-5, found while making feed links absolute).
  */
 export function safeHref(url: string | null | undefined): string | null {
+  const href = httpHref(url);
+  // An address that deceives by construction is never one click away, in a page or in a message (ADR 0068).
+  return href !== null && linkDanger(href) === null ? href : null;
+}
+
+/**
+ * The same address as it may be STORED: http(s), whatever it leads to. A
+ * dangerous link is kept so its posting can say what was blocked and where
+ * it came from; `safeHref` is what stands between it and a click.
+ */
+export function httpHref(url: string | null | undefined): string | null {
   if (!url) return null;
   try {
     const parsed = new URL(url.trim());

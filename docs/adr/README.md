@@ -81,6 +81,7 @@ gets a dated addendum at the end of the ADR.
 - [0065 — Interview preparation reads the person's own history, for one posting](./0065-interview-preparation-reads-the-persons-own-history.md)
 - [0066 — A tailored copy belongs to its posting; the resume changes from its own page](./0066-a-tailored-copy-belongs-to-its-posting.md)
 - [0067 — Read a bounded window of Cerulean listings](./0067-cerulean-luxury-job-source.md)
+- [0068 — A link that deceives is blocked where links are drawn](./0068-dangerous-links-are-blocked-where-links-are-drawn.md)
 
 ## When to write a new one
 
