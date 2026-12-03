@@ -17,6 +17,7 @@ import {
   formatTime,
   formatUntil,
   safeHref,
+  httpHref,
   statusLabel,
 } from './format';
 import { displayZoneLabel, withDisplayZone } from './display-zone';
@@ -124,6 +125,13 @@ describe('safeHref', () => {
     assert.equal(safeHref('/relative'), null);
     assert.equal(safeHref(null), null);
     assert.equal(safeHref(''), null);
+  });
+
+  it('an address that deceives is no link, and is still kept as text', () => {
+    assert.equal(safeHref('https://boards.greenhouse.io@evil.example/acme'), null);
+    assert.equal(safeHref('http://185.12.3.4/apply'), null);
+    assert.equal(httpHref('http://185.12.3.4/apply'), 'http://185.12.3.4/apply');
+    assert.equal(httpHref('javascript:alert(1)'), null);
   });
 });
 

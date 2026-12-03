@@ -34,6 +34,7 @@ import {
   setReapplyDays,
   setDashboardUrl,
   setUpdateCheck,
+  setLinkList,
   setTelegramEnabled,
   testTelegramTarget,
   setNotificationTargetActive,
@@ -96,6 +97,7 @@ import { checkForUpdate } from '../../update-check';
 import { isNewer } from '../../versions';
 import { isReapplyChoice } from '../../employer';
 import { forgetUpdateNotice } from '../update-notice';
+import { dropLinkList, forgetKnownHosts, linkListState, refreshLinkList } from '../../link-list-store';
 import { billingOf, checkLocalAiUrl, checkOpenAiBaseUrl, isLocalUrl, type AiBilling } from '../../ai-usage';
 import { checkDashboardUrl } from '../../notify/dashboard-link';
 import { billingNotes } from '../../ai-spend';
@@ -146,6 +148,7 @@ import { isCountryCode, isRegionCode, resolveCountries } from '../../countries';
 import { isRelocation, parseResidence } from '../../eligibility';
 import { isProfileWorkplace } from '../../location';
 import { suggestSources } from '../../starter-packs/suggest';
+import { withIndustries } from '../source-suggestions';
 import {
   parsePriorityRulesText,
   rulesTextFromRows,
@@ -433,6 +436,7 @@ async function loadSettingsProps(here: string, tab: SettingsTab) {
       latest: settings.latestVersion,
       checkedAt: settings.latestCheckedAt,
     },
+    linkList: { enabled: settings.linkList, state: await linkListState() },
     sourceHealthAlerts: settings.sourceHealthAlerts,
     disabledSources: settings.disabledSources,
     hnParserEnabled: settings.hnParserEnabled,
@@ -1109,6 +1113,24 @@ settingsRoute.post('/settings/stages/:key/rename', async (c) => {
   );
 });
 
+/** ADR 0069: turning the list on downloads it now — one request — so links are checked from this minute; off deletes it. */
+settingsRoute.post('/settings/link-list-toggle', async (c) => {
+  const back = '/settings?tab=general#links';
+  const enabling = switchParam((await c.req.parseBody()).on);
+  if (enabling === null) return flashRedirect(back, 'err', t('http.noSwitchState'));
+  await setLinkList(enabling);
+  forgetKnownHosts();
+  if (!enabling) {
+    await dropLinkList();
+    return flashRedirect(back, 'ok', t('settingsRoute.linkList.off'));
+  }
+  const outcome = await refreshLinkList();
+  const state = await linkListState();
+  return outcome === 'failed' || state === null
+    ? flashRedirect(back, 'err', t('settingsRoute.linkList.noAnswer'))
+    : flashRedirect(back, 'ok', t('settingsRoute.linkList.on', { n: state.count }));
+});
+
 /**
  * TASKS N9: turning the check on looks right away — one request — so the answer is on the page now, not on Sunday.
  * A second "on" (a double click, a resubmit) asks nothing and words the release the first one saw.
@@ -1611,7 +1633,7 @@ settingsRoute.post('/settings/profiles/:id/save', async (c) => {
 /** "2 sources fit these countries — Companies → …", or '' when every suggested feed already runs. */
 async function sourcesWaiting(search: Profile): Promise<string> {
   const tracked = await prisma.company.findMany({ select: { id: true, atsType: true, atsToken: true, active: true } });
-  const waiting = suggestSources([search], tracked).filter((s) => s.state !== 'on').length;
+  const waiting = suggestSources(await withIndustries([search]), tracked).filter((s) => s.state !== 'on').length;
   return waiting === 0 ? '' : t('settingsRoute.search.sourcesWaiting', { n: waiting });
 }
 

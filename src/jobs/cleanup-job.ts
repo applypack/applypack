@@ -3,6 +3,7 @@ import { prisma } from '../db';
 import { logger } from '../logger';
 import { deleteDismissed, forgetOldDismissals } from './dismissed-store';
 import { checkForUpdate } from '../update-check';
+import { refreshLinkList } from '../link-list-store';
 
 /** A Dismissed posting's text, counted from the day it was found; its key stays longer (dismissed-store.ts, #474). */
 const RETENTION_DAYS = 30;
@@ -33,6 +34,8 @@ export async function runCleanupJob() {
 
   // The optional weekly look for a newer release (TASKS N9); off unless turned on.
   await checkForUpdate();
+  // The optional weekly download of the phishing-host list (ADR 0069); off unless turned on.
+  await refreshLinkList();
 
   const aiCalls = await prisma.aiCall.deleteMany({
     where: { at: { lt: new Date(Date.now() - AI_CALL_RETENTION_DAYS * DAY_MS) } },

@@ -42,7 +42,11 @@ import { countriesRoute } from './routes/countries';
 import { screenRoute } from './routes/screen';
 import { ensureEmployerMode } from './employer-mode';
 import { ensureUpdateNotice } from './update-notice';
+import { ensureKnownHosts } from '../link-list-store';
 import { withDisplayZone } from './display-zone';
+import { hasUnseenRelease, withUnseenRelease } from './whats-new';
+import { whatsNewRoute } from './routes/whats-new';
+import { APP_VERSION } from '../app-version';
 import { withFlashCookie } from './flash';
 import { getDisplaySettings } from '../settings';
 import { withLocale, type Locale } from '../i18n/locale';
@@ -151,10 +155,11 @@ app.use('*', async (c, next) => {
   // die here, /health included — the route decides what a missing database
   // means for it (a 503 on /health), so the failure is logged and passed.
   // An unreachable database answers in English and offers nothing.
-  let display: { timezone: string; locale: Locale | null; setupCompleted: boolean } = { timezone: config.TZ, locale: null, setupCompleted: true };
+  let display: { timezone: string; locale: Locale | null; setupCompleted: boolean; seenVersion: string | null } = { timezone: config.TZ, locale: null, setupCompleted: true, seenVersion: APP_VERSION };
   try {
     await ensureEmployerMode();
     await ensureUpdateNotice();
+    await ensureKnownHosts();
     display = await getDisplaySettings();
   } catch (err) {
     logger.warn({ err, path: c.req.path }, 'web: employer mode unknown — database unreachable');
@@ -167,7 +172,9 @@ app.use('*', async (c, next) => {
   const started = Date.now();
   await withLocale(language.locale, () =>
     withLanguagePage({ invite: language.invite, back: backFor(c.req.method, c.req.url) }, () =>
-      withDisplayZone(display.timezone, () => withFlashCookie(c.req.url, () => next())),
+      withUnseenRelease(hasUnseenRelease(display.seenVersion, APP_VERSION, display.setupCompleted), () =>
+        withDisplayZone(display.timezone, () => withFlashCookie(c.req.url, () => next())),
+      ),
     ),
   );
   logger.info(
@@ -228,6 +235,7 @@ app.route('/', companiesRoute);
 app.route('/', discoveryRoute);
 app.route('/', runsRoute);
 app.route('/', aiUsageRoute);
+app.route('/', whatsNewRoute);
 app.route('/', screenRoute);
 app.route('/', settingsRoute);
 app.route('/', healthRoute);

@@ -68,6 +68,7 @@ enum AtsType {
   // Phase 8.2: pasted by hand on /jobs/new. One inactive Company row per
   // employer; runAllFetchers never touches it.
   MANUAL
+  CERULEAN
 }
 
 enum JobStatus {
@@ -573,7 +574,12 @@ model AppSettings {
   // makes about itself. `latestVersion` is the last release it saw.
   updateCheck                    Boolean   @default(false)
   latestVersion                  String?
+  // The release whose "What's new" was last opened (web/whats-new.ts); NULL = never.
+  seenVersion                    String?
   latestCheckedAt                DateTime?
+  // ADR 0069: download a public list of known phishing hosts once a week and
+  // check links against it locally. Off by default: it is a request to somebody.
+  linkList                       Boolean   @default(false)
   // ADR 0055: a monthly ceiling on BILLED AI money, in cents; null = none.
   // It warns at 80 % and 100 % on the alert channels and never stops a call.
   // `aiBudgetAlerted` is the last warning sent, "YYYY-MM:80" / "YYYY-MM:100".
@@ -1306,4 +1312,18 @@ model TailoredResume {
   updatedAt   DateTime @updatedAt
 
   @@map("tailored_resume")
+}
+
+// ADR 0069: the list of known phishing hosts as last downloaded — one row,
+// one host a line. Deleted when the switch is turned off.
+model LinkList {
+  id           Int      @id @default(1)
+  hosts        String
+  count        Int
+  fetchedAt    DateTime
+  checkedAt    DateTime
+  etag         String?
+  lastModified String?
+
+  @@map("link_list")
 }

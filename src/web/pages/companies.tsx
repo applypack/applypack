@@ -30,6 +30,7 @@ import { sourceFamily, wordedSource } from '../source-groups';
 import { sourceLabel } from '../source-names';
 import { companyDeleteConfirm, type CompanyDeleteImpact } from '../delete-confirm';
 import {
+  AUTO_OFF_STREAK,
   QUIET_STREAK,
   SILENT_DAYS,
   describeStatus,
@@ -66,7 +67,15 @@ interface CompanyRow {
   quiet: QuietReason | null;
 }
 
+/** A source and the postings whose link was blocked (ADR 0068). */
+export interface BlockedLinks {
+  source: string;
+  count: number;
+  jobs: Array<{ id: number; title: string }>;
+}
+
 export interface CompaniesProps {
+  blockedLinks: BlockedLinks[];
   companies: CompanyRow[];
   /** §17: the companies the user chose by hand, shown apart from the rest. */
   watchlist: WatchedRow[];
@@ -205,6 +214,39 @@ const HealthDot: FC<{ status: string | null; streak: number; atsType: string }> 
   );
 };
 
+const BlockedLinksCard: FC<{ rows: BlockedLinks[] }> = ({ rows }) => {
+  if (rows.length === 0) return null;
+  return (
+    <Card class="mb-4">
+      <SectionTitle>
+        {t('companies.blocked.title')} <Badge tone="danger">{rows.reduce((sum, r) => sum + r.count, 0)}</Badge>
+      </SectionTitle>
+      <Hint class="mb-4">{t('companies.blocked.hint')}</Hint>
+      <div class="flex flex-col gap-2">
+        {rows.map((r) => (
+          <div class="rounded-lg border border-line bg-surface-raised px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-label text-ink" translate="no">
+                {r.source}
+              </span>
+              <span class="text-note text-ink-muted">{t('companies.blocked.count', { n: r.count })}</span>
+            </div>
+            <ul class="mt-1 text-note">
+              {r.jobs.map((j) => (
+                <li>
+                  <a href={`/jobs/${j.id}`} class="text-accent-strong hover:underline" translate="no">
+                    {j.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+};
+
 const QuietSources: FC<{ companies: CompanyRow[]; fetchingEnabled: boolean }> = ({
   companies,
   fetchingEnabled,
@@ -239,11 +281,13 @@ const QuietSources: FC<{ companies: CompanyRow[]; fetchingEnabled: boolean }> = 
                 <span translate="no">
                   <Code>{c.atsToken}</Code>
                 </span>
-                <Badge tone={c.quiet === 'failing' ? 'danger' : 'warn'}>
-                  {c.quiet === 'failing' ? t('companies.failing') : t('companies.silent')}
+                <Badge tone={c.quiet === 'silent' ? 'warn' : 'danger'}>
+                  {c.quiet === 'off' ? t('companies.switchedOff') : c.quiet === 'failing' ? t('companies.failing') : t('companies.silent')}
                 </Badge>
                 <span>
-                  {c.quiet === 'failing'
+                  {c.quiet === 'off'
+                    ? t('companies.quiet.switchedOff', { n: AUTO_OFF_STREAK })
+                    : c.quiet === 'failing'
                     ? healthStreak(c.lastFetchStatus, c.atsType, c.consecutiveFailures)
                     : c.lastOkAt
                       ? t('companies.quiet.lastPosting', { when: formatRelative(c.lastOkAt) })
@@ -251,7 +295,7 @@ const QuietSources: FC<{ companies: CompanyRow[]; fetchingEnabled: boolean }> = 
                 </span>
               </div>
             </div>
-            {c.atsType === AtsType.FOLDER ? (
+            {c.quiet === 'off' ? null : c.atsType === AtsType.FOLDER ? (
               // A folder has no board to probe: its files say what went wrong.
               <Button href={`/companies/${c.id}/files`} size="sm" variant="secondary">
                 {t('companies.files')}
@@ -408,6 +452,7 @@ export const CompaniesPage: FC<CompaniesProps> = ({
   muted,
   folders,
   folderHost,
+  blockedLinks,
 }) => {
   const empty = companies.length === 0;
   const inUse = companies.filter((c) => !neverUsedSource(c));
@@ -435,6 +480,7 @@ export const CompaniesPage: FC<CompaniesProps> = ({
 
     <WatchlistSection rows={watchlist} />
     <QuietSources companies={companies} fetchingEnabled={fetchingEnabled} />
+    <BlockedLinksCard rows={blockedLinks} />
     <FolderSourcesSection folders={folders} />
 
     {companies.length === 0 ? (

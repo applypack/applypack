@@ -49,6 +49,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/src/web/public ./src/web/public
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/package.json ./package.json
+# The dashboard's "What's new" reads it (web/whats-new.ts); nothing is fetched.
+COPY --from=build /app/CHANGELOG.md ./CHANGELOG.md
 USER node
 ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "dist/index.js"]

@@ -1,6 +1,7 @@
 /** @jsxImportSource hono/jsx */
 import { isEmployerMode } from './employer-mode';
 import { newerRelease } from './update-notice';
+import { unseenRelease } from './whats-new';
 import { APP_VERSION } from '../app-version';
 import type { FC, PropsWithChildren } from 'hono/jsx';
 import { raw } from 'hono/html';
@@ -366,12 +367,26 @@ const Sidebar: FC<{ active?: NavKey }> = ({ active }) => (
   </aside>
 );
 
-/** Which release this is, and — when the optional check has seen one — that a newer one is out (TASKS N9). */
+/**
+ * Which release this is — a link to what changed in it, said out loud once
+ * after an update — and, when the optional check has seen one, that a newer
+ * one is out (TASKS N9).
+ */
 const VersionLine: FC = () => {
   const newer = newerRelease();
   return (
     <p class="px-3 text-meta leading-4 text-ink-faint md:hidden lg:block">
-      <span translate="no">ApplyPack v{APP_VERSION}</span>
+      <a href="/whats-new" class="transition-colors duration-150 hover:text-ink" title={t('layout.whatsNew')} translate="no">
+        ApplyPack v{APP_VERSION}
+      </a>
+      {unseenRelease() && (
+        <>
+          {' · '}
+          <a href="/whats-new" class="font-medium text-accent-strong transition-colors duration-150 hover:text-accent-deep">
+            {t('layout.whatsNew')}
+          </a>
+        </>
+      )}
       {newer && (
         <>
           {' · '}

@@ -35,7 +35,7 @@ import { displayZone } from '../display-zone';
 import { dayIn } from '../../zoned-day';
 import { techLabels } from '../tech-label';
 import { sourceLabel } from '../source-names';
-import { AdzunaLabel, FranceTravailLine, JsonTree } from './attribution';
+import { AdzunaLabel, ListingSource, FranceTravailLine, JsonTree } from './attribution';
 import { formatUsdPerYear } from '../../currency';
 import { flagOf } from '../../countries';
 import type { WorkplaceCode } from '../../location';
@@ -56,6 +56,7 @@ import { headerPlace } from '../place-line';
 import { wordedStage, type StageDef } from '../stage-config';
 import type { AiBilling } from '../../ai-usage';
 import { t } from '../../i18n/t';
+import { linkDanger, type LinkDanger } from '../../link-safety';
 import { tRich } from '../rich';
 import { ApplicationPackCard, PACK_LINE_ID, type ApplicationPackProps } from './application-pack-card';
 import { InterviewCard, type InterviewCardProps } from './interview-card';
@@ -716,7 +717,7 @@ const PageHeaderBlock: FC<{ job: JobDetail; primary: boolean }> = ({ job, primar
           {job.company.watched && <span aria-label={t('job.watchedCompany')}>★ </span>}
           <CompanyName name={companyOnPage(job.employer, job.company).name} />
           {companyOnPage(job.employer, job.company).via !== null && job.company.atsType !== 'ADZUNA' && job.company.atsType !== 'FRANCETRAVAIL' && (
-            <span class="text-ink-faint"> · {tRich('job.via', {}, { source: () => <span translate="no">{job.company.name}</span> })}</span>
+            <span class="text-ink-faint"> · {tRich('job.via', {}, { source: () => <ListingSource source={job.company} url={job.url} /> })}</span>
           )}
           <HeaderPlace job={job} />
         </div>
@@ -739,6 +740,7 @@ const PageHeaderBlock: FC<{ job: JobDetail; primary: boolean }> = ({ job, primar
         {job.company.atsType === 'FRANCETRAVAIL' && <FranceTravailLine updatedAt={job.sourceUpdatedAt} class="mt-1" />}
         <PlaceChips job={job} />
         <OldPostingLine job={job} />
+        <BlockedLinkNotice url={job.url} source={job.company.name} />
       </div>
       <div class="flex shrink-0 flex-wrap items-center gap-3">
         <FitBadge score={job.fitScore} worded title={job.fitScore === null ? undefined : t('job.fitTitle', { score: job.fitScore })} />
@@ -768,6 +770,30 @@ const HeaderPlace: FC<{ job: Pick<JobDetail, 'workplace' | 'countries' | 'region
       {' · '}
       {place.asPosted ? <span translate="no">{place.text}</span> : place.text}
     </>
+  );
+};
+
+const BLOCKED_WORDS: Record<LinkDanger, MessageKey> = {
+  credentials: 'job.linkBlocked.credentials',
+  ipHost: 'job.linkBlocked.ipHost',
+  mixedScript: 'job.linkBlocked.mixedScript',
+  lookalike: 'job.linkBlocked.lookalike',
+  executable: 'job.linkBlocked.executable',
+  listed: 'job.linkBlocked.listed',
+};
+
+/** A link `safeHref` refused: why, which source brought it, and the address as text, never as a link (ADR 0068). */
+const BlockedLinkNotice: FC<{ url: string; source: string }> = ({ url, source }) => {
+  const danger = linkDanger(url);
+  if (danger === null) return null;
+  return (
+    <Notice tone="danger" role="alert" class="mt-3">
+      <p>{tRich(BLOCKED_WORDS[danger], {}, { strong: (words) => <strong class="font-medium">{words}</strong> })}</p>
+      <p class="mt-1">{tRich('job.linkBlocked.source', {}, { source: () => <span translate="no">{source}</span> })}</p>
+      <p class="mt-1 break-all font-mono text-meta" translate="no">
+        {url.slice(0, 300)}
+      </p>
+    </Notice>
   );
 };
 

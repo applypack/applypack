@@ -110,6 +110,7 @@ describe('politeDelayMs', () => {
 describe('pollIntervalFloorMs', () => {
   it("reads Remotive no more than four times a day, as its notice asks, and leaves every other source to its interval (#661)", () => {
     assert.equal(pollIntervalFloorMs(AtsType.REMOTIVE), 6 * 60 * 60 * 1000);
+    assert.equal(pollIntervalFloorMs(AtsType.CERULEAN), 4 * 60 * 60 * 1000);
     assert.equal(pollIntervalFloorMs(AtsType.HIMALAYAS), 0);
     assert.equal(pollIntervalFloorMs(AtsType.GREENHOUSE), 0);
   });

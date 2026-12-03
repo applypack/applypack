@@ -10,7 +10,8 @@ import type { WorkplaceCode } from '../location';
  * a search's places and stack call for — DOU and Djinni rows for Ukraine,
  * the Arbeitnow rows for the German-speaking and British markets, solid.jobs
  * for Poland, the DevITjobs site of Germany, the UK or the Netherlands,
- * Landing.jobs for Portugal, JobTech for Sweden. Pure: the
+ * Landing.jobs for Portugal, JobTech for Sweden — and Cerulean, the one
+ * source called for by a sector rather than a place (ADR 0067). Pure: the
  * route hands in the running searches and the rows already tracked, gets
  * back what to offer and in which state. The aggregators that follow the
  * searches by themselves (Jobicy, Himalayas, 4dayweek) need no suggestion.
@@ -22,6 +23,9 @@ export interface SuggestSearch {
   regions: string[];
   workplace: WorkplaceCode[];
   stackRequired: string[];
+  roleTypes?: string[];
+  /** The sectors this search's resume shows (`Resume.industries`, from the scan). */
+  industries?: string[];
 }
 
 export interface TrackedRow {
@@ -33,7 +37,7 @@ export interface TrackedRow {
 
 export interface SourceSuggestion {
   name: string;
-  atsType: 'DOU' | 'DJINNI' | 'ARBEITNOW' | 'SOLIDJOBS' | 'DEVITJOBS' | 'LANDINGJOBS' | 'JOBTECH' | 'ADZUNA' | 'FRANCETRAVAIL';
+  atsType: 'DOU' | 'DJINNI' | 'ARBEITNOW' | 'SOLIDJOBS' | 'DEVITJOBS' | 'LANDINGJOBS' | 'JOBTECH' | 'ADZUNA' | 'FRANCETRAVAIL' | 'CERULEAN';
   atsToken: string;
   careerUrl: string;
   /** Which search asked for it, in plain words: "🇺🇦 Ukraine in "PHP/Laravel"". */
@@ -85,6 +89,19 @@ const DEVITJOBS_SITES: readonly { host: string; name: string; countries: string[
 /** "🇺🇦 Ukraine in "PHP/Laravel"": the country that calls for a source and the search that names it, in the reader's language. */
 function placeReason(country: string, search: string): string {
   return t('sources.reason.place', { flag: flagOf(country), place: placeName(country), search });
+}
+
+/**
+ * Cerulean lists the luxury houses' openings only, so it is offered to a
+ * search whose resume or own words name that trade and to nobody else
+ * (ADR 0067). The words are its industries as people write them; "retail",
+ * "hospitality" and "wine" alone are left out, being in too many resumes.
+ */
+const LUXURY_RE =
+  /(?<![\p{L}\p{N}])(luxury|fashion|apparel|couture|leather goods|jewel(?:le)?ry|watchmaking|horology|cosmetics?|beauty|perfum(?:e|es|ery)|fragrances?|eyewear)(?![\p{L}\p{N}])/iu;
+
+function luxuryFit(search: Pick<SuggestSearch, 'name' | 'stackRequired' | 'roleTypes' | 'industries'>): boolean {
+  return [search.name, ...search.stackRequired, ...(search.roleTypes ?? []), ...(search.industries ?? [])].some((s) => LUXURY_RE.test(s));
 }
 
 /** Sources that need the user's own account with the vendor (ADR 0034). */
@@ -194,6 +211,15 @@ export function suggestSources(
         atsToken: site.host,
         careerUrl: `https://${site.host}`,
         reason: t(site.reason, { search: search.name }),
+      });
+    }
+    if (luxuryFit(search)) {
+      offer({
+        name: 'Cerulean',
+        atsType: 'CERULEAN',
+        atsToken: 'cerulean',
+        careerUrl: 'https://ceruleanjobs.com/',
+        reason: t('sources.reason.luxury', { search: search.name }),
       });
     }
     const germanOrBritish =

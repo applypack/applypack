@@ -2,6 +2,8 @@
 
 <!-- 1–3 sentences: what changes and why. -->
 
+<!-- From a fork? The check "from this repository" will be red: that is expected (CONTRIBUTING.md → How a change gets in). -->
+
 ## Checklist
 
 - [ ] `npm run lint:types && npm test` pass

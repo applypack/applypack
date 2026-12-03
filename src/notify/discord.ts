@@ -1,3 +1,4 @@
+import { safeHref } from '../web/format';
 import type { NotificationTarget } from '@prisma/client';
 import type { MessageKey } from '../i18n/catalog';
 import type { MessageParams } from '../i18n/message';
@@ -105,7 +106,8 @@ export function formatDiscordDigest(
 
 export function formatDiscordPageChanges(pages: readonly PageChangeNotice[]): string {
   const header = `**★ ${discordText('pageChange.header', { n: pages.length })}**`;
-  const lines = pages.map((p) => `• **${escapeDiscord(p.companyName)}** — <${p.url}>`);
+  // A page whose address deceives is named, never linked (ADR 0068).
+  const lines = pages.map((p) => (safeHref(p.url) ? `• **${escapeDiscord(p.companyName)}** — <${p.url}>` : `• **${escapeDiscord(p.companyName)}**`));
   return [header, ...lines, discordText('pageChange.footer')].join('\n');
 }
 

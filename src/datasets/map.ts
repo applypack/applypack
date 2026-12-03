@@ -16,7 +16,7 @@ import { isBlockedPostingHost } from '../jobs/blocked-hosts';
 import { workplaceFromText, type LocationHints, type WorkplaceCode } from '../location';
 import { clipText, feedItemKey, hashShortId, storableText } from '../text-utils';
 import type { NormalizedJob } from '../types';
-import { safeHref } from '../web/format';
+import { httpHref } from '../web/format';
 import { findRows, isRow, keptColumns, type Row, type RowsResult } from './rows';
 
 /** What a column can be mapped to, in the order detection claims columns and the preview lists them. */
@@ -313,10 +313,10 @@ function inner(value: Row, names: readonly string[]): unknown {
   return undefined;
 }
 
-/** A link only when it is http(s) — the rule `safeHref` keeps for every URL from outside. */
+/** A link only when it is http(s). Whether it may be clicked is `safeHref`'s to say, on the way out (ADR 0068). */
 function httpLink(value: unknown): string | null {
   const text = cellText(value);
-  const href = text.length > 0 && text.length <= MAX_LINK_CHARS ? safeHref(text) : null;
+  const href = text.length > 0 && text.length <= MAX_LINK_CHARS ? httpHref(text) : null;
   // Measured again as it will be stored: a link in another script grows when it is written out.
   return href !== null && href.length <= MAX_LINK_CHARS ? href : null;
 }
