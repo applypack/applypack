@@ -146,6 +146,7 @@ import { isCountryCode, isRegionCode, resolveCountries } from '../../countries';
 import { isRelocation, parseResidence } from '../../eligibility';
 import { isProfileWorkplace } from '../../location';
 import { suggestSources } from '../../starter-packs/suggest';
+import { withIndustries } from '../source-suggestions';
 import {
   parsePriorityRulesText,
   rulesTextFromRows,
@@ -1611,7 +1612,7 @@ settingsRoute.post('/settings/profiles/:id/save', async (c) => {
 /** "2 sources fit these countries — Companies → …", or '' when every suggested feed already runs. */
 async function sourcesWaiting(search: Profile): Promise<string> {
   const tracked = await prisma.company.findMany({ select: { id: true, atsType: true, atsToken: true, active: true } });
-  const waiting = suggestSources([search], tracked).filter((s) => s.state !== 'on').length;
+  const waiting = suggestSources(await withIndustries([search]), tracked).filter((s) => s.state !== 'on').length;
   return waiting === 0 ? '' : t('settingsRoute.search.sourcesWaiting', { n: waiting });
 }
 

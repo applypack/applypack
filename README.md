@@ -4,7 +4,7 @@
 
 **Free, open-source AI job search that runs on your own computer.**
 
-It watches 33 kinds of job board around the clock, drops the wrong-fit
+It watches 34 kinds of job board around the clock, drops the wrong-fit
 postings and checks whether one is real, shows which keywords your resume
 lacks and fixes them with you, writes a cover letter that cannot invent,
 and tracks the application. Built for software engineers. Bring the AI
@@ -50,10 +50,10 @@ install, unchanged.
 
 **Find real jobs**
 
-- **🔭 33 kinds of job source, most of them checked every hour.** Twelve ATS vendors
+- **🔭 34 kinds of job source, most of them checked every hour.** Twelve ATS vendors
   (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Breezy,
   BambooHR, Pinpoint, Rippling, Personio, Teamtailor) on the companies you
-  pick; twenty aggregators, from RemoteOK to the monthly HN "Who is hiring"
+  pick; twenty-one aggregators, from RemoteOK to the monthly HN "Who is hiring"
   thread; country boards for Ukraine, Poland, Germany, the UK, the
   Netherlands, Portugal, Sweden and France; any RSS feed you paste. Starter
   packs add a whole segment of companies in one go.
@@ -233,7 +233,7 @@ yours before making a subscription your primary engine.
 ## How it works
 
 ```
- 33 kinds of source ──▶ normalize ──▶ base filter ──▶ AI classifier ──▶ Postgres ──▶ Telegram
+ 34 kinds of source ──▶ normalize ──▶ base filter ──▶ AI classifier ──▶ Postgres ──▶ Telegram
    mostly hourly          + dedupe      pure code,      one call, a       dashboard    or Discord,
    fetch                                zero cost       score per search               fit ≥ threshold
 ```
@@ -246,7 +246,7 @@ Coverage is two-tier, because the HR vendors have no "all jobs" API:
 **direct boards** for the companies you track (paste a board URL; the form
 probes it live and refuses one that does not resolve) and **aggregators**:
 RemoteOK, Remotive, We Work Remotely, Jobicy, Working Nomads, Himalayas,
-Laravel Jobs, Golang Projects, Arbeitnow, 4 Day Week, DOU, Djinni,
+Laravel Jobs, Golang Projects, [Cerulean](https://ceruleanjobs.com/about/developers/) (luxury industry, opt-in), Arbeitnow, 4 Day Week, DOU, Djinni,
 solid.jobs, DevITjobs, Landing.jobs, JobTech, the HN feeds, and Adzuna
 and France Travail with your own free key. Leave the aggregators on: a dozen tracked
 companies do not post a matching role every week, and your profile keeps

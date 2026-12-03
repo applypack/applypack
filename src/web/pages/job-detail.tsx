@@ -35,7 +35,7 @@ import { displayZone } from '../display-zone';
 import { dayIn } from '../../zoned-day';
 import { techLabels } from '../tech-label';
 import { sourceLabel } from '../source-names';
-import { AdzunaLabel, FranceTravailLine, JsonTree } from './attribution';
+import { AdzunaLabel, ListingSource, FranceTravailLine, JsonTree } from './attribution';
 import { formatUsdPerYear } from '../../currency';
 import { flagOf } from '../../countries';
 import type { WorkplaceCode } from '../../location';
@@ -716,7 +716,7 @@ const PageHeaderBlock: FC<{ job: JobDetail; primary: boolean }> = ({ job, primar
           {job.company.watched && <span aria-label={t('job.watchedCompany')}>★ </span>}
           <CompanyName name={companyOnPage(job.employer, job.company).name} />
           {companyOnPage(job.employer, job.company).via !== null && job.company.atsType !== 'ADZUNA' && job.company.atsType !== 'FRANCETRAVAIL' && (
-            <span class="text-ink-faint"> · {tRich('job.via', {}, { source: () => <span translate="no">{job.company.name}</span> })}</span>
+            <span class="text-ink-faint"> · {tRich('job.via', {}, { source: () => <ListingSource source={job.company} url={job.url} /> })}</span>
           )}
           <HeaderPlace job={job} />
         </div>

@@ -2,6 +2,7 @@
 import type { Child, FC } from 'hono/jsx';
 import type { CronRunStatus } from '@prisma/client';
 import { Layout } from '../layout';
+import { CeruleanLink } from './attribution';
 import { companyOnPage } from '../../employer';
 import {
   CompanyName,
@@ -59,6 +60,7 @@ import { UnscoredNotice } from './unscored-notice';
 import type { UnscoredView } from '../score-run';
 
 interface JobRow {
+  url: string;
   id: number;
   title: string;
   location: string;
@@ -421,15 +423,15 @@ const RecentMatches: FC<{ jobs: JobRow[]; places: string[] }> = ({ jobs, places 
       <ul class="divide-y divide-line border-t border-line">
         {jobs.map((j) => {
           const place = placeLine(j, places);
-          // Who hires, and — only when the row names nobody — the source it came through (#444).
+          // Who hires, and the source to show when no employer was named (#444).
           const { name, via } = companyOnPage(j.employer, j.company);
           const who = name ?? t('job.companyNotNamed');
           const tech = techLabels(j.techMatch);
           return (
-            <li>
+            <li class="flex items-center">
               <a
                 href={`/jobs/${j.id}`}
-                class="flex items-center gap-3.5 px-5 py-3 transition-colors duration-150 hover:bg-surface-selected/40"
+                class="flex min-w-0 flex-1 items-center gap-3.5 px-5 py-3 transition-colors duration-150 hover:bg-surface-selected/40"
               >
                 <Avatar name={name ?? ''} />
                 <div class="min-w-0 flex-1">
@@ -439,7 +441,7 @@ const RecentMatches: FC<{ jobs: JobRow[]; places: string[] }> = ({ jobs, places 
                   {/* Who posted it (data, whatever language the page is in) and where — names in the reader's language, or the posting's own words. */}
                   <div class="mt-0.5 truncate text-note text-ink-faint" title={`${who} · ${place.title}`} translate="no">
                     <CompanyName name={name} />
-                    {name === null && via !== null && <> · {tRich('job.via', {}, { source: () => <span translate="no">{via}</span> })}</>} ·{' '}
+                    {name === null && via !== null && j.company.atsType !== 'CERULEAN' && <> · {tRich('job.via', {}, { source: () => <span translate="no">{via}</span> })}</>} ·{' '}
                     <span translate={place.asPosted ? 'no' : undefined}>{place.text}</span>
                   </div>
                 </div>
@@ -469,6 +471,7 @@ const RecentMatches: FC<{ jobs: JobRow[]; places: string[] }> = ({ jobs, places 
                   </span>
                 </div>
               </a>
+              {j.company.atsType === 'CERULEAN' && <CeruleanLink url={j.url} class="pr-4" />}
             </li>
           );
         })}

@@ -40,6 +40,19 @@ export const QUIET_STREAK = 3;
  */
 export const SILENT_DAYS = 14;
 
+/**
+ * Failed reads in a row before a source of `AUTO_OFF` is switched off: six
+ * at Cerulean's four hours is a day of wrong answers (ADR 0067).
+ */
+export const AUTO_OFF_STREAK = 6;
+
+/**
+ * Sources that are switched off, not only reported, when they keep failing:
+ * the opt-in ones nobody's search depends on. The rest stay on and show as
+ * failing (ADR 0019) — switching a board off by ourselves would hide it.
+ */
+const AUTO_OFF: ReadonlySet<string> = new Set(['CERULEAN']);
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Transport-level failure codes Node surfaces on `TypeError.cause`. */
@@ -231,7 +244,22 @@ export function isSilent(h: SourceHealth, now: Date): boolean {
   return now.getTime() - since.getTime() >= SILENT_DAYS * DAY_MS;
 }
 
-export type QuietReason = 'failing' | 'silent';
+/**
+ * Whether this failed read is the one that switches the source off. A
+ * `network` failure never is: a laptop that was offline for a day says
+ * nothing about the vendor.
+ */
+export function switchesOff(atsType: string, status: FetchStatus, streak: number): boolean {
+  return AUTO_OFF.has(atsType) && streak >= AUTO_OFF_STREAK && status !== 'network';
+}
+
+/** An inactive row that `switchesOff` took down, as far as its health columns can say. */
+export function wasSwitchedOff(h: Pick<SourceHealth, 'consecutiveFailures' | 'atsType'>): boolean {
+  return AUTO_OFF.has(h.atsType ?? '') && h.consecutiveFailures >= AUTO_OFF_STREAK;
+}
+
+/** `off` is a row `switchesOff` took down; `quietReason` never returns it — the page asks `wasSwitchedOff`. */
+export type QuietReason = 'failing' | 'silent' | 'off';
 
 export function quietReason(h: SourceHealth, now: Date): QuietReason | null {
   if (isFailing(h)) return 'failing';

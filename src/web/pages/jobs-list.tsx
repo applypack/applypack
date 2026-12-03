@@ -44,7 +44,7 @@ import {
   type FacetChips,
   type JobsFilters,
 } from '../job-facets';
-import { AdzunaLabel, FranceTravailLine } from './attribution';
+import { AdzunaLabel, ListingSource, FranceTravailLine } from './attribution';
 import { VERDICT_TONE } from './verification-card';
 import type { MessageKey } from '../../i18n/catalog';
 import { t } from '../../i18n/t';
@@ -434,7 +434,7 @@ export const JobsListPage: FC<JobsListProps> = ({
                         </div>
                         {companyOnPage(j.employer, j.company).via !== null && j.company.atsType !== 'ADZUNA' && j.company.atsType !== 'FRANCETRAVAIL' && (
                           <div class="truncate text-meta text-ink-faint">
-                            {tRich('job.via', {}, { source: () => <span translate="no">{j.company.name}</span> })}
+                            {tRich('job.via', {}, { source: () => <ListingSource source={j.company} url={j.url} /> })}
                           </div>
                         )}
                         {j.company.atsType === 'ADZUNA' && <AdzunaLabel market={j.company.atsToken} class="mt-0.5" />}

@@ -76,9 +76,12 @@ const DECLARED_CRAWL_DELAY_MS: Partial<Record<AtsType, number>> = {
  * Feeds that ask to be read less often than the hourly heartbeat. Remotive
  * says so in every answer (read 2026-10-29): "we advise max. 4 times a
  * day", over a public feed of a dozen postings held back 24 hours (#661).
+ * Cerulean's index is rebuilt every four hours (its developer page, read
+ * 2026-12-02), so a read in between returns what the last one did.
  */
 const DECLARED_POLL_INTERVAL_MS: Partial<Record<AtsType, number>> = {
   [AtsType.REMOTIVE]: 6 * 60 * 60 * 1000,
+  [AtsType.CERULEAN]: 4 * 60 * 60 * 1000,
 };
 
 /** The shortest gap between two scheduled reads of this source; 0 = the row's own interval decides. */

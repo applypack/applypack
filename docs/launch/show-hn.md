@@ -46,9 +46,9 @@ further. Before you type Terraform, its dashed underline in the posting
 says nothing in the resume backs it. Typed, it counts all the same: the
 score reads the text, as an ATS filter does.
 
-Scoring is one corner of the console. A worker checks 33 kinds of
+Scoring is one corner of the console. A worker checks 34 kinds of
 source, most of them hourly (twelve ATS vendors such as Greenhouse,
-Lever and Ashby on boards you pick, twenty aggregators with the monthly
+Lever and Ashby on boards you pick, twenty-one aggregators with the monthly
 HN "Who is hiring" thread among them, any RSS feed you paste), a
 classifier reads each posting against your profile, and Telegram or
 Discord pings you above your fit threshold. A ghost-job check runs a
