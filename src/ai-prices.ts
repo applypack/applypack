@@ -14,7 +14,7 @@ import { hasUsage, type AiUsage } from './ai-usage';
  * that priced it, so history is never re-priced. A model missing here is
  * "not priced", never $0: the page says so and names this date.
  */
-export const PRICES_AS_OF = '2026-10-03';
+export const PRICES_AS_OF = '2026-12-04';
 
 export interface ModelPrice {
   input: number;
@@ -26,8 +26,8 @@ export interface ModelPrice {
   output: number;
   /** Micro-dollars per server-side web search; web fetch is free. */
   perSearch?: number;
-  /** Gemini Pro charges more for a prompt over a size, every token of the call. */
-  longContext?: { above: number; input: number; cacheRead: number; output: number };
+  /** Gemini Pro and OpenAI charge more for a prompt over a size, every token of the call. */
+  longContext?: { above: number; input: number; cacheRead: number; cacheWrite?: number; output: number };
 }
 
 /** Anthropic's web search: $10 per 1,000 searches, the same on every model. */
@@ -37,9 +37,29 @@ function anthropic(input: number, cacheRead: number, output: number): ModelPrice
   return { input, cacheWrite: input * 1.25, cacheWrite1h: input * 2, cacheRead, output, perSearch: ANTHROPIC_SEARCH };
 }
 
-/** OpenAI and Gemini cache on their own and do not bill a write. */
+/** Gemini and OpenAI before gpt-5.6 cache on their own and do not bill a write. */
 function noWrite(input: number, cacheRead: number, output: number): ModelPrice {
   return { input, cacheWrite: input, cacheWrite1h: input, cacheRead, output };
+}
+
+/** OpenAI's prompt over this many tokens bills its input and cache ×2 and its output ×1.5. */
+const OPENAI_LONG_PROMPT = 272_000;
+
+/**
+ * OpenAI from gpt-5.6 on: a cache write bills 1.25× input (2.5× kept twelve
+ * hours, which a Chat Completions call cannot ask for), and a long prompt
+ * costs more on every token of the call.
+ */
+function openAi(input: number, cacheRead: number, output: number): ModelPrice {
+  const cacheWrite = input * 1.25;
+  return {
+    input,
+    cacheWrite,
+    cacheWrite1h: input * 2.5,
+    cacheRead,
+    output,
+    longContext: { above: OPENAI_LONG_PROMPT, input: input * 2, cacheRead: cacheRead * 2, cacheWrite: cacheWrite * 2, output: output * 1.5 },
+  };
 }
 
 const PRICES: Record<string, ModelPrice> = {
@@ -57,7 +77,20 @@ const PRICES: Record<string, ModelPrice> = {
   'claude-sonnet-4-5': anthropic(3, 0.3, 15),
   'claude-haiku-4-5': anthropic(1, 0.1, 5),
   // OpenAI, standard tier — reasoning tokens are billed as output.
-  'gpt-5.5': noWrite(5, 0.5, 30),
+  'gpt-6.2-astra': openAi(8, 0.4, 40),
+  'gpt-6.2-sol': openAi(2, 0.1, 10),
+  'gpt-6.1-sol': openAi(2, 0.1, 10),
+  'gpt-6.1-terra': openAi(1, 0.05, 5),
+  'gpt-6-astra': openAi(10, 1, 50),
+  'gpt-6-sol': openAi(2, 0.2, 10),
+  'gpt-6-luna': openAi(0.1, 0.01, 0.5),
+  'gpt-5.6-sol': openAi(5, 0.5, 30),
+  'gpt-5.6-terra': openAi(2, 0.2, 12),
+  'gpt-5.6-luna': openAi(0.2, 0.02, 1.2),
+  'gpt-5.5': { ...noWrite(5, 0.5, 30), longContext: { above: OPENAI_LONG_PROMPT, input: 10, cacheRead: 1, output: 45 } },
+  'gpt-5.4': { ...noWrite(2.5, 0.25, 15), longContext: { above: OPENAI_LONG_PROMPT, input: 5, cacheRead: 0.5, output: 22.5 } },
+  'gpt-5.4-mini': noWrite(0.75, 0.075, 4.5),
+  'gpt-5.4-nano': noWrite(0.2, 0.02, 1.25),
   'gpt-5.2': noWrite(1.75, 0.175, 14),
   'gpt-5.1': noWrite(1.25, 0.125, 10),
   'gpt-5': noWrite(1.25, 0.125, 10),

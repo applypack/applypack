@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.75.1] — 2026-12-04
+
+### Fixed
+- **The OpenAI engine no longer defaults to gpt-5-mini**, which OpenAI shuts
+  down on 11 December 2026. An empty model slot now asks for
+  **gpt-6.1-terra**, the replacement OpenAI names. It costs more per token
+  ($1 in, $5 out per million, against $0.25 and $2); set the slot to
+  `gpt-6-luna` for a cheaper model. Reported by samarthputhraya (#776).
+- A model OpenAI has shut down, typed in a slot or in `OPENAI_MODEL`, is
+  replaced on the day by the successor OpenAI names (gpt-5-mini → gpt-6.1-terra,
+  gpt-5 and o3 → gpt-6.2-sol, gpt-5-nano → gpt-6-luna; gpt-4o and gpt-4.1
+  follow on 14 January). Calls keep working, the log says so once, and
+  AI usage shows the model that answered. `.env.example` no longer pins
+  gpt-5-mini.
+- The gpt-6 models are asked to reason at low effort, with the same room for
+  reasoning the Claude path has, so a short JSON answer is not cut off.
+- AI usage prices the gpt-6 and gpt-5.6 models, including the cache writes
+  OpenAI now bills (1.25× input) and the higher rate past 272k tokens.
+- The Codex CLI offers gpt-6.2-sol, gpt-6.1-terra and gpt-6-luna; the Docker
+  image installs Codex 0.171.0 (gpt-6.1-terra needs 0.159.0 or later).
+
 ## [2.75.0] — 2026-12-02
 
 ### Added

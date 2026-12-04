@@ -215,10 +215,13 @@ carries a key.
 makes one tiny call. The answer names the models, fills the model fields'
 suggestions, and says why nothing worked: nothing listening, an address
 without its `/v1`, a model the server does not list. The model slots stay
-free text — type whatever id your server serves (`gpt-5-mini`,
+free text — type whatever id your server serves (`gpt-6.1-terra`,
 `meta-llama/llama-3.3-70b-instruct`, `llama3.1:8b`). `OPENAI_MODEL` in
-`.env` sets the default for empty slots; with neither, Test uses the first
-model the server lists.
+`.env` sets the default for empty slots; with neither, OpenAI is asked for
+`gpt-6.1-terra` and a server on this machine for the first model it lists.
+On api.openai.com a model OpenAI has shut down (gpt-5-mini, gpt-5, o3 on
+11 December 2026) is replaced by the successor OpenAI names, and the log
+says so once; pick the model you want on the card.
 
 ### A model on this computer (LM Studio, or Ollama on this engine)
 
@@ -296,7 +299,7 @@ network — ADR 0057. No key, no bill, and the text never leaves.
 Runs `codex exec` per call on a ChatGPT Plus/Pro subscription.
 
 **Local:**
-1. `npm install -g @openai/codex`
+1. `npm install -g @openai/codex` (the gpt-6 models need 0.159.0 or later)
 2. `codex login` (browser sign-in with your ChatGPT account).
 3. Enable + **Test**.
 

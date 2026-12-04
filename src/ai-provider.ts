@@ -34,6 +34,7 @@ import {
   describeAiFailure,
   failureKind,
   failureOutcome,
+  isOpenAiReasoningModel,
   parseClaudeCodeOutput,
   parseCodexCliOutput,
   parseGeminiCliOutput,
@@ -46,7 +47,7 @@ import {
   webToolsDirectOnly,
   type CliOutcome,
 } from './ai-provider-parse';
-import { OPENAI_DEFAULT_MODEL, type AiProviderId } from './ai-engine';
+import { liveOpenAiModel, OPENAI_DEFAULT_MODEL, type AiProviderId } from './ai-engine';
 import { AI_KEY_ENV_VARS } from './ai-keys';
 import { createLimiter, runTimed, type Limiter } from './concurrency';
 import { windowRefused } from './window-refusal';
@@ -131,10 +132,11 @@ const WEB_SEARCH_MAX_USES = 10;
 const WEB_FETCH_MAX_USES = 6;
 const CLI_TIMEOUT_MS = 180_000;
 const CLI_MAX_BUFFER = 1024 * 1024;
-// gpt-5 / o-series burn completion tokens on reasoning before any output;
-// low effort + headroom keeps small-maxTokens JSON calls from truncating.
-const OPENAI_REASONING_MODEL = /^(gpt-5|o\d)/;
-const OPENAI_REASONING_HEADROOM_TOKENS = 2_048;
+// A reasoning model (`isOpenAiReasoningModel`) spends completion tokens on
+// reasoning before any output, and max_completion_tokens counts them: low
+// effort + headroom keeps small-maxTokens JSON calls from truncating. The
+// headroom is the Anthropic path's (gotcha 16): a cap, billed only if used.
+const OPENAI_REASONING_HEADROOM_TOKENS = 8_000;
 /** Calls one local server runs at a time; the rest wait their turn (ADR 0057). */
 const LOCAL_CALLS_AT_ONCE = 1;
 /** A local call that got its turn with less than this left is not worth starting. */
@@ -143,6 +145,8 @@ const MIN_LOCAL_CALL_MS = 5_000;
 const LOCAL_SHOW_TIMEOUT_MS = 5_000;
 
 const execFileAsync = promisify(execFile);
+/** Shut-down OpenAI models already warned about in this process: one log line each, not one a call. */
+const replacedModels = new Set<string>();
 
 /**
  * The human sentence inside a thrown provider error. The Anthropic SDK keeps
@@ -299,11 +303,16 @@ class OpenAiApiProvider implements AiProvider {
       req.onError?.(t('engine.fail.noKey'));
       return failed('error');
     }
-    const model = req.model || config.OPENAI_MODEL || OPENAI_DEFAULT_MODEL;
+    const asked = req.model || config.OPENAI_MODEL || OPENAI_DEFAULT_MODEL;
     // api.openai.com rejects max_tokens for reasoning models; most
     // compatible servers (OpenRouter, Groq, local) only know max_tokens.
     const isOpenAi = baseUrl.includes('api.openai.com');
-    const reasoning = isOpenAi && OPENAI_REASONING_MODEL.test(model);
+    const model = isOpenAi ? liveOpenAiModel(asked, new Date()) : asked;
+    if (model !== asked && !replacedModels.has(asked)) {
+      replacedModels.add(asked);
+      logger.warn({ asked, model }, 'ai: OpenAI has shut this model down; asking its replacement — pick a model on /settings');
+    }
+    const reasoning = isOpenAi && isOpenAiReasoningModel(model);
     const body = JSON.stringify({
       model,
       messages: [

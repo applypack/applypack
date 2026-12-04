@@ -35,6 +35,16 @@ test('Gemini Pro prices a long prompt at its higher tier, every token of it', ()
   assert.equal(costMicroUsd('gemini-2.5-pro', usage({ inputTokens: 250_000, outputTokens: 1_000 })), 625_000 + 15_000);
 });
 
+test('OpenAI from gpt-5.6 on bills a cache write at 1.25x input, and a prompt over 272k tokens at its higher tier (#776)', () => {
+  // gpt-6.1-terra: $1 input, $0.05 cached, $1.25 written, $5 output per million.
+  assert.equal(costMicroUsd('gpt-6.1-terra', usage({ inputTokens: 1_000, cacheReadTokens: 4_000, cacheWriteTokens: 8_000, outputTokens: 900 })), 1_000 + 200 + 10_000 + 4_500);
+  // Over 272k: input and cache ×2, output ×1.5, on every token of the call.
+  assert.equal(costMicroUsd('gpt-6.1-terra', usage({ inputTokens: 300_000, outputTokens: 1_000 })), 600_000 + 7_500);
+  assert.equal(costMicroUsd('gpt-6.1-terra-2026-06-01', usage({ inputTokens: 1_000 })), 1_000);
+  // Before gpt-5.6 a write is billed as input, as before.
+  assert.equal(costMicroUsd('gpt-5-mini', usage({ inputTokens: 1_000, cacheWriteTokens: 1_000 })), 500);
+});
+
 test('a dated snapshot or a context tag is the same model, a near name is not', () => {
   assert.equal(canonicalModel('claude-haiku-4-5-20251001'), 'claude-haiku-4-5');
   assert.equal(canonicalModel('gpt-5-mini-2025-08-07'), 'gpt-5-mini');
