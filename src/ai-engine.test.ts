@@ -19,6 +19,7 @@ import {
   adoptFoundEngine,
   withEngineTasks,
   OPENAI_DEFAULT_MODEL,
+  liveOpenAiModel,
   type AiEngineEnv,
   type AiProviderId,
 } from './ai-engine';
@@ -128,15 +129,15 @@ describe('resolveAiEngine', () => {
     assert.equal(out.modelFor('openai_api', 'resume'), 'llama-3.3-70b');
   });
 
-  it('an empty openai slot asks for one model, whoever asks: OPENAI_MODEL, a local server\'s own, else gpt-5-mini (#606)', () => {
+  it('an empty openai slot asks for one model, whoever asks: OPENAI_MODEL, a local server\'s own, else gpt-6.1-terra (#606, #776)', () => {
     const empty = { order: ['openai_api'], models: {} } as const;
     const local = { ...ENV, openAiLocal: true, openAiServerModel: 'qwen2.5-14b-instruct' };
-    // A server on this machine has no gpt-5-mini: the call and the Test both take the first chat model it lists.
+    // A server on this machine has no OpenAI model: the call and the Test both take the first chat model it lists.
     assert.equal(resolveAiEngine(empty, local).modelFor('openai_api', 'classifier'), 'qwen2.5-14b-instruct');
     assert.equal(resolveAiEngine(empty, { ...local, openAiModel: 'llama-3.3-70b' }).modelFor('openai_api', 'cover'), 'llama-3.3-70b');
     // A server on the internet, or a local one not asked yet: the engine's own default — never '' and a CLI's words.
     assert.equal(resolveAiEngine(empty, { ...ENV, hasOpenAiKey: true }).modelFor('openai_api', 'resume'), OPENAI_DEFAULT_MODEL);
-    assert.equal(resolveAiEngine(empty, { ...local, openAiServerModel: null }).modelFor('openai_api', 'resume'), 'gpt-5-mini');
+    assert.equal(resolveAiEngine(empty, { ...local, openAiServerModel: null }).modelFor('openai_api', 'resume'), 'gpt-6.1-terra');
     // A slot the user filled wins over all of it.
     assert.equal(resolveAiEngine({ ...empty, models: { openai_api: { classifier: 'phi-4' } } }, local).modelFor('openai_api', 'classifier'), 'phi-4');
   });
@@ -209,6 +210,7 @@ describe('modelFitsProvider', () => {
     assert.equal(modelFitsProvider('haiku', 'claude_code'), true);
     assert.equal(modelFitsProvider('haiku', 'anthropic_api'), false);
     assert.equal(modelFitsProvider('gpt-5.1', 'codex_cli'), true);
+    assert.equal(modelFitsProvider('gpt-6.1-terra', 'codex_cli'), true);
     assert.equal(modelFitsProvider('o3', 'codex_cli'), true);
     assert.equal(modelFitsProvider('claude-opus-5', 'codex_cli'), false);
   });
@@ -500,5 +502,25 @@ describe("setup's Continue", () => {
     assert.equal(adoptFoundEngine({ order: ['gemini_cli'], models: {}, tasks: {} }, fresh, ['claude_code']), null);
     assert.equal(adoptFoundEngine(none, fresh, []), null);
     assert.equal(adoptFoundEngine(none, fresh, ['codex_cli']), null);
+  });
+});
+
+describe('liveOpenAiModel (#776)', () => {
+  const before = new Date('2026-12-10T23:59:59Z');
+  const on = new Date('2026-12-11T00:00:00Z');
+  it('leaves a model alone until OpenAI shuts it down, then asks its named successor', () => {
+    assert.equal(liveOpenAiModel('gpt-5-mini', before), 'gpt-5-mini');
+    assert.equal(liveOpenAiModel('gpt-5-mini', on), 'gpt-6.1-terra');
+    assert.equal(liveOpenAiModel('gpt-5', on), 'gpt-6.2-sol');
+    assert.equal(liveOpenAiModel('o3', on), 'gpt-6.2-sol');
+    assert.equal(liveOpenAiModel('gpt-4o', on), 'gpt-4o', 'gpt-4o lasts until 14 January');
+    assert.equal(liveOpenAiModel('gpt-4o', new Date('2027-01-14T00:00:00Z')), 'gpt-6-luna');
+  });
+  it('a dated snapshot goes with its model; a near name or another model never moves', () => {
+    assert.equal(liveOpenAiModel('gpt-5-mini-2025-08-07', on), 'gpt-6.1-terra');
+    assert.equal(liveOpenAiModel(' GPT-5-Mini ', on), 'gpt-6.1-terra');
+    for (const model of ['gpt-5.5', 'gpt-5-mini-tts', 'gpt-6.1-terra', OPENAI_DEFAULT_MODEL, 'constructor', '']) {
+      assert.equal(liveOpenAiModel(model, on), model);
+    }
   });
 });

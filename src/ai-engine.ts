@@ -134,7 +134,7 @@ export const PROVIDER_MODEL_OPTIONS: Record<AiProviderId, string[]> = {
   gemini_cli: ['gemini-2.5-flash', 'gemini-2.5-pro'],
   agy_cli: ['gemini-3.8-flash-high', 'gemini-3.1-pro-high', 'claude-sonnet-4-6'],
   openai_api: [],
-  codex_cli: ['gpt-5.1', 'gpt-5-mini'],
+  codex_cli: ['gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna'],
   local_api: [],
 };
 
@@ -360,8 +360,41 @@ export function missingCredentials(id: AiProviderId): string {
   return t('aiTest.noCredentials', { engine: AI_PROVIDER_LABELS[id], how });
 }
 
-/** What the OpenAI-compatible engine asks for when neither its slot, OPENAI_MODEL nor a server on this machine names a model. */
-export const OPENAI_DEFAULT_MODEL = 'gpt-5-mini';
+/**
+ * What the OpenAI-compatible engine asks for when neither its slot,
+ * OPENAI_MODEL nor a server on this machine names a model. OpenAI's own
+ * replacement for gpt-5-mini, the default until it was shut down (#776).
+ */
+export const OPENAI_DEFAULT_MODEL = 'gpt-6.1-terra';
+
+/**
+ * Models api.openai.com stops answering, the day it does (UTC) and the
+ * replacement OpenAI names, from its deprecations page as read on
+ * 2026-12-04. Only chat models the Chat Completions API serves.
+ */
+const OPENAI_SHUTDOWNS = new Map<string, { on: string; use: string }>(Object.entries({
+  'gpt-5': { on: '2026-12-11', use: 'gpt-6.2-sol' },
+  'gpt-5-mini': { on: '2026-12-11', use: 'gpt-6.1-terra' },
+  'gpt-5-nano': { on: '2026-12-11', use: 'gpt-6-luna' },
+  o3: { on: '2026-12-11', use: 'gpt-6.2-sol' },
+  'gpt-4o': { on: '2027-01-14', use: 'gpt-6-luna' },
+  'gpt-4o-mini': { on: '2027-01-14', use: 'gpt-6-luna' },
+  'gpt-4.1': { on: '2027-01-14', use: 'gpt-6-luna' },
+  'gpt-4.1-mini': { on: '2027-01-14', use: 'gpt-6-luna' },
+  'gpt-5.1': { on: '2027-04-01', use: 'gpt-6.2-sol' },
+  'gpt-5.4-nano': { on: '2027-04-01', use: 'gpt-6-luna' },
+}));
+
+/**
+ * The model a call to api.openai.com sends: the one asked for, or, once
+ * OpenAI has shut it down, its replacement. A slot or an OPENAI_MODEL saved
+ * before the shutdown would otherwise fail every call (#776). A dated
+ * snapshot of a shut model is shut with it; nothing changes before the day.
+ */
+export function liveOpenAiModel(model: string, now: Date): string {
+  const shut = OPENAI_SHUTDOWNS.get(model.trim().toLowerCase().replace(/-\d{4}-\d{2}-\d{2}$/, ''));
+  return shut && now.toISOString().slice(0, 10) >= shut.on ? shut.use : model;
+}
 
 /**
  * An empty model slot as a page names it: a CLI's own default, or null on the
@@ -388,7 +421,7 @@ export function defaultModelFor(id: AiProviderId, role: AiRole, env: AiEngineEnv
     case 'agy_cli':
       return role === 'classifier' ? 'gemini-3.8-flash-high' : 'gemini-3.1-pro-high';
     case 'openai_api':
-      // One rule for every call and the engine's Test (#606): a server on this machine has no gpt-5-mini.
+      // One rule for every call and the engine's Test (#606): a server on this machine has no OpenAI model.
       return env.openAiModel || env.openAiServerModel || OPENAI_DEFAULT_MODEL;
     case 'local_api':
       return env.localModel;

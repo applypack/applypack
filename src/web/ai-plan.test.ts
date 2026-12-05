@@ -37,7 +37,7 @@ test('an empty slot is a CLI default, and on the local engine no model at all (#
 
 test('an empty slot on the OpenAI-compatible engine names the model it asks for, not a CLI default (#606)', () => {
   const engine = resolveAiEngine({ order: ['openai_api'] }, { ...ENV, hasOpenAiKey: true });
-  assert.equal(aiPlanRows(engine, () => 'billed', false)[0]?.engines[0]?.model, 'gpt-5-mini');
+  assert.equal(aiPlanRows(engine, () => 'billed', false)[0]?.engines[0]?.model, 'gpt-6.1-terra');
   const named = resolveAiEngine({ order: ['openai_api'] }, { ...ENV, hasOpenAiKey: true, openAiModel: 'gpt-5.1' });
   assert.equal(aiPlanRows(named, () => 'billed', false)[0]?.engines[0]?.model, 'gpt-5.1');
   const local = resolveAiEngine({ order: ['openai_api'] }, { ...ENV, openAiLocal: true, openAiServerModel: 'qwen2.5-14b-instruct' });

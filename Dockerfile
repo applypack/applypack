@@ -34,7 +34,7 @@ ENV CHECKPOINT_DISABLE=1
 # the lockfile. Bump them together, after a Test on /settings → AI engine.
 ARG CLAUDE_CODE_VERSION=2.1.274
 ARG GEMINI_CLI_VERSION=0.61.0
-ARG CODEX_VERSION=0.157.1
+ARG CODEX_VERSION=0.171.0
 # 0 (the default) leaves them out — about 1.5 GB less (760 MB against 2.26 GB), and most servers run
 # on an API key or a model on the host (#525); 1 installs them. Without them
 # an engine card says its CLI is not installed, as on any machine without it.

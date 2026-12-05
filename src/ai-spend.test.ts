@@ -81,6 +81,7 @@ test('#583: a call that ran a helper model is priced for both, and is "not price
 });
 
 test('#621: an OpenAI-compatible row stored with an empty model is named the model it asked for, and priced as one naming it', () => {
+  // gpt-5-mini was the default then; moving the default (#776) does not rename history.
   const usage = { ...NO_USAGE, inputTokens: 12_000, cacheReadTokens: 3_000, outputTokens: 2_500 };
   const call = attempt({ engine: 'openai_api', model: '', spend: { usage, model: null, reportedUsd: null } });
   const stored = ledgerRow(call);
@@ -142,10 +143,10 @@ test('the three kinds of money are three totals, never one', () => {
 });
 
 test('the price table is dated as the reader writes a date, never as its ISO key (#652)', () => {
-  assert.equal(PRICES_AS_OF, '2026-10-03', 'the fixtures below name the day');
-  assert.equal(pricesDate(), 'Oct 3, 2026');
-  assert.equal(withLocale('uk', pricesDate), '3 жовт. 2026 р.');
-  assert.equal(withLocale('fr', pricesDate), '3 oct. 2026');
+  assert.equal(PRICES_AS_OF, '2026-12-04', 'the fixtures below name the day');
+  assert.equal(pricesDate(), 'Dec 4, 2026');
+  assert.equal(withLocale('uk', pricesDate), '4 груд. 2026 р.');
+  assert.equal(withLocale('fr', pricesDate), '4 déc. 2026');
 });
 
 test('the notes say where the money goes, what is not priced and what ended unheard', () => {
@@ -160,7 +161,7 @@ test('the notes say where the money goes, what is not priced and what ended unhe
   assert.equal(view.rows.find((r) => r.feature === 'Resume scan')?.unpriced, 3);
   assert.deepEqual(view.notes, [
     'Full analysis is 8 % of those calls and 89 % of the billed money.',
-    '3 calls on anthropic/claude-sonnet-5 are not priced — the price table is from Oct 3, 2026 and does not know that model.',
+    '3 calls on anthropic/claude-sonnet-5 are not priced — the price table is from Dec 4, 2026 and does not know that model.',
     "1 call ended with no usage reported (a timeout or an error). A timed-out call may still be on the vendor's bill.",
   ]);
   assert.deepEqual(spendView([]).notes, []);

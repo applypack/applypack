@@ -794,6 +794,15 @@ export function parseCodexCliOutput(raw: string): CliOutcome {
 
 
 /**
+ * Whether api.openai.com reasons before it answers with this model: gpt-5,
+ * gpt-6 and the o-series. gpt-6 reasons at medium effort unless told, and
+ * every gpt-6 model takes `low` (Sol and Astra refuse `none`, #776).
+ */
+export function isOpenAiReasoningModel(model: string): boolean {
+  return /^(gpt-[56]|o\d)/.test(model);
+}
+
+/**
  * Response of an OpenAI-compatible POST /chat/completions (OpenAI,
  * OpenRouter, Groq, local servers). Error shape is the OpenAI envelope.
  */
@@ -802,13 +811,17 @@ const OpenAiChatResponseSchema = z.object({
   choices: z
     .array(z.object({ message: z.object({ content: z.string().nullable() }), finish_reason: z.string().nullable().optional() }))
     .optional(),
-  // `prompt_tokens` includes the cached ones; `completion_tokens` includes the
-  // reasoning. OpenRouter adds `cost`: its own charge for the call, in USD.
+  // `prompt_tokens` includes the cached ones and, from gpt-5.6 on, the ones
+  // written to the cache, which bill 1.25× input; `completion_tokens` includes
+  // the reasoning. OpenRouter adds `cost`: its own charge for the call, in USD.
   usage: z
     .object({
       prompt_tokens: z.number().optional(),
       completion_tokens: z.number().optional(),
-      prompt_tokens_details: z.object({ cached_tokens: z.number().optional() }).nullable().optional(),
+      prompt_tokens_details: z
+        .object({ cached_tokens: z.number().nullable().optional(), cache_write_tokens: z.number().nullable().optional() })
+        .nullable()
+        .optional(),
       cost: z.number().optional(),
     })
     .nullable()
@@ -820,11 +833,13 @@ function openAiSpend(r: z.infer<typeof OpenAiChatResponseSchema>): AiSpend | und
   if (!r.usage) return undefined;
   const prompt = count(r.usage.prompt_tokens);
   const cached = count(r.usage.prompt_tokens_details?.cached_tokens);
+  const written = count(r.usage.prompt_tokens_details?.cache_write_tokens);
   return {
     usage: {
       ...NO_USAGE,
-      inputTokens: prompt === null ? null : Math.max(0, prompt - (cached ?? 0)),
+      inputTokens: prompt === null ? null : Math.max(0, prompt - (cached ?? 0) - (written ?? 0)),
       cacheReadTokens: cached,
+      cacheWriteTokens: written,
       outputTokens: count(r.usage.completion_tokens),
     },
     model: r.model ?? null,

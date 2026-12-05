@@ -37,6 +37,7 @@ import {
   parseGeminiCliOutput,
   parseAgyCliOutput,
   parseOpenAiChatResponse,
+  isOpenAiReasoningModel,
 } from './ai-provider-parse';
 import { SCAN_MAX_TOKENS } from './resume/prompts';
 
@@ -642,6 +643,22 @@ test('chat completions: the uncached input, the reasoning in output, and OpenRou
   assert.equal(cut.spend?.usage.outputTokens, 300);
   // A server that reports no usage reports nothing, not zero.
   assert.equal(parseOpenAiChatResponse(JSON.stringify({ choices: body.choices })).spend, undefined);
+});
+
+test('chat completions on gpt-6: the tokens written to the cache are neither input nor reads (#776)', () => {
+  const body = {
+    model: 'gpt-6.1-terra-2026-06-01',
+    choices: [{ message: { content: '{}' }, finish_reason: 'stop' }],
+    usage: { prompt_tokens: 12_000, completion_tokens: 900, prompt_tokens_details: { cached_tokens: 4_000, cache_write_tokens: 7_000 } },
+  };
+  assert.deepEqual(parseOpenAiChatResponse(JSON.stringify(body)).spend?.usage, {
+    inputTokens: 1_000, cacheWriteTokens: 7_000, cacheWrite1hTokens: null, cacheReadTokens: 4_000, outputTokens: 900, webSearches: null,
+  });
+});
+
+test('gpt-5, gpt-6 and the o-series reason before they answer; others do not (#776)', () => {
+  for (const model of ['gpt-5-mini', 'gpt-5.5', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-6.2-sol', 'o3', 'o4-mini']) assert.ok(isOpenAiReasoningModel(model), model);
+  for (const model of ['gpt-4o', 'gpt-4.1-mini', 'llama-3.3-70b', 'openai/gpt-6.1-terra']) assert.ok(!isOpenAiReasoningModel(model), model);
 });
 
 test('Codex: the turn.completed usage from its documentation', () => {
