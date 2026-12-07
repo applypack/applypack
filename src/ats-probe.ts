@@ -224,7 +224,8 @@ export async function probeAts(
         } catch (err) {
           return { ok: false, error: err instanceof Error ? err.message : t('probe.teamtailor.invalid') };
         }
-        const feed = await fetchWithRetry(teamtailorFeedUrl(host), { timeoutMs: 8_000 });
+        // The same guard the hourly read goes through: the name resolved, every redirect hop checked.
+        const feed = await fetchPublicUrl(teamtailorFeedUrl(host), { timeoutMs: 8_000 });
         const xml = await feed.text();
         if (!/<rss[\s>]/i.test(xml)) return { ok: false, error: t('probe.teamtailor.notFeed', { host }) };
         return { ok: true, jobsCount: (xml.match(/<item>/g) ?? []).length };
