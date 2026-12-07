@@ -416,6 +416,27 @@ export function cliThinkingCap(webTools: boolean | undefined): Record<string, st
 }
 
 /**
+ * On a plan the CLI writes every prompt past the model's cache floor to the
+ * one-hour cache at twice the input price, the part no later call repeats
+ * included (#790). The five-minute cache costs 1.25× and is read back the same
+ * way by the calls that share a system prompt: a screening batch, a tool loop.
+ * Where even the system prompt is under the floor nothing can be read back, and
+ * the call writes nothing: Haiku 4.5's floor is 4 096 tokens, the classifier's
+ * system prompt about 1 200. Measured 2026-12-07 on CLI 2.1.274 with one
+ * 4 600-token Haiku prompt: $0.0093 as the CLI comes, $0.0058 on five minutes,
+ * $0.0046 uncached. An older CLI ignores both names.
+ */
+export const CLI_CACHE_5M_ENV = 'FORCE_PROMPT_CACHING_5M';
+export const CLI_NO_CACHE_ENV = 'DISABLE_PROMPT_CACHING';
+const HAIKU_45_CACHE_FLOOR = 4096;
+
+export function cliCacheEnv(req: { model: string; system: string; webTools?: boolean }): Record<string, string> {
+  // estimateTokens counts high, so "under the floor" here is under it for the vendor too.
+  const nothingToRead = !req.webTools && /haiku-4-5/.test(req.model) && estimateTokens(req.system) < HAIKU_45_CACHE_FLOOR;
+  return nothingToRead ? { [CLI_NO_CACHE_ENV]: '1' } : { [CLI_CACHE_5M_ENV]: '1' };
+}
+
+/**
  * Every claude_code call reads no CLAUDE.md and no auto-memory. Started in the
  * checkout (npm start), the CLI read the repo's CLAUDE.md and the project's
  * memory into every call: +53 000 tokens each, measured 2026-09-30, and a
@@ -428,7 +449,15 @@ export const CLAUDE_CODE_ISOLATION_ENV: Readonly<Record<string, string>> = {
 };
 
 export const CLI_PROVIDER_ENV_KEYS: Partial<Record<AiProviderId, readonly string[]>> = {
-  claude_code: ['CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR', CLI_THINKING_CAP_ENV, CLI_EFFORT_ENV, ...Object.keys(CLAUDE_CODE_ISOLATION_ENV)],
+  claude_code: [
+    'CLAUDE_CODE_OAUTH_TOKEN',
+    'CLAUDE_CONFIG_DIR',
+    CLI_THINKING_CAP_ENV,
+    CLI_EFFORT_ENV,
+    CLI_CACHE_5M_ENV,
+    CLI_NO_CACHE_ENV,
+    ...Object.keys(CLAUDE_CODE_ISOLATION_ENV),
+  ],
   gemini_cli: [
     'GEMINI_API_KEY',
     'GOOGLE_GENAI_USE_VERTEXAI',

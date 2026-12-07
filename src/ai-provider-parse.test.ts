@@ -18,6 +18,7 @@ import {
   CLI_PROVIDER_ENV_KEYS,
   CLI_THINKING_CAP_ENV,
   cliRetryable,
+  cliCacheEnv,
   cliThinkingCap,
   contextTooSmall,
   describeAiFailure,
@@ -478,6 +479,23 @@ test('the CLI reply keeps what the call spent — API time, output and thinking 
   });
   assert.deepEqual(parseClaudeCodeOutput(raw).usage, { apiMs: 33_812, outputTokens: 3_512, thinkingTokens: 0, turns: 1 });
   assert.deepEqual(parseClaudeCodeOutput(ok('{}')).usage, { apiMs: undefined, outputTokens: undefined, thinkingTokens: undefined, turns: undefined });
+});
+
+test('a CLI call writes the five-minute cache, and none where nothing could be read back', () => {
+  const short = 'You score a job posting. '.repeat(100);
+  const long = 'You compare a resume with a posting, rule by rule. '.repeat(600);
+  const haiku = 'claude-haiku-4-5-20251001';
+  // The classifier on Haiku 4.5: its system prompt is under the 4 096-token floor.
+  assert.deepEqual(cliCacheEnv({ model: haiku, system: short }), { DISABLE_PROMPT_CACHING: '1' });
+  // A system prompt past the floor is shared by the next call.
+  assert.deepEqual(cliCacheEnv({ model: haiku, system: long }), { FORCE_PROMPT_CACHING_5M: '1' });
+  // Another model has a lower floor; a tool loop reads its own turns back.
+  assert.deepEqual(cliCacheEnv({ model: 'claude-sonnet-5', system: short }), { FORCE_PROMPT_CACHING_5M: '1' });
+  assert.deepEqual(cliCacheEnv({ model: haiku, system: short, webTools: true }), { FORCE_PROMPT_CACHING_5M: '1' });
+  assert.deepEqual(cliCacheEnv({ model: '', system: short }), { FORCE_PROMPT_CACHING_5M: '1' });
+  for (const key of ['FORCE_PROMPT_CACHING_5M', 'DISABLE_PROMPT_CACHING']) {
+    assert.ok(CLI_PROVIDER_ENV_KEYS.claude_code?.includes(key), `the allowlist must let ${key} through`);
+  }
 });
 
 test('tool-free CLI calls get the thinking cap and an effort it allows; the verify call keeps the CLI default', () => {
