@@ -122,6 +122,10 @@ test('contentDisposition carries a Cyrillic name without breaking the header', (
   // Every byte of the header is ASCII, or Node refuses to send it.
   assert.ok([...header].every((ch) => ch.charCodeAt(0) < 128));
   assert.match(contentDisposition("O'Brien (final).pdf"), /filename\*=UTF-8''O%27Brien%20%28final%29\.pdf$/);
+  // A name with no Latin letter keeps its extension in the plain form.
+  assert.match(contentDisposition('Резюме Тарас.docx'), /^attachment; filename="file\.docx"; /);
+  assert.match(contentDisposition('резюме'), /^attachment; filename="file"; /);
+  assert.match(contentDisposition('cv.final.txt'), /^attachment; filename="cv\.final\.txt"; /);
 });
 
 test('the clean version of a Markdown resume opens with the name and prints no Markdown (#574)', async () => {

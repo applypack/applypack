@@ -500,10 +500,10 @@ export function titleOverHeadline(actions: MatchAction[], resumeText: string, he
 /** "Keep the refunds bullet as is": an edit that says to change nothing. */
 const KEEP_AS_IS = /^\s*(?:keep|leave|retain)\b[^.;]*\b(?:as[ -]is|unchanged|alone|untouched)\b/i;
 /** "No further change — JavaScript already implied by TypeScript" (#672): an edit that opens by saying there is none. */
-const NO_CHANGE = /^\s*(?:no (?:further |other |more )?(?:change|edit)s?|nothing (?:more |else )?to (?:change|edit|add))\b/i;
+const NO_CHANGE = /^\s*(?:no (?:(?:further|other|more|wording|text) )*(?:change|edit|rewrite)s?|nothing (?:more |else )?to (?:change|edit|add))\b/i;
 /** A removal that says there is nothing to remove. */
 const NOTHING_TO_REMOVE =
-  /\bnothing (?:to|worth) (?:remove|cut|delete|trim|drop)\b|\bno (?:removal|cut|deletion)s? (?:is |are )?(?:needed|required|necessary)\b/i;
+  /\bnothing (?:to|worth) (?:remove|cut|delete|trim|drop)\b|\bno (?:removal|cut|deletion)s? (?:is |are )?(?:needed|required|necessary)\b|^\s*no (?:removal|cut|deletion)s?\b/i;
 /** An order to take something out. */
 const TAKE_OUT = /\b(?:remove|drop|delete|cut|strip|take out)\b/i;
 /** A keep that moves the line is a reorder, and a reorder changes something. */
@@ -568,7 +568,11 @@ export function finishEdits(
     (noWording(a) && (KEEP_AS_IS.test(a.what) || NO_CHANGE.test(a.what)) && !MOVES.test(a.what)) ||
     (noWording(a) && !a.quote && takesOutAbsent(a.what));
   const removalAsksNothing = (r: MatchRemoval) =>
-    NOTHING_TO_REMOVE.test(r.what) || KEEP_AS_IS.test(r.what) || (!r.quote && takesOutAbsent(r.what));
+    NOTHING_TO_REMOVE.test(r.what) ||
+    KEEP_AS_IS.test(r.what) ||
+    // "No change to the wording, but drop the ZIP code" still removes something.
+    (NO_CHANGE.test(r.what) && !TAKE_OUT.test(r.what)) ||
+    (!r.quote && takesOutAbsent(r.what));
   const keptActions = actions.filter((a) => !actionAsksNothing(a));
   const keptRemovals = removals.filter((r) => !removalAsksNothing(r));
   return {

@@ -11,6 +11,7 @@ import { extractResumeText } from '../../resume/resume-text';
 import { getResume } from '../../resume/store';
 import { spendHint } from '../cost-hint';
 import { flashRedirect } from '../flash';
+import { once } from '../inflight';
 import { jobHref } from '../job-tabs';
 import type { InterviewCardProps } from '../pages/interview-card';
 import { idParam } from '../params';
@@ -62,7 +63,9 @@ interviewRoute.post('/career/notes', resumeUploadLimit('/jobs'), async (c) => {
   }
   if (!text) return flashRedirect(back, 'err', t('interview.flash.noteEmpty'));
   if (text.length > MAX_NOTE_CHARS) return flashRedirect(back, 'err', t('interview.flash.noteTooLong', { n: text.length, max: MAX_NOTE_CHARS }));
-  await createCareerNote(titleFor(field(form.title), file?.name ?? null, text), text);
+  // One press at a time, so a second press finds the first one's note and adds nothing (#799).
+  const added = await once('career:note', () => createCareerNote(titleFor(field(form.title), file?.name ?? null, text), text), () => null);
+  if (!added) return flashRedirect(back, 'warn', t('interview.flash.noteRepeated'));
   return flashRedirect(back, 'ok', t('interview.flash.noteAdded'));
 });
 

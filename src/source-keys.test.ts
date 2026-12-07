@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSourceKeys, redactSecrets, resolveSourceKeys, sourceKeyOrigin, typedSourceKeys } from './source-keys';
+import { isKeyedSource, isSourceKeyField, parseSourceKeys, redactSecrets, resolveSourceKeys, sourceKeyOrigin, typedSourceKeys } from './source-keys';
 
 describe('parseSourceKeys', () => {
   it('keeps known sources and fields, drops the rest', () => {
@@ -17,6 +17,16 @@ describe('parseSourceKeys', () => {
     assert.deepEqual(parseSourceKeys('garbage'), {});
     assert.deepEqual(parseSourceKeys({ ADZUNA: 'not-an-object' }), {});
     assert.deepEqual(parseSourceKeys({ ADZUNA: { app_id: 42 } }), {});
+  });
+});
+
+describe('isKeyedSource', () => {
+  it('knows its own sources and fields, and nothing an object inherits (#799)', () => {
+    assert.equal(isKeyedSource('ADZUNA'), true);
+    assert.equal(isKeyedSource('__proto__'), false);
+    assert.equal(isKeyedSource('constructor'), false);
+    assert.equal(isSourceKeyField('ADZUNA', 'app_id'), true);
+    assert.equal(isSourceKeyField('ADZUNA', 'toString'), false);
   });
 });
 

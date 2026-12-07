@@ -5,7 +5,7 @@ import { prisma, retryOnUniqueViolation } from '../db';
 import { decodeHtmlEntities } from '../http';
 import { parseLocation } from '../location';
 import { logger } from '../logger';
-import { hashShortId, normalizeUrlKey, urlKeyNeedle } from '../text-utils';
+import { hashShortId, normalizeUrlKey, storableText, urlKeyNeedle } from '../text-utils';
 import { classifyExistingJob, type ClassifiableJob } from './classify-existing';
 import { employerKey } from '../employer';
 import { findCrossListing, pastedRole, simhash64 } from '../fingerprint';
@@ -50,12 +50,20 @@ export type ManualJobResult =
  * from the job page whenever the number is actually wanted.
  */
 export async function createManualJob(
-  f: ManualJobInput,
+  input: ManualJobInput,
   opts: { classify?: boolean; forScreening?: boolean } = {},
 ): Promise<ManualJobResult> {
+  // A paste out of a PDF can carry a NUL, which Postgres refuses: the insert was a 500.
+  const f = {
+    ...input,
+    companyName: storableText(input.companyName),
+    title: storableText(input.title),
+    url: storableText(input.url),
+    location: storableText(input.location),
+  };
   // Pastes copied from rendered pages occasionally carry literal entities
   // ("&nbsp;", "&amp;") — decode them so the stored text reads clean.
-  const description = decodeHtmlEntities(f.description).trim();
+  const description = storableText(decodeHtmlEntities(input.description)).trim();
   const atsToken = slugify(f.companyName);
   const externalId = `manual-${hashShortId(`${f.title}\n${description}`)}`;
   // A pasted posting has no structured fields: the parser reads the string

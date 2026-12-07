@@ -45,7 +45,7 @@ import { docxStructure, type DocxStructure } from '../../resume/docx-structure';
 import { patchDocx } from '../../resume/docx-patch';
 import { propsCandidate, readProps, withProps, type DocxProps } from '../../resume/docx-props';
 import { DOCX_MIME } from '../../resume/docx-write';
-import { cleanDocx, patchBase, type DraftInput } from '../../resume/draft-document';
+import { cleanDocx, contentDisposition, patchBase, type DraftInput } from '../../resume/draft-document';
 import { originalFile } from '../../resume/kept-upload';
 import { knobsFrom } from '../../resume/render/knobs';
 import { resumeStyle } from '../resume-style';
@@ -233,7 +233,7 @@ function fileResponse(bytes: Uint8Array, filename: string, mime: string): Respon
   return new Response(Buffer.from(bytes), {
     headers: {
       'Content-Type': mime,
-      'Content-Disposition': `attachment; filename="${filename.replace(/["\r\n]/g, '')}"`,
+      'Content-Disposition': contentDisposition(filename.replace(/[\r\n]/g, '')),
     },
   });
 }

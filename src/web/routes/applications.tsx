@@ -6,6 +6,7 @@ import { prisma } from '../../db';
 import { getSettings } from '../../settings';
 import { getPack, markPackSent } from '../../pack/store';
 import { getResume, getTailoredCopy } from '../../resume/store';
+import { contentDisposition } from '../../resume/draft-document';
 import { appliedResumeColumns, copyAsShown, packAsShown, readAppliedResumeChoice } from '../applied-resume';
 import type { MessageKey } from '../../i18n/catalog';
 import { clearFlashCookie, firstIssue, flashRedirect, parseFlashCookie, refusedField } from '../flash';
@@ -175,7 +176,7 @@ applicationsRoute.get('/applications/export.csv', async (c) => {
   const { rows, now } = await exportRows();
   return c.body(applicationsCsv(rows, displayZone()), 200, {
     'Content-Type': 'text/csv; charset=utf-8',
-    'Content-Disposition': `attachment; filename="applications-${dayIn(now, displayZone())}.csv"`,
+    'Content-Disposition': contentDisposition(`applications-${dayIn(now, displayZone())}.csv`),
   });
 });
 
@@ -183,7 +184,7 @@ applicationsRoute.get('/applications/export.md', async (c) => {
   const { rows, columns, now } = await exportRows();
   return c.body(applicationsMarkdown(rows, columns, displayZone(), now), 200, {
     'Content-Type': 'text/markdown; charset=utf-8',
-    'Content-Disposition': `attachment; filename="applications-${dayIn(now, displayZone())}.md"`,
+    'Content-Disposition': contentDisposition(`applications-${dayIn(now, displayZone())}.md`),
   });
 });
 
@@ -224,10 +225,11 @@ applicationsRoute.post('/jobs/:id/stage', async (c) => {
     displayZone(),
   );
   if (event) {
-    await prisma.$transaction([
-      prisma.job.update({ where: { id }, data: { pipelineStage: toStage } }),
-      prisma.jobStageEvent.create({ data: event }),
-    ]);
+    // Written only while the card is still where it was read: the same move pressed twice leaves one event (#799).
+    await prisma.$transaction(async (tx) => {
+      const moved = await tx.job.updateMany({ where: { id, pipelineStage: current.pipelineStage }, data: { pipelineStage: toStage } });
+      if (moved.count > 0) await tx.jobStageEvent.create({ data: event });
+    });
   }
   return flashRedirect('/applications', 'ok', t('applications.movedTo', { stage: labelFor(work, toStage) }));
 });

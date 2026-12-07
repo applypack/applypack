@@ -28,6 +28,29 @@ describe('extractResumeText — the files a user actually picks', () => {
     assert.match(await extractResumeText('cv.md', Buffer.from(`# CV\n\n${PROSE}`)), /Laravel/);
   });
 
+  it('reads a text file that is not UTF-8, and hands back nothing a database refuses', async () => {
+    // Notepad's "Unicode": UTF-16 behind a byte-order mark. Read as UTF-8 it was a NUL between
+    // every two letters, and the insert a 500.
+    const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(PROSE, 'utf16le')]);
+    assert.equal(await extractResumeText('cv.txt', utf16), PROSE.trim());
+    // A stray NUL in an otherwise sound file is dropped, not stored.
+    const withNul = await extractResumeText('cv.txt', Buffer.from(`${PROSE}\0tail`));
+    assert.doesNotMatch(withNul, /\0/);
+    assert.match(withNul, /tail$/);
+    // Windows-1251, as an older editor saves Ukrainian.
+    const uk = 'Старший розробник з десятирічним досвідом Laravel та React. '.repeat(5);
+    const cp1251 = Buffer.from(
+      [...uk].map((ch) => {
+        const c = ch.charCodeAt(0);
+        if (c < 0x80) return c;
+        return c >= 0x410 && c <= 0x44f ? c - 0x350 : ch === 'і' ? 0xb3 : 0x3f;
+      }),
+    );
+    assert.match(await extractResumeText('cv.txt', cp1251), /Старший розробник з десятирічним досвідом/);
+    // A UTF-8 byte-order mark is not part of the resume.
+    assert.equal((await extractResumeText('cv.md', Buffer.from(`\uFEFF${PROSE}`))).charCodeAt(0), PROSE.charCodeAt(0));
+  });
+
   it('normalises Windows line endings', async () => {
     const text = await extractResumeText('cv.txt', Buffer.from(PROSE.replace(/ /g, '\r\n')));
     assert.doesNotMatch(text, /\r/);

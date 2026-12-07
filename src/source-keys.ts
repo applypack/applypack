@@ -31,11 +31,12 @@ export const MAX_SOURCE_KEY_LENGTH = 500;
 export const KEYED_SOURCES = Object.keys(SOURCE_KEY_FIELDS) as KeyedSource[];
 
 export function isKeyedSource(value: unknown): value is KeyedSource {
-  return typeof value === 'string' && value in SOURCE_KEY_FIELDS;
+  // Own names only: `in` also answers yes to "__proto__" and "constructor".
+  return typeof value === 'string' && Object.hasOwn(SOURCE_KEY_FIELDS, value);
 }
 
 export function isSourceKeyField(source: KeyedSource, field: unknown): field is SourceKeyField {
-  return typeof field === 'string' && field in SOURCE_KEY_FIELDS[source];
+  return typeof field === 'string' && Object.hasOwn(SOURCE_KEY_FIELDS[source], field);
 }
 
 /** The values one form sent for a source's fields, trimmed; a field left empty keeps what is stored (#561). */

@@ -254,6 +254,16 @@ function isMalformedBody(err: unknown): boolean {
   return err instanceof TypeError && /Failed to parse body as FormData/i.test(err.message);
 }
 
+/**
+ * Text a text column cannot hold: Postgres refuses a NUL (22021). The files and
+ * the pasted posting are cleaned where they are read (`storableText`); a NUL
+ * typed into any other field is the request's fault, and says so instead of
+ * reading as a server fault.
+ */
+function isUnstorableText(err: unknown): boolean {
+  return err instanceof Error && err.name === 'PrismaClientUnknownRequestError' && /code: "22021"/.test(err.message);
+}
+
 app.onError((err, c) => {
   // A status hono itself raised — the 413 of a body past its limit — is the
   // answer, not an accident to flatten into a 500.
@@ -261,6 +271,10 @@ app.onError((err, c) => {
   if (isMalformedBody(err)) {
     logger.warn({ path: c.req.path }, 'web: malformed request body');
     return c.text(t('http.malformedBody'), 400);
+  }
+  if (isUnstorableText(err)) {
+    logger.warn({ path: c.req.path }, 'web: text a column cannot hold');
+    return c.text(t('http.unstorableText'), 400);
   }
   logger.error({ err, path: c.req.path }, 'web: unhandled error');
   return c.text(t('http.serverError'), 500);

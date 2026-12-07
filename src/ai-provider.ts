@@ -29,6 +29,7 @@ import {
   CLI_NO_TEXT,
   CLI_PROVIDER_ENV_KEYS,
   cliRetryable,
+  cliCacheEnv,
   cliThinkingCap,
   cliFailure,
   describeAiFailure,
@@ -503,6 +504,8 @@ interface CliSpec {
   thinkingCap?: boolean;
   /** Set on every call, whatever the request. */
   fixedEnv?: Readonly<Record<string, string>>;
+  /** This CLI reads the prompt-cache switches: the cache each call can use, and no dearer one (#790). */
+  cacheEnv?: boolean;
 }
 
 /**
@@ -637,12 +640,13 @@ class CliProvider implements AiProvider {
    * variable in the child env, still filtered by the buildCliEnv allowlist.
    */
   private envSource(req: AiRequest): NodeJS.ProcessEnv {
-    const { keyEnv, thinkingCap, fixedEnv } = this.spec;
+    const { keyEnv, thinkingCap, fixedEnv, cacheEnv, defaultModel } = this.spec;
     return {
       ...process.env,
       ...fixedEnv,
       ...(keyEnv && req.apiKey ? { [keyEnv]: req.apiKey } : {}),
       ...(thinkingCap ? cliThinkingCap(req.webTools) : {}),
+      ...(cacheEnv ? cliCacheEnv({ model: req.model ?? defaultModel, system: req.system, webTools: req.webTools }) : {}),
     };
   }
 }
@@ -670,6 +674,7 @@ export function getAiProviderById(id: AiProviderId): AiProvider {
         envKeys: CLI_PROVIDER_ENV_KEYS.claude_code ?? [],
         keyEnv: AI_KEY_ENV_VARS.claude_code,
         thinkingCap: true,
+        cacheEnv: true,
         // Never the checkout's CLAUDE.md or memory (CLAUDE_CODE_ISOLATION_ENV).
         fixedEnv: CLAUDE_CODE_ISOLATION_ENV,
         cwd: tmpdir(),

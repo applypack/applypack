@@ -11,21 +11,30 @@ const LABELS: Readonly<Record<string, string>> = {
   api: 'API',
   aws: 'AWS',
   azure: 'Azure',
+  bdd: 'BDD',
   bigquery: 'BigQuery',
   'c#': 'C#',
   'c++': 'C++',
+  cd: 'CD',
+  ci: 'CI',
   'ci/cd': 'CI/CD',
+  circleci: 'CircleCI',
   claude: 'Claude',
+  cli: 'CLI',
   cloudformation: 'CloudFormation',
   cloudwatch: 'CloudWatch',
+  cqrs: 'CQRS',
+  crud: 'CRUD',
   css: 'CSS',
   css3: 'CSS3',
+  ddd: 'DDD',
   devops: 'DevOps',
   django: 'Django',
   docker: 'Docker',
   dynamodb: 'DynamoDB',
   ec2: 'EC2',
   ecs: 'ECS',
+  eda: 'EDA',
   eks: 'EKS',
   elasticsearch: 'Elasticsearch',
   elixir: 'Elixir',
@@ -44,8 +53,10 @@ const LABELS: Readonly<Record<string, string>> = {
   'google cloud': 'Google Cloud',
   graphql: 'GraphQL',
   grpc: 'gRPC',
+  hmvc: 'HMVC',
   html: 'HTML',
   html5: 'HTML5',
+  http: 'HTTP',
   iam: 'IAM',
   ios: 'iOS',
   java: 'Java',
@@ -58,7 +69,9 @@ const LABELS: Readonly<Record<string, string>> = {
   kafka: 'Kafka',
   kotlin: 'Kotlin',
   kubernetes: 'Kubernetes',
+  lamp: 'LAMP',
   laravel: 'Laravel',
+  lemp: 'LEMP',
   linux: 'Linux',
   llm: 'LLM',
   macos: 'macOS',
@@ -66,6 +79,9 @@ const LABELS: Readonly<Record<string, string>> = {
   ml: 'ML',
   mongodb: 'MongoDB',
   mssql: 'MSSQL',
+  mvc: 'MVC',
+  mvp: 'MVP',
+  mvvm: 'MVVM',
   mysql: 'MySQL',
   nestjs: 'NestJS',
   'next.js': 'Next.js',
@@ -77,15 +93,19 @@ const LABELS: Readonly<Record<string, string>> = {
   nosql: 'NoSQL',
   nuxt: 'Nuxt',
   oauth: 'OAuth',
+  oop: 'OOP',
   openai: 'OpenAI',
+  orm: 'ORM',
   php: 'PHP',
   phpunit: 'PHPUnit',
   postgres: 'PostgreSQL',
   postgresql: 'PostgreSQL',
+  pwa: 'PWA',
   python: 'Python',
   pytorch: 'PyTorch',
   qa: 'QA',
   rabbitmq: 'RabbitMQ',
+  rag: 'RAG',
   rails: 'Rails',
   rds: 'RDS',
   react: 'React',
@@ -99,12 +119,17 @@ const LABELS: Readonly<Record<string, string>> = {
   saas: 'SaaS',
   scala: 'Scala',
   scss: 'SCSS',
+  sdk: 'SDK',
   sns: 'SNS',
+  soa: 'SOA',
+  solid: 'SOLID',
+  spa: 'SPA',
   'spring boot': 'Spring Boot',
   sql: 'SQL',
   sqlite: 'SQLite',
   sqs: 'SQS',
   sre: 'SRE',
+  ssr: 'SSR',
   svelte: 'Svelte',
   swift: 'Swift',
   symfony: 'Symfony',
@@ -112,6 +137,7 @@ const LABELS: Readonly<Record<string, string>> = {
   tdd: 'TDD',
   tensorflow: 'TensorFlow',
   terraform: 'Terraform',
+  'travis ci': 'Travis CI',
   ts: 'TypeScript',
   typescript: 'TypeScript',
   ui: 'UI',
@@ -125,7 +151,7 @@ const LABELS: Readonly<Record<string, string>> = {
 
 export function techLabel(tag: string): string {
   const key = tag.trim().toLowerCase();
-  const known = LABELS[key] ?? LABELS[key.replace(/-/g, ' ')];
+  const known = spelled(key) ?? spelled(key.replace(/-/g, ' '));
   if (known) return known;
   // A tag that already carries a capital was written by someone who knew how.
   if (tag.trim() !== key) return tag.trim();
@@ -133,9 +159,12 @@ export function techLabel(tag: string): string {
   // the product's name. "full-stack" opens with no such name and stays a word.
   const [head = '', ...rest] = key.split(/[-\s]+/);
   // The rest is spelled by the table where it knows the word: "tailwind css" is Tailwind CSS, never "Tailwind Css" (#727).
-  if (rest.length > 0 && LABELS[head]?.toLowerCase() === head) return [LABELS[head], ...rest.map((word) => LABELS[word] ?? capital(word))].join(' ');
+  if (rest.length > 0 && spelled(head)?.toLowerCase() === head) return [spelled(head), ...rest.map((word) => spelled(word) ?? capital(word))].join(' ');
   return capital(key);
 }
+
+/** The table's own rows only: a tag called "constructor" is a word, not Object's. */
+const spelled = (key: string): string | undefined => (Object.hasOwn(LABELS, key) ? LABELS[key] : undefined);
 
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 

@@ -486,13 +486,18 @@ test('an edit that asks for nothing is dropped, and the count says how many (#57
       // The floor call's card from #672: it says there is no change, and has nothing to apply.
       action({ section: 'summary', where: 'SUMMARY section', what: 'No further change — JavaScript already implied by TypeScript stack but not named' }),
       action({ what: 'Nothing else to add here' }),
+      // Found live (#794): "no wording change needed", why "N/A", counted among the edits.
+      action({ section: 'experience', what: 'no wording change needed — already demonstrates Laravel ecosystem and a measurable result', why: 'N/A' }),
       // Advice with wording of its own is an edit, whatever its first words.
       action({ what: 'No change to the facts — reword the bullet', quote: 'Designed Laravel payment workflows', replacement: 'Owned Laravel payment workflows end to end.' }),
     ],
     [
       removal({ what: 'Nothing to remove here — line only contains present/add keywords' }),
+      removal({ what: 'no removal — keep Postman/Newman, all listed tools match' }),
+      removal({ what: 'No change recommended', why: 'none' }),
       removal({ what: 'Remove React from the skills line' }),
       removal({ what: 'Drop MySQL from the skills line', quote: 'MySQL' }),
+      removal({ what: 'No change to the wording, but drop the ZIP code', quote: '02000' }),
     ],
     src,
   );
@@ -500,8 +505,8 @@ test('an edit that asks for nothing is dropped, and the count says how many (#57
     out.actions.map((a) => a.what),
     ['Reword it.', 'Keep the payments bullet as is but move it to the top', 'Remove Laravel from the summary', 'No change to the facts — reword the bullet'],
   );
-  assert.deepEqual(out.removals.map((r) => r.what), ['Drop MySQL from the skills line']);
-  assert.equal(out.dropped, 7);
+  assert.deepEqual(out.removals.map((r) => r.what), ['Drop MySQL from the skills line', 'No change to the wording, but drop the ZIP code']);
+  assert.equal(out.dropped, 10);
 });
 
 test('a why the candidate reads is in plain words, not the prompt\'s field names (#577)', async () => {

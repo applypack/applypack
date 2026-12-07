@@ -54,6 +54,7 @@ test('expandUploads opens zips, skips OS litter and non-resume types, passes fil
     { name: 'Ivan Petrenko/CV.docx', bytes: Buffer.from('docx') },
     { name: 'Ivan Petrenko/photo.jpg', bytes: Buffer.from('jpg') },
     { name: 'broken.zip', bytes: Buffer.from('not a zip at all, sorry') },
+    { name: 'everything I ever wrote.txt', bytes: Buffer.alloc(5 * 1024 * 1024 + 1, 'a') },
   ]);
   assert.deepEqual(
     files.map((f) => [f.name, f.archive]),
@@ -64,7 +65,7 @@ test('expandUploads opens zips, skips OS litter and non-resume types, passes fil
     'a folder path stays on the name',
   );
   assert.deepEqual(badArchives, ['broken.zip']);
-  assert.deepEqual(oversized, []);
+  assert.deepEqual(oversized, ['everything I ever wrote.txt'], 'a loose file past the ceiling is left out, as a zip entry is');
   assert.deepEqual(notResumes, ['batch/notes.xlsx', 'Ivan Petrenko/photo.jpg']);
   assert.equal(displayName(files[0]!), 'batch/anna.pdf (from batch.zip)');
   assert.equal(displayName({ name: './x/CV.pdf', bytes: Buffer.alloc(0), archive: null }), 'x/CV.pdf');

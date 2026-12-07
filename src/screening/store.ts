@@ -324,14 +324,21 @@ export async function listLetters(applicantId: number): Promise<{ id: number; so
   });
 }
 
-export async function getLetterFile(id: number): Promise<{ applicantId: number; original: Buffer; sourceFilename: string; mimeType: string } | null> {
-  const row = await prisma.applicantLetter.findUnique({ where: { id }, select: { applicantId: true, original: true, sourceFilename: true, mimeType: true } });
-  return row ? { ...row, original: Buffer.from(row.original) } : null;
+export async function getLetterFile(
+  id: number,
+): Promise<{ applicantId: number; screeningId: number; original: Buffer; sourceFilename: string; mimeType: string } | null> {
+  const row = await prisma.applicantLetter.findUnique({
+    where: { id },
+    select: { applicantId: true, original: true, sourceFilename: true, mimeType: true, applicant: { select: { screeningId: true } } },
+  });
+  if (!row) return null;
+  const { applicant, ...file } = row;
+  return { ...file, screeningId: applicant.screeningId, original: Buffer.from(row.original) };
 }
 
-export async function getApplicantFile(id: number): Promise<{ original: Buffer; sourceFilename: string; mimeType: string } | null> {
-  const row = await prisma.applicant.findUnique({ where: { id }, select: { original: true, sourceFilename: true, mimeType: true } });
-  return row ? { original: Buffer.from(row.original), sourceFilename: row.sourceFilename, mimeType: row.mimeType } : null;
+export async function getApplicantFile(id: number): Promise<{ screeningId: number; original: Buffer; sourceFilename: string; mimeType: string } | null> {
+  const row = await prisma.applicant.findUnique({ where: { id }, select: { screeningId: true, original: true, sourceFilename: true, mimeType: true } });
+  return row ? { ...row, original: Buffer.from(row.original) } : null;
 }
 
 export async function deleteApplicant(id: number): Promise<void> {
