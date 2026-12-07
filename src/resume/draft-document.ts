@@ -202,7 +202,9 @@ export function packFileName(stored: string, company: string | null, ext: 'docx'
  * Node refuses to send one it cannot encode.
  */
 export function contentDisposition(fileName: string): string {
-  const ascii = fileName.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '').trim() || 'resume';
+  const plain = fileName.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '').trim();
+  // "Резюме.docx" leaves ".docx": a browser that reads only this form still gets a file it can open.
+  const ascii = /^[^.]*[A-Za-z0-9]/.test(plain) ? plain : `file${/\.[A-Za-z0-9]+$/.exec(plain)?.[0] ?? ''}`;
   // encodeURIComponent leaves ' ( ) * alone, and RFC 5987 allows none of them in the value.
   const utf8 = encodeURIComponent(fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   return `attachment; filename="${ascii}"; filename*=UTF-8''${utf8}`;

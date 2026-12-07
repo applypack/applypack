@@ -14,6 +14,7 @@ import { createManualJob, MAX_FIELD_CHARS, MAX_POSTING_CHARS, MIN_DESCRIPTION_CH
 import { onceGuard } from '../once-guard';
 import { briefForPosting, briefLine } from '../../resume/brief';
 import { ResumeTextError } from '../../resume/docx-text';
+import { contentDisposition } from '../../resume/draft-document';
 import { extractResumeText } from '../../resume/resume-text';
 import { MAX_ZIP_ENTRIES } from '../../resume/zip';
 import { applyPreset, draftRubric, PRESETS, rubricEquals, rubricFromForm, rubricSummary, type Preset } from '../../screening/rubric';
@@ -779,10 +780,10 @@ screenRoute.get('/screen/:id/applicants/:aid/file', async (c) => {
   const aid = idParam(c.req.param('aid'));
   const file = Number.isInteger(aid) ? await getApplicantFile(aid) : null;
   if (!file) return c.text(t('http.notFound'), 404);
-  const filename = file.sourceFilename.replace(/ \(from .*\)$/, '').replace(/["\r\n]/g, '');
+  const filename = file.sourceFilename.replace(/ \(from .*\)$/, '').replace(/[\r\n]/g, '');
   return c.body(new Uint8Array(file.original), 200, {
     'Content-Type': file.mimeType,
-    'Content-Disposition': `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    'Content-Disposition': contentDisposition(filename),
   });
 });
 
@@ -791,10 +792,10 @@ screenRoute.get('/screen/:id/applicants/:aid/letters/:lid/file', async (c) => {
   const lid = idParam(c.req.param('lid'));
   const file = Number.isInteger(lid) ? await getLetterFile(lid) : null;
   if (!file || file.applicantId !== idParam(c.req.param('aid'))) return c.text(t('http.notFound'), 404);
-  const filename = file.sourceFilename.replace(/ \(from .*\)$/, '').replace(/["\r\n]/g, '');
+  const filename = file.sourceFilename.replace(/ \(from .*\)$/, '').replace(/[\r\n]/g, '');
   return c.body(new Uint8Array(file.original), 200, {
     'Content-Type': file.mimeType,
-    'Content-Disposition': `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    'Content-Disposition': contentDisposition(filename),
   });
 });
 
@@ -859,7 +860,7 @@ screenRoute.get('/screen/:id/export.csv', async (c) => {
   if (!data) return c.text(t('http.notFound'), 404);
   return c.body(withLocale('en', () => toCsv(data.meta, data.rows)), 200, {
     'Content-Type': 'text/csv; charset=utf-8',
-    'Content-Disposition': `attachment; filename="${data.slug}.csv"`,
+    'Content-Disposition': contentDisposition(`${data.slug}.csv`),
   });
 });
 
@@ -868,7 +869,7 @@ screenRoute.get('/screen/:id/export.md', async (c) => {
   if (!data) return c.text(t('http.notFound'), 404);
   return c.body(withLocale('en', () => toMarkdown(data.meta, data.rows, data.calibration)), 200, {
     'Content-Type': 'text/markdown; charset=utf-8',
-    'Content-Disposition': `attachment; filename="${data.slug}.md"`,
+    'Content-Disposition': contentDisposition(`${data.slug}.md`),
   });
 });
 

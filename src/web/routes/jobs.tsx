@@ -53,6 +53,7 @@ import { JobDetailPage } from '../pages/job-detail';
 import { JobNewPage } from '../pages/job-new';
 import { TargetPage } from '../pages/target';
 import { describeStructure, docxStructure } from '../../resume/docx-structure';
+import { contentDisposition } from '../../resume/draft-document';
 import { oneOffDraft, previousFor } from '../../resume/match-name';
 import { nameFromFilename, readResumeUpload, resumeUploadLimit } from '../upload';
 import { clearFlashCookie, flashRedirect, parseFlashCookie, refusedField } from '../flash';
@@ -1156,7 +1157,7 @@ jobsRoute.get('/jobs/:id/cover/:letterId/file/:fmt', async (c) => {
   const file = { paper, head: letterHead(resume?.text ?? '', paper, new Date(), displayZone()) };
   const body = fmt === 'docx' ? buildLetterDocx(text, file) : buildLetterPdf(text, file);
   c.header('Content-Type', fmt === 'docx' ? DOCX_MIME : 'application/pdf');
-  c.header('Content-Disposition', `attachment; filename="cover-letter-${slug}.${fmt}"`);
+  c.header('Content-Disposition', contentDisposition(`cover-letter-${slug}.${fmt}`));
   return c.body(new Uint8Array(body));
 });
 

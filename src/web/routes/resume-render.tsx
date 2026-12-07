@@ -11,6 +11,7 @@ import { blankStyle, type InferredStyle } from '../../resume/style-infer';
 import { resumeStyle } from '../resume-style';
 import { knobsFrom, readKnobs, SECTION_KEYS, sectionName, unknownSections, type RenderKnobs } from '../../resume/render/knobs';
 import { DOCX_MIME } from '../../resume/docx-write';
+import { contentDisposition } from '../../resume/draft-document';
 import { renderDocx } from '../../resume/render/clean-docx';
 import { PDF_MIME, renderPdf } from '../../resume/render/clean-pdf';
 import { droppedByRender } from '../../resume/render/sections';
@@ -251,7 +252,7 @@ function download(bytes: Buffer, filename: string, mime: string): Response {
   return new Response(new Uint8Array(bytes), {
     headers: {
       'Content-Type': mime,
-      'Content-Disposition': `attachment; filename="${filename.replace(/["\r\n]/g, '')}"`,
+      'Content-Disposition': contentDisposition(filename.replace(/[\r\n]/g, '')),
     },
   });
 }
