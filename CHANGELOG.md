@@ -4,6 +4,37 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.75.2] — 2026-12-07
+
+Found by a live check of a fresh Docker install, start to finish.
+
+### Fixed
+- **A file with a non-Latin name can be downloaded again.** A resume uploaded
+  as `Резюме.docx` answered "Internal Server Error" on Download original, and
+  so did an applicant's file, a cover letter and the exports (#789).
+- A text resume saved as UTF-16 or Windows-1251 is read instead of ending in
+  an error, and a stray NUL byte in a file or a pasted posting no longer
+  stops the save (#789).
+- **The Claude Code engine no longer pays the one-hour cache price on every
+  call.** The CLI wrote each whole prompt to its one-hour cache at twice the
+  input price, though only a shared opening is ever read back. Calls now use
+  the five-minute cache, and the short job-scoring prompts on Haiku 4.5,
+  which sit under that model's cache floor, write none. Measured on one
+  scoring-sized prompt: $0.0093 before, $0.0046 now (#790).
+- The Teamtailor check on Companies → Add one company goes through the same
+  public-host guard as the hourly read.
+- An application card moved twice at once (a double click on the board)
+  records one stage change, not two (#799).
+- The same note added twice to your interview history is kept once (#799).
+- An applicant's file is served only through its own screening (#799).
+- Screening: a single file over 5 MB is left out and named, as a zip entry
+  already was. A 6 MB text file used to be stored whole and scored on its
+  first pages (#802).
+- A suggestion that says "no wording change needed", and a removal that says
+  "no removal", are no longer shown as edits or counted among them (#794).
+- Skills read `RAG`, `MVC`, `DDD`, `CircleCI`, not `Rag`, `Mvc`, `Ddd`,
+  `Circleci` (#797).
+
 ## [2.75.1] — 2026-12-04
 
 ### Fixed

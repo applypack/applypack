@@ -426,8 +426,8 @@ export function cliThinkingCap(webTools: boolean | undefined): Record<string, st
  * 4 600-token Haiku prompt: $0.0093 as the CLI comes, $0.0058 on five minutes,
  * $0.0046 uncached. An older CLI ignores both names.
  */
-export const CLI_CACHE_5M_ENV = 'FORCE_PROMPT_CACHING_5M';
-export const CLI_NO_CACHE_ENV = 'DISABLE_PROMPT_CACHING';
+const CLI_CACHE_5M_ENV = 'FORCE_PROMPT_CACHING_5M';
+const CLI_NO_CACHE_ENV = 'DISABLE_PROMPT_CACHING';
 const HAIKU_45_CACHE_FLOOR = 4096;
 
 export function cliCacheEnv(req: { model: string; system: string; webTools?: boolean }): Record<string, string> {
