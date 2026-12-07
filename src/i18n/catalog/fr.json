@@ -3143,6 +3143,7 @@
   "http.unknownHost": "Ce tableau de bord ne répond pas au nom {host}. Pour l'ouvrir sous ce nom, ajoutez-le à WEB_ALLOWED_HOSTS dans .env et redémarrez ApplyPack.",
   "http.noSwitchState": "Cette requête n'indiquait pas s'il fallait activer ou désactiver, donc rien n'a changé. Rechargez la page et réessayez.",
   "http.noChoice": "Ce n'est pas l'un des choix de la page ; rien n'a été modifié.",
+  "http.unstorableText": "Ce texte contient un caractère qui ne peut pas être enregistré (un octet NUL), donc rien n'a été enregistré. Retirez-le et réessayez.",
   "screen.confidence.high": "élevée",
   "screen.confidence.medium": "moyenne",
   "screen.confidence.low": "faible",

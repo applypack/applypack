@@ -2,12 +2,22 @@ import { extname } from 'node:path';
 import { docxToText, ResumeTextError } from './docx-text';
 import { pdfToText } from './pdf-text';
 import { MAX_INFLATED_PART_BYTES, ZipError, ZipLimitError } from './zip';
+import { decodeText } from '../datasets/decode';
+import { storableText } from '../text-utils';
 
 export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.md', '.txt'] as const;
 const MIN_TEXT_CHARS = 200;
 
-/** Uploaded file → the plain text stored on Resume.text. Throws ResumeTextError with a user-facing message. */
+/**
+ * Uploaded file → the plain text stored on Resume.text. Throws ResumeTextError with a user-facing message.
+ * What comes back is text a database can hold: a NUL out of a PDF's font table or a UTF-16 text file was a
+ * 500 at the insert.
+ */
 export async function extractResumeText(filename: string, bytes: Buffer): Promise<string> {
+  return storableText(await readResumeText(filename, bytes));
+}
+
+async function readResumeText(filename: string, bytes: Buffer): Promise<string> {
   const ext = extname(filename).toLowerCase();
   let text: string;
   if (ext === '.pdf') {
@@ -24,7 +34,8 @@ export async function extractResumeText(filename: string, bytes: Buffer): Promis
       throw err;
     }
   } else if (ext === '.md' || ext === '.txt') {
-    text = bytes.toString('utf8').replace(/\r\n/g, '\n').trim();
+    // Notepad's "Unicode" is UTF-16, and an older editor writes Windows-1251: read as UTF-8 both came out unreadable.
+    text = storableText(decodeText(bytes).text).replace(/\r\n/g, '\n').trim();
   } else {
     throw new ResumeTextError('unsupported', { ext: ext || 'none', accepted: ACCEPTED_EXTENSIONS.join(', ') });
   }

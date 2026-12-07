@@ -3143,6 +3143,7 @@
   "http.unknownHost": "This dashboard does not answer to {host}. To open it under that name, add the name to WEB_ALLOWED_HOSTS in .env and restart ApplyPack.",
   "http.noSwitchState": "That request did not say whether to switch it on or off, so nothing changed. Reload the page and try again.",
   "http.noChoice": "That is not one of the choices on the page; nothing was changed.",
+  "http.unstorableText": "That text holds a character that cannot be stored (a NUL byte), so nothing was saved. Remove it and try again.",
   "screen.confidence.high": "high",
   "screen.confidence.medium": "medium",
   "screen.confidence.low": "low",

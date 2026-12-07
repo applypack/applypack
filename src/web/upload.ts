@@ -3,6 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { logger } from '../logger';
 import { ResumeTextError } from '../resume/docx-text';
 import { ACCEPTED_EXTENSIONS, extractResumeText } from '../resume/resume-text';
+import { storableText } from '../text-utils';
 import { flashRedirect } from './flash';
 import { t } from '../i18n/t';
 
@@ -50,7 +51,7 @@ export async function readResumeUpload(
       'resume: upload parsed',
     );
     return {
-      sourceFilename: file.name,
+      sourceFilename: storableText(file.name),
       mimeType: file.type || MIME_BY_EXT[extname(file.name).toLowerCase()] || 'application/octet-stream',
       original,
       text,
