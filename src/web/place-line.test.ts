@@ -83,6 +83,16 @@ describe('techLabel', () => {
     assert.equal(techLabel('next.js'), 'Next.js');
   });
 
+  it('keeps an acronym an acronym, and reads no word off Object (found live, #797)', () => {
+    assert.equal(techLabel('rag'), 'RAG');
+    assert.equal(techLabel('mvc'), 'MVC');
+    assert.equal(techLabel('ddd'), 'DDD');
+    assert.equal(techLabel('travis ci'), 'Travis CI');
+    assert.equal(techLabel('circleci'), 'CircleCI');
+    assert.equal(techLabel('gitlab-ci'), 'GitLab CI');
+    assert.equal(techLabel('constructor'), 'Constructor');
+  });
+
   it('capitalises what it has never heard of and keeps what already has a capital', () => {
     assert.equal(techLabel('htmx'), 'Htmx');
     assert.equal(techLabel('full-stack'), 'Full-stack');
