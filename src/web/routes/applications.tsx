@@ -225,10 +225,11 @@ applicationsRoute.post('/jobs/:id/stage', async (c) => {
     displayZone(),
   );
   if (event) {
-    await prisma.$transaction([
-      prisma.job.update({ where: { id }, data: { pipelineStage: toStage } }),
-      prisma.jobStageEvent.create({ data: event }),
-    ]);
+    // Written only while the card is still where it was read: the same move pressed twice leaves one event (#799).
+    await prisma.$transaction(async (tx) => {
+      const moved = await tx.job.updateMany({ where: { id, pipelineStage: current.pipelineStage }, data: { pipelineStage: toStage } });
+      if (moved.count > 0) await tx.jobStageEvent.create({ data: event });
+    });
   }
   return flashRedirect('/applications', 'ok', t('applications.movedTo', { stage: labelFor(work, toStage) }));
 });

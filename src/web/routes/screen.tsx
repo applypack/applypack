@@ -779,7 +779,8 @@ async function applicantPage(
 screenRoute.get('/screen/:id/applicants/:aid/file', async (c) => {
   const aid = idParam(c.req.param('aid'));
   const file = Number.isInteger(aid) ? await getApplicantFile(aid) : null;
-  if (!file) return c.text(t('http.notFound'), 404);
+  // Only through the screening it belongs to, as every other applicant route answers.
+  if (!file || file.screeningId !== idParam(c.req.param('id'))) return c.text(t('http.notFound'), 404);
   const filename = file.sourceFilename.replace(/ \(from .*\)$/, '').replace(/[\r\n]/g, '');
   return c.body(new Uint8Array(file.original), 200, {
     'Content-Type': file.mimeType,
@@ -791,7 +792,7 @@ screenRoute.get('/screen/:id/applicants/:aid/file', async (c) => {
 screenRoute.get('/screen/:id/applicants/:aid/letters/:lid/file', async (c) => {
   const lid = idParam(c.req.param('lid'));
   const file = Number.isInteger(lid) ? await getLetterFile(lid) : null;
-  if (!file || file.applicantId !== idParam(c.req.param('aid'))) return c.text(t('http.notFound'), 404);
+  if (!file || file.applicantId !== idParam(c.req.param('aid')) || file.screeningId !== idParam(c.req.param('id'))) return c.text(t('http.notFound'), 404);
   const filename = file.sourceFilename.replace(/ \(from .*\)$/, '').replace(/[\r\n]/g, '');
   return c.body(new Uint8Array(file.original), 200, {
     'Content-Type': file.mimeType,

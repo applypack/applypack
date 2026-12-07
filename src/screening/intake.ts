@@ -16,7 +16,7 @@ export const MAX_APPLICANTS_PER_SCREENING = 300;
 const MAX_FILES_PER_UPLOAD = 300;
 /** Three hundred PDFs of a page or two. */
 export const MAX_BATCH_UPLOAD_MB = 200;
-/** One resume, inflated — the same ceiling as a single upload (upload.ts); a zip entry past it is not read. */
+/** One resume — the same ceiling as a single upload (upload.ts); a file or a zip entry past it is not read. */
 const MAX_ENTRY_BYTES = 5 * 1024 * 1024;
 
 export interface UploadFile {
@@ -32,7 +32,7 @@ export interface ExpandedFile extends UploadFile {
 export interface ExpandedUploads {
   files: ExpandedFile[];
   badArchives: string[];
-  /** Zip entries past MAX_ENTRY_BYTES, not read. */
+  /** Files and zip entries past MAX_ENTRY_BYTES, not read. */
   oversized: string[];
   /** Archives holding more entries than the reader will open. */
   truncatedArchives: string[];
@@ -66,6 +66,11 @@ export function expandUploads(files: UploadFile[]): ExpandedUploads {
     if (SKIPPED_ENTRY.test(name) || bytes.length === 0) return;
     if (!isAcceptedResume(name)) {
       notResumes.push(name);
+      return;
+    }
+    // A loose file answers to the ceiling a zip entry does: a 6 MB text file was stored whole and scored on its first pages (#802).
+    if (bytes.length > MAX_ENTRY_BYTES) {
+      oversized.push(name);
       return;
     }
     out.push({ name, bytes, archive });

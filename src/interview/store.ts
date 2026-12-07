@@ -9,8 +9,10 @@ export async function listCareerNotes(): Promise<CareerNote[]> {
   return prisma.careerNote.findMany({ orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }] });
 }
 
-export async function createCareerNote(title: string, text: string): Promise<CareerNote> {
-  return prisma.careerNote.create({ data: { title, text } });
+/** Null when a note already reads exactly so: the same press twice adds one note. */
+export async function createCareerNote(title: string, text: string): Promise<CareerNote | null> {
+  const same = await prisma.careerNote.findFirst({ where: { text }, select: { id: true } });
+  return same ? null : prisma.careerNote.create({ data: { title, text } });
 }
 
 /** False when the note is gone. */
