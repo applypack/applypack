@@ -2,6 +2,9 @@ import en from './catalog/en.json';
 import uk from './catalog/uk.json';
 import es from './catalog/es.json';
 import fr from './catalog/fr.json';
+import de from './catalog/de.json';
+import pl from './catalog/pl.json';
+import pt from './catalog/pt.json';
 import { PSEUDO_LOCALE, SOURCE_LOCALE, type Locale } from './locale';
 import { parseMessage, type MessageNode } from './message';
 
@@ -22,6 +25,9 @@ const CATALOGS: Record<Locale, Catalog> = {
   uk,
   es,
   fr,
+  de,
+  pl,
+  pt,
   // English under another name; t() marks what comes out of it (pseudo.ts).
   [PSEUDO_LOCALE]: en,
 };

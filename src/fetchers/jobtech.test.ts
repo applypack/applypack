@@ -55,12 +55,16 @@ describe('mapJobTechPage', () => {
   });
 
   it('reads a foreign ad by its country name, skips removed ads and malformed hits', () => {
-    const spain = { ...trafikverket, id: 2, workplace_address: { municipality: null, region: null, country: 'Spanien', country_code: '193' } };
+    // A Swedish name no interface language shares stays as written; "Spanien" is also German, so it is read.
+    const greece = { ...trafikverket, id: 2, workplace_address: { municipality: null, region: null, country: 'Grekland', country_code: '71' } };
+    const spain = { ...trafikverket, id: 4, workplace_address: { municipality: null, region: null, country: 'Spanien', country_code: '193' } };
     const gone = { ...trafikverket, id: 3, removed: true };
-    const { jobs, full } = mapJobTechPage(page([spain, gone, { headline: 'no id' }], 771), 3);
-    assert.deepEqual(jobs.map((j) => j.externalId), ['2']);
-    assert.equal(jobs[0]?.location, 'Spanien');
+    const { jobs, full } = mapJobTechPage(page([greece, gone, { headline: 'no id' }, spain], 771), 3);
+    assert.deepEqual(jobs.map((j) => j.externalId), ['2', '4']);
+    assert.equal(jobs[0]?.location, 'Grekland');
     assert.deepEqual(jobs[0]?.locationHints, {});
+    assert.equal(jobs[1]?.location, 'Spain');
+    assert.deepEqual(jobs[1]?.locationHints, { countries: ['ES'] });
     assert.equal(full, false);
     assert.equal(mapJobTechPage(page(Array.from({ length: 100 }, (_, i) => ({ ...trafikverket, id: i })), 771), 3).full, true);
     assert.deepEqual(mapJobTechPage({ results: [] }, 3), { jobs: [], full: false });

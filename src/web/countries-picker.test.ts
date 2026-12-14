@@ -78,7 +78,7 @@ test('the chip input refuses exactly what the save refuses (#549)', async () => 
   const typed = [
     ...COUNTRIES.flatMap((c) => [c.code, c.code.toLowerCase(), c.flag, `${c.flag} ${c.name}`, c.name, ...c.names, ...c.demonyms, ...c.cities]),
     ...REGIONS.flatMap((r) => [r.label, ...r.aliases]),
-    ...['uk', 'es', 'fr'].flatMap((lang) => {
+    ...['uk', 'es', 'fr', 'de', 'pl', 'pt-BR'].flatMap((lang) => {
       const display = new Intl.DisplayNames([lang], { type: 'region', fallback: 'none' });
       return COUNTRIES.map((c) => display.of(c.code) ?? '');
     }),

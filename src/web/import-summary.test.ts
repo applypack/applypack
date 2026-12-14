@@ -71,8 +71,8 @@ test('a pause mid-run and a failing engine both say the file can be imported aga
 });
 
 // #367: "2,000 rows, 1480 new stored … The filter set aside 2000: 2,000 without a title keyword." (#539: and no number twice)
-const LANGUAGES: Locale[] = ['en', 'uk', 'es', 'fr'];
-/** Spanish groups from 10,000, so the counts here are past it: no sentence may then hold five digits in a row. */
+const LANGUAGES: Locale[] = ['en', 'uk', 'es', 'fr', 'de', 'pl', 'pt'];
+/** Spanish and Polish group from 10,000, so the counts here are past it: no sentence may then hold five digits in a row. */
 const UNGROUPED = /\d{5}/;
 
 test('every count of a large import is written in the language\'s grouping, not only the rows', () => {

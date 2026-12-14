@@ -36,6 +36,9 @@ export const LOCALES = {
   uk: { name: 'Українська', intl: 'uk-UA-u-nu-latn', stage: 'ready' },
   es: { name: 'Español', intl: 'es-u-nu-latn', stage: 'beta' },
   fr: { name: 'Français', intl: 'fr-u-nu-latn', stage: 'beta' },
+  de: { name: 'Deutsch', intl: 'de-u-nu-latn', stage: 'beta' },
+  pl: { name: 'Polski', intl: 'pl-u-nu-latn', stage: 'beta' },
+  pt: { name: 'Português (Brasil)', intl: 'pt-BR-u-nu-latn', stage: 'beta' },
   [PSEUDO_LOCALE]: { name: 'Pseudo', intl: 'en-US', stage: 'internal' },
 } as const satisfies Record<string, LocaleInfo>;
 
