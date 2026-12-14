@@ -839,6 +839,8 @@ describe('header names in the interface\'s other languages (#403)', () => {
     ['Spanish', ['Puesto', 'Empresa', 'Enlace', 'Descripción', 'Ubicación', 'Fecha']],
     ['French', ['Poste', 'Entreprise', 'Lien', 'Description', 'Lieu', 'Date']],
     ['German', ['Stelle', 'Unternehmen', 'Link', 'Beschreibung', 'Ort', 'Datum']],
+    ['Polish', ['Stanowisko', 'Pracodawca', 'Odnośnik', 'Opis stanowiska', 'Miasto', 'Data publikacji']],
+    ['Portuguese', ['Vaga', 'Empregador', 'Ligação', 'Descrição', 'Cidade', 'Data de publicação']],
   ] as const) {
     it(`finds every field of a ${language} sheet by its name`, () => {
       const rows = sheet([...head]);
