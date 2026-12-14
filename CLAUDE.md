@@ -750,7 +750,7 @@ When the question is **"how does the user toggle / configure X?"**:
 
 | What | Page |
 | --- | --- |
-| Change the language of the interface | the globe at the bottom of the menu, or `/settings` General tab → **Language**: English, Українська, and Español and Français marked beta (machine-translated, not yet read by a native speaker). A language still being translated would sit under **Unfinished languages** there. What the AI writes, resumes, letters and the exports do not change language |
+| Change the language of the interface | the globe at the bottom of the menu, or `/settings` General tab → **Language**: English, Українська, and Español, Français, Deutsch, Polski and Português (Brasil) marked beta (machine-translated, not yet read by a native speaker). A language still being translated would sit under **Unfinished languages** there. What the AI writes, resumes, letters and the exports do not change language |
 | Pause / resume all new-job fetching | `/settings` Job search tab → "Automatic job search" |
 | Read what changed in the release you run | the version at the bottom of the menu → **What's new** (`/whats-new`): the last ten releases; after an update the menu says so until the page is opened. Read from the install's own files, no request |
 | Be told when a newer ApplyPack is out | `/settings` General tab → **Updates** → switch **New versions** on (off by default: it is one request a week to GitHub); the sidebar then says "vX.Y.Z is out". The version you run is always in the sidebar |

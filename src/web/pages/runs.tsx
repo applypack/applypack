@@ -57,7 +57,7 @@ const columns = () => [
  * holds in the longest language, so nothing scrolls sideways —
  * table-hide.test.ts holds them to it.
  */
-export const RUNS_WIDTHS = ['w-[8.5rem]', 'w-[8.75rem]', 'w-[6.5rem]', 'w-[8.25rem]', ''];
+export const RUNS_WIDTHS = ['w-[8.5rem]', 'w-[9.5rem]', 'w-[6.5rem]', 'w-[8.25rem]', ''];
 export const RUNS_HIDE: HideBelow = ['', 'md', 'xl', 'sm', ''];
 
 export const RunsPage: FC<RunsProps> = ({ runs, funnel, fetchRun, flash }) => {

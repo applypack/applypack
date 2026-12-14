@@ -310,7 +310,7 @@ describe('runName (#568)', () => {
     assert.equal(runName('fetch-now'), 'Fetch now');
     assert.equal(runName('reclassify-all'), 'Score everything again');
     assert.equal(withLocale('uk', () => runName('score-unscored')), 'Оцінити неоцінені вакансії');
-    for (const language of ['uk', 'es', 'fr'] as const) {
+    for (const language of ['uk', 'es', 'fr', 'de', 'pl', 'pt'] as const) {
       for (const name of ['fetch', 'fetch-now', 'folder-watch', 'import', 'score-unscored'] as const) {
         assert.notEqual(withLocale(language, () => runName(name)), name, `${language}: ${name}`);
       }

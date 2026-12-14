@@ -25,8 +25,9 @@ Not translated, on purpose:
 ## Where the words live
 
 One file per language in `src/i18n/catalog/`: `en.json` is the source,
-the others are named by their code: `uk.json` (Ukrainian, ready), `es.json`
-(Spanish, beta) and `fr.json` (French, beta). A line is a key and its
+the others are named by their code: `uk.json` (Ukrainian, ready) and, in
+beta, `es.json` (Spanish), `fr.json` (French), `de.json` (German),
+`pl.json` (Polish) and `pt.json` (Portuguese as Brazil writes it). A line is a key and its
 message:
 
 ```json
@@ -66,8 +67,9 @@ Plural forms per language, as the tests require them:
 | Language | Forms |
 | --- | --- |
 | English, German, Hindi | `one`, `other` |
-| Spanish, French | `one`, `many`, `other` (`many` is for millions: "1 000 000 de …") |
+| Spanish, French, Portuguese | `one`, `many`, `other` (`many` is for millions: "1 000 000 de …") |
 | Ukrainian | `one` (1, 21), `few` (2–4, 22), `many` (5–20), `other` (1,5) |
+| Polish | `one` (1 only), `few` (2–4, 22), `many` (0, 5–21), `other` (1,5) |
 
 A sentence is one message. Do not build one from pieces: a word that is a
 label in one place and the middle of a sentence in another needs two
@@ -86,6 +88,8 @@ button. Sentence case everywhere: "Tailor resume", not "Tailor Resume".
 | German | du | Buttons are infinitives: „Speichern“. Gender-neutral plurals where one exists („Bewerbende“). "AI" is „KI“. |
 | Spanish | tú, never vosotros | Neutral, readable in Spain and Latin America alike: «solicitud», not «postulación» or «candidatura». "AI" is «IA». |
 | French | vous | Buttons are infinitives: « Enregistrer ». A narrow no-break space before `:`, `;`, `?`, `!` and inside « ». "AI" is « IA ». |
+| Polish | ty (lowercase) | Buttons are imperatives: „Zapisz”, „Porównaj”. Quotation marks „…”. No gendered past tense addressed to the reader („zrobiłeś”): reword. "AI" stays „AI”. |
+| Portuguese | você | As Brazil writes it: “arquivo”, “tela”, “salvar”, never “ficheiro”, “ecrã”, “guardar”. Buttons are infinitives: "Salvar". Quotation marks “…”. "AI" is "IA". |
 | Hindi | आप | Everyday tech loanwords stay loanwords, in Devanagari: रेज़्यूमे, अलर्ट, सेटिंग्स. Latin digits. |
 
 Always in Latin script, never translated or transliterated: "ApplyPack";
@@ -100,78 +104,79 @@ code asks the language for them (`src/i18n/format.ts`), in Latin digits.
 ## Glossary
 
 One term, one translation, everywhere. English and Ukrainian are read by the
-project's owner. The German, Spanish, French and Hindi columns are the
-starting point for their machine translation; a native speaker's correction
-replaces a row here first and the catalog second.
+project's owner. The German, Spanish, French, Polish and Portuguese columns
+are what their machine translation was held to, and the Hindi column is the
+starting point for one; a native speaker's correction replaces a row here
+first and the catalog second.
 
-| English | Ukrainian | German | Spanish | French | Hindi |
-| --- | --- | --- | --- | --- | --- |
-| job, posting | вакансія | Stelle, Stellenanzeige | oferta | offre | नौकरी, जॉब पोस्टिंग |
-| application | заявка | Bewerbung | solicitud | candidature | आवेदन |
-| to apply | подати заявку | sich bewerben | solicitar | postuler | आवेदन करना |
-| resume | резюме | Lebenslauf | currículum | CV | रेज़्यूमे |
-| cover letter | супровідний лист | Anschreiben | carta de presentación | lettre de motivation | कवर लेटर |
-| search (a saved one) | пошук | Suche | búsqueda | recherche | खोज |
-| fit (a posting's score against your search; "Fits your search") | відповідність (column header: «Оцінка») | Passung | compatibilidad (column header: «Compat.») | adéquation (column header: « Adéq. ») | फ़िट |
-| resume score (your resume against one posting; never "match score") | оцінка резюме | Lebenslauf-Score | puntuación del currículum (tab: «Puntuación del CV») | score du CV | रेज़्यूमे स्कोर |
-| match (a job that fits) | збіг | Treffer | coincidencia | correspondance | मैच |
-| alert | сповіщення | Benachrichtigung | alerta | alerte | अलर्ट |
-| digest | дайджест | Zusammenfassung | resumen | récapitulatif | सारांश |
-| source | джерело | Quelle | fuente | source | स्रोत |
-| company | компанія | Unternehmen | empresa | entreprise | कंपनी |
-| watchlist | список стеження | Beobachtungsliste | lista de seguimiento | liste de suivi | वॉचलिस्ट |
-| to mute (a company) | приховати | stummschalten | silenciar | masquer | म्यूट करना |
-| run (of a job) | запуск | Durchlauf | ejecución | exécution | रन |
-| to fetch (jobs) | зібрати | abrufen | obtener | récupérer | लाना |
-| to tailor (a resume) | адаптувати | anpassen | adaptar | adapter | अनुकूल बनाना |
-| to compare | порівняти | vergleichen | comparar | comparer | तुलना करना |
-| keyword | ключове слово | Schlüsselwort | palabra clave | mot-clé | कीवर्ड |
-| must-have | обов'язкове | Muss-Kriterium | imprescindible | indispensable | अनिवार्य |
-| nice-to-have | бажане | wünschenswert | deseable | souhaité | वांछनीय |
-| suggestion | пропозиція | Vorschlag | sugerencia | suggestion | सुझाव |
-| screening | скринінг | Screening | preselección | présélection | स्क्रीनिंग |
-| applicant | кандидат | Bewerbende | candidato | candidat | आवेदक |
-| criterion | критерій | Kriterium | criterio | critère | मानदंड |
-| AI engine | рушій ШІ | KI-Engine | motor de IA | moteur d'IA | AI इंजन |
-| model | модель | Modell | modelo | modèle | मॉडल |
-| settings | налаштування | Einstellungen | configuración | paramètres | सेटिंग्स |
-| schedule | розклад | Zeitplan | horario | horaires | शेड्यूल |
-| pipeline (the fetching) | збір вакансій | Abruf | recopilación | collecte | संग्रह |
-| Fetch now | Зібрати зараз | Jetzt abrufen | Obtener ahora | Récupérer maintenant | अभी लाएँ |
-| must-have condition (a gate: a requirement that must hold; "Gate" only as a screening criterion's mode) | обов'язкова умова | Muss-Bedingung | requisito excluyente | condition éliminatoire | अनिवार्य शर्त |
-| fit threshold | поріг відповідності | Passungsschwelle | umbral de compatibilidad | seuil d'adéquation | फ़िट सीमा |
-| to score / scored / unscored | оцінити / оцінено / без оцінки | bewerten / bewertet / unbewertet | puntuar / puntuada / sin puntuar | noter / notée / non notée | स्कोर करना / स्कोर किया गया / बिना स्कोर |
-| dismissed | відхилено | verworfen | descartada | écartée | खारिज |
-| stage (a board column) | етап | Phase | etapa | étape | चरण |
-| comparison (resume with a posting) | порівняння | Vergleich | comparación | comparaison | तुलना |
-| search funnel | воронка пошуку | Suchtrichter | embudo de búsqueda | entonnoir de recherche | खोज फ़नल |
-| remote / hybrid / on-site | віддалено / гібридно / в офісі | Remote / Hybrid / vor Ort | remoto / híbrido / presencial | télétravail / hybride / sur site | रिमोट / हाइब्रिड / ऑन-साइट |
+| English | Ukrainian | German | Spanish | French | Polish | Portuguese | Hindi |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| job, posting | вакансія | Stelle, Stellenanzeige | oferta | offre | oferta (the ad itself where needed: ogłoszenie) | vaga (the ad itself where needed: anúncio) | नौकरी, जॉब पोस्टिंग |
+| application | заявка | Bewerbung | solicitud | candidature | aplikacja | candidatura | आवेदन |
+| to apply | подати заявку | sich bewerben | solicitar | postuler | aplikować | candidatar-se | आवेदन करना |
+| resume | резюме | Lebenslauf | currículum | CV | CV | currículo | रेज़्यूमे |
+| cover letter | супровідний лист | Anschreiben | carta de presentación | lettre de motivation | list motywacyjny | carta de apresentação | कवर लेटर |
+| search (a saved one) | пошук | Suche | búsqueda | recherche | wyszukiwanie | busca | खोज |
+| fit (a posting's score against your search; "Fits your search") | відповідність (column header: «Оцінка») | Passung | compatibilidad (column header: «Compat.») | adéquation (column header: « Adéq. ») | dopasowanie (column header: „Dopas.”) | compatibilidade (column header: “Compat.”) | फ़िट |
+| resume score (your resume against one posting; never "match score") | оцінка резюме | Lebenslauf-Score | puntuación del currículum (tab: «Puntuación del CV») | score du CV | ocena CV | pontuação do currículo (tab: “Pontuação do CV”) | रेज़्यूमे स्कोर |
+| match (a job that fits) | збіг | Treffer | coincidencia | correspondance | trafienie | correspondência | मैच |
+| alert | сповіщення | Benachrichtigung | alerta | alerte | powiadomienie | alerta | अलर्ट |
+| digest | дайджест | Zusammenfassung | resumen | récapitulatif | podsumowanie | resumo | सारांश |
+| source | джерело | Quelle | fuente | source | źródło | fonte | स्रोत |
+| company | компанія | Unternehmen | empresa | entreprise | firma | empresa | कंपनी |
+| watchlist | список стеження | Beobachtungsliste | lista de seguimiento | liste de suivi | lista obserwowanych | lista de acompanhamento | वॉचलिस्ट |
+| to mute (a company) | приховати | stummschalten | silenciar | masquer | wyciszyć | silenciar | म्यूट करना |
+| run (of a job) | запуск | Durchlauf | ejecución | exécution | przebieg | execução | रन |
+| to fetch (jobs) | зібрати | abrufen | obtener | récupérer | pobrać | coletar (never “buscar” — that word is the search) | लाना |
+| to tailor (a resume) | адаптувати | anpassen | adaptar | adapter | dostosować (never „dopasować” — that word is the fit) | adaptar | अनुकूल बनाना |
+| to compare | порівняти | vergleichen | comparar | comparer | porównać | comparar | तुलना करना |
+| keyword | ключове слово | Schlüsselwort | palabra clave | mot-clé | słowo kluczowe | palavra-chave | कीवर्ड |
+| must-have | обов'язкове | Muss-Kriterium | imprescindible | indispensable | wymagane | obrigatório | अनिवार्य |
+| nice-to-have | бажане | wünschenswert | deseable | souhaité | mile widziane | desejável | वांछनीय |
+| suggestion | пропозиція | Vorschlag | sugerencia | suggestion | sugestia | sugestão | सुझाव |
+| screening | скринінг | Screening | preselección | présélection | screening | triagem | स्क्रीनिंग |
+| applicant | кандидат | Bewerbende | candidato | candidat | kandydat | candidato | आवेदक |
+| criterion | критерій | Kriterium | criterio | critère | kryterium | critério | मानदंड |
+| AI engine | рушій ШІ | KI-Engine | motor de IA | moteur d'IA | silnik AI | motor de IA | AI इंजन |
+| model | модель | Modell | modelo | modèle | model | modelo | मॉडल |
+| settings | налаштування | Einstellungen | configuración | paramètres | ustawienia | configurações | सेटिंग्स |
+| schedule | розклад | Zeitplan | horario | horaires | harmonogram | horários | शेड्यूल |
+| pipeline (the fetching) | збір вакансій | Abruf | recopilación | collecte | pobieranie ofert | coleta de vagas | संग्रह |
+| Fetch now | Зібрати зараз | Jetzt abrufen | Obtener ahora | Récupérer maintenant | Pobierz teraz | Coletar agora | अभी लाएँ |
+| must-have condition (a gate: a requirement that must hold; "Gate" only as a screening criterion's mode) | обов'язкова умова | Muss-Bedingung | requisito excluyente | condition éliminatoire | warunek konieczny | requisito eliminatório | अनिवार्य शर्त |
+| fit threshold | поріг відповідності | Passungsschwelle | umbral de compatibilidad | seuil d'adéquation | próg dopasowania | limite de compatibilidade | फ़िट सीमा |
+| to score / scored / unscored | оцінити / оцінено / без оцінки | bewerten / bewertet / unbewertet | puntuar / puntuada / sin puntuar | noter / notée / non notée | ocenić / oceniona / bez oceny | pontuar / pontuada / sem pontuação | स्कोर करना / स्कोर किया गया / बिना स्कोर |
+| dismissed | відхилено | verworfen | descartada | écartée | odrzucona | descartada | खारिज |
+| stage (a board column) | етап | Phase | etapa | étape | etap | etapa | चरण |
+| comparison (resume with a posting) | порівняння | Vergleich | comparación | comparaison | porównanie | comparação | तुलना |
+| search funnel | воронка пошуку | Suchtrichter | embudo de búsqueda | entonnoir de recherche | lejek wyszukiwania | funil de busca | खोज फ़नल |
+| remote / hybrid / on-site | віддалено / гібридно / в офісі | Remote / Hybrid / vor Ort | remoto / híbrido / presencial | télétravail / hybride / sur site | zdalnie / hybrydowo / stacjonarnie | remoto / híbrido / presencial | रिमोट / हाइब्रिड / ऑन-साइट |
 
 The menu:
 
-| English | Ukrainian | German | Spanish | French | Hindi |
-| --- | --- | --- | --- | --- | --- |
-| Overview | Огляд | Übersicht | Vista general | Vue d'ensemble | ओवरव्यू |
-| Jobs | Вакансії | Stellen | Ofertas | Offres | नौकरियाँ |
-| Applications | Заявки | Bewerbungen | Solicitudes | Candidatures | आवेदन |
-| Resumes | Резюме | Lebensläufe | Currículums | CV | रेज़्यूमे |
-| Tailor resume | Адаптувати резюме | Lebenslauf anpassen | Adaptar currículum | Adapter le CV | रेज़्यूमे अनुकूल बनाएँ |
-| Cover letter | Супровідний лист | Anschreiben | Carta de presentación | Lettre de motivation | कवर लेटर |
-| Companies | Компанії | Unternehmen | Empresas | Entreprises | कंपनियाँ |
-| Discovery | Знахідки | Entdeckungen | Descubrimiento | Découverte | डिस्कवरी |
-| Runs | Запуски | Durchläufe | Ejecuciones | Exécutions | रन |
-| Screening | Скринінг | Screening | Preselección | Présélection | स्क्रीनिंग |
-| Settings | Налаштування | Einstellungen | Configuración | Paramètres | सेटिंग्स |
+| English | Ukrainian | German | Spanish | French | Polish | Portuguese | Hindi |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Overview | Огляд | Übersicht | Vista general | Vue d'ensemble | Przegląd | Visão geral | ओवरव्यू |
+| Jobs | Вакансії | Stellen | Ofertas | Offres | Oferty | Vagas | नौकरियाँ |
+| Applications | Заявки | Bewerbungen | Solicitudes | Candidatures | Aplikacje | Candidaturas | आवेदन |
+| Resumes | Резюме | Lebensläufe | Currículums | CV | CV | Currículos | रेज़्यूमे |
+| Tailor resume | Адаптувати резюме | Lebenslauf anpassen | Adaptar currículum | Adapter le CV | Dostosuj CV | Adaptar currículo | रेज़्यूमे अनुकूल बनाएँ |
+| Cover letter | Супровідний лист | Anschreiben | Carta de presentación | Lettre de motivation | List motywacyjny | Carta de apresentação | कवर लेटर |
+| Companies | Компанії | Unternehmen | Empresas | Entreprises | Firmy | Empresas | कंपनियाँ |
+| Discovery | Знахідки | Entdeckungen | Descubrimiento | Découverte | Odkrycia | Descobertas | डिस्कवरी |
+| Runs | Запуски | Durchläufe | Ejecuciones | Exécutions | Przebiegi | Execuções | रन |
+| Screening | Скринінг | Screening | Preselección | Présélection | Screening | Triagem | स्क्रीनिंग |
+| Settings | Налаштування | Einstellungen | Configuración | Paramètres | Ustawienia | Configurações | सेटिंग्स |
 
 A job's status:
 
-| English | Ukrainian | German | Spanish | French | Hindi |
-| --- | --- | --- | --- | --- | --- |
-| New | Нова | Neu | Nueva | Nouvelle | नया |
-| Alerted | Сповіщено | Gemeldet | Avisada | Signalée | अलर्ट भेजा गया |
-| Applied | Подано | Beworben | Solicitada | Candidature envoyée | आवेदन किया |
-| Saved | Збережено | Gespeichert | Guardada | Enregistrée | सहेजा गया |
-| Dismissed | Відхилено | Verworfen | Descartada | Écartée | खारिज |
+| English | Ukrainian | German | Spanish | French | Polish | Portuguese | Hindi |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| New | Нова | Neu | Nueva | Nouvelle | Nowa | Nova | नया |
+| Alerted | Сповіщено | Gemeldet | Avisada | Signalée | Powiadomiono | Alertada | अलर्ट भेजा गया |
+| Applied | Подано | Beworben | Solicitada | Candidature envoyée | Zaaplikowano | Candidatura enviada | आवेदन किया |
+| Saved | Збережено | Gespeichert | Guardada | Enregistrée | Zapisana | Salva | सहेजा गया |
+| Dismissed | Відхилено | Verworfen | Descartada | Écartée | Odrzucona | Descartada | खारिज |
 
 ## Spanish and French: terms settled while translating
 
@@ -206,6 +211,55 @@ Known clashes a native reader may want to settle: Spanish "seguimiento" is a
 watched company, application tracking and the follow-up reminder at once;
 French "importer" is both uploading a resume and importing a file of jobs, and
 "dossier" is both a folder and an application pack.
+
+## German, Polish and Portuguese: terms settled while translating
+
+Translated the same way as Spanish and French (2026-12), and held to this
+list afterwards. Portuguese is written as Brazil writes it.
+
+| English | German | Polish | Portuguese |
+| --- | --- | --- | --- |
+| board (a company's list of openings) | Karriereseite | strona kariery | página de vagas |
+| job boards (the aggregators, as a group) | Jobbörsen | portale z ofertami | sites de vagas |
+| setup (the first-run wizard) | Einrichtung | konfiguracja początkowa („ustawienia” alone is Settings) | configuração inicial (“configurações” alone is Settings) |
+| to upload | hochladen | przesłać | enviar |
+| to scan (a resume) | analysieren | przeanalizować | analisar |
+| watched (a company) | beobachtet | obserwowana | acompanhada |
+| to unmute | Stummschaltung aufheben | cofnąć wyciszenie | reativar |
+| stale application | ruhende Bewerbung | aplikacja bez odzewu | candidatura parada |
+| Ghosted (board column) | Keine Rückmeldung | Brak odpowiedzi | Sem resposta |
+| Onsite (board column) | Vor-Ort-Gespräch | Rozmowa na miejscu | Entrevista presencial |
+| application pack | Bewerbungspaket | pakiet aplikacyjny | pacote de candidatura |
+| starter pack | Starterpaket | pakiet startowy | pacote inicial |
+| summary (resume section) | Profil | podsumowanie zawodowe | resumo profissional |
+| bullet (a line of a resume) | Stichpunkt | punkt | tópico |
+| skills line | Skills-Zeile | linia umiejętności | linha de habilidades |
+| core stack | Kern-Stack | główny stos | stack principal |
+| score (noun) | Score | ocena (a number on a page: „wynik”) | pontuação |
+| to re-classify | neu bewerten | ocenić ponownie | reclassificar |
+| tick (one beat of the hourly search) | Abruf | cykl | ciclo |
+| fallback (an engine behind another) | Reserve | silnik awaryjny | reserva |
+| call (to a model) | Aufruf | wywołanie | chamada |
+| request (HTTP) | Anfrage | żądanie | requisição |
+| context window | Kontextfenster | okno kontekstu | janela de contexto |
+| Is it real? (tab) | Ist sie echt? | Czy jest prawdziwa? | É real? |
+| ghost posting | Geisteranzeige | oferta-widmo | vaga fantasma |
+| red flags | Warnzeichen | sygnały ostrzegawcze | sinais de alerta |
+| rubric | Bewertungsraster | kryteria oceny | critérios de avaliação |
+| scorecard | Bewertungsbogen | karta oceny | ficha de avaliação |
+| redaction | Anonymisierung | anonimizacja | anonimização |
+| Held for a look | Zur Durchsicht zurückgehalten | Odłożony do sprawdzenia | Retido para revisão |
+| Priority to talk to / Ask first | Zuerst ansprechen / Erst nachfragen | Priorytet do rozmowy / Najpierw zapytaj | Prioridade para conversar / Perguntar primeiro |
+| To interview / On hold / Declined | Zum Gespräch / Zurückgestellt / Abgelehnt | Na rozmowę / Wstrzymany / Odrzucony | Para entrevista / Em espera / Recusado |
+| criterion mode Gate / Scored / Note (a pill) | Muss / Bewertet / Notiz | Warunek / Oceniane / Notatka | Eliminatório / Pontuado / Nota |
+| billed / covered by your plan / local | abgerechnet / im Abo enthalten / lokal | płatne / w ramach planu / lokalne | cobrado / coberto pelo seu plano / local |
+
+Known clashes a native reader may want to settle: Polish „oferta” is a job
+and a posting, and „ogłoszenie” stands in where the text of the ad is meant;
+Portuguese “vaga” and “anúncio” divide the same way; German keeps „Stelle“
+for the job and „Stellenanzeige“ for the ad. A sentence that ends in a date
+carries no full stop of its own where the language's short date already ends
+in one (German „17. Jan.“, Portuguese “17 de jan.”).
 
 ## Adding a language
 

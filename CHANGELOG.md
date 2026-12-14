@@ -4,6 +4,38 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.0] — 2026-12-14
+
+### Added
+- **German, Polish and Brazilian Portuguese.** The interface speaks three more
+  languages: Deutsch, Polski and Português (Brasil), each marked beta —
+  machine-translated by the glossary in `docs/translating.md` and not yet read
+  by a native speaker. Pick one from the globe at the bottom of the menu or
+  under Settings → General → Language; a first run opens in the browser's
+  language when it is one of them. Dates, numbers, weekday and country names
+  follow the language. What a model writes, resumes, letters and exports do
+  not change language, as before.
+- **A file of jobs with Polish or Portuguese headers finds its columns.**
+  "Stanowisko", "Pracodawca", "Opis", "Miasto" and "Vaga", "Empregador",
+  "Descrição", "Cidade" are read as the title, the company, the text and the
+  place, as Ukrainian, Spanish, French and German names already were.
+
+### Changed
+- A country named in German, Polish or Portuguese is read wherever a country
+  is typed or a source names one: "Spanien", "Niemcy", "Alemanha". A Swedish
+  ad JobTech places in "Spanien" is now stored under Spain.
+- A label that is one long word keeps its line. The Filters panel on Jobs
+  sizes its label column to the longest label, the section and priority badges
+  on a comparison grow with their word, a run's name on the Overview breaks at
+  a syllable, and three columns are a few pixels wider (a run's start, a job's
+  status, the checkbox column of a starter pack): "Veröffentlicht",
+  "Powiadomiono" and "28 de dez., 23:59" fit where "Posted", "Alerted" and
+  "Dec 28, 23:59" did.
+
+### Fixed
+- In Ukrainian, the "високий" priority badge on a suggestion no longer runs
+  past its box.
+
 ## [2.75.3] — 2026-12-14
 
 ### Fixed
@@ -7479,6 +7511,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.0]: https://github.com/applypack/applypack/compare/v2.75.3...v2.76.0
 [2.75.3]: https://github.com/applypack/applypack/compare/v2.75.2...v2.75.3
 [2.75.2]: https://github.com/applypack/applypack/compare/v2.75.1...v2.75.2
 [2.75.1]: https://github.com/applypack/applypack/compare/v2.75.0...v2.75.1

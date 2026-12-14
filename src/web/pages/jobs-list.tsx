@@ -119,7 +119,7 @@ const STATUS_TABS: (JobStatus | '')[] = ['', 'NEW', 'ALERTED', 'APPLIED', 'SAVED
  * them to it. From `sm` a cell's padding grows, and the fit's column with it,
  * so its header ("Compat.", "Оцінка") stays one word on one line (#651).
  */
-export const JOBS_WIDTHS = ['', 'w-[16%]', 'w-[16%]', 'w-[5rem] sm:w-[6rem]', 'w-[7rem]', 'w-[8rem]', 'w-[7rem]'];
+export const JOBS_WIDTHS = ['', 'w-[16%]', 'w-[16%] xl:w-[15%]', 'w-[5rem] sm:w-[6rem]', 'w-[7rem]', 'w-[8.625rem]', 'w-[7rem]'];
 export const JOBS_HIDE: HideBelow = ['', 'sm', 'md', '', 'xl', 'sm', 'xl'];
 
 /** The orders the list offers, each with the catalog key of its name. */
@@ -234,9 +234,10 @@ export const JobsListPage: FC<JobsListProps> = ({
         {/* Apply sends the form; Filters are links that act at once — the rule keeps the two apart.
             From lg the row holds both; below it the button wraps and a rule would hang alone. */}
         <span class="mx-1 hidden h-5 w-px bg-line lg:block" aria-hidden="true" />
-        {/* `contents`: the button shares the toolbar's row, the panel wraps below it. */}
+        {/* `contents`: the button shares the toolbar's row, the panel wraps below it.
+            The label column is as wide as its longest label: "Veröffentlicht" and "Opublikowano" are one word. */}
         <Disclosure variant="button" summary={t('jobs.filters')} count={filterCount(filters)} open={panelOpen} class="contents">
-          <div class="order-last grid basis-full gap-x-4 gap-y-3 rounded-lg border border-line bg-surface-raised p-4 shadow-sm sm:grid-cols-[5rem_minmax(0,1fr)]">
+          <div class="order-last grid basis-full gap-x-4 gap-y-3 rounded-lg border border-line bg-surface-raised p-4 shadow-sm sm:grid-cols-[minmax(5rem,max-content)_minmax(0,1fr)]">
             {profiles.length > 1 && (
               <FilterRow name="search" label={t('jobs.filter.search')}>
                 <OptionLink href={inPanel({ profile: null })} selected={filters.profile === null}>

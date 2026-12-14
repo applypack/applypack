@@ -39,7 +39,7 @@ test('statusBranch: a folder’s own branch where it has words, `other` for none
 
 test('the streak a screen reader hears after the label reads on from it as the tooltip does, in every language (#546)', () => {
   // An sr-only span is a block of its own, so a copy of the row put a space before ", 1 tick in a row".
-  for (const locale of ['en', 'uk', 'es', 'fr'] as const)
+  for (const locale of ['en', 'uk', 'es', 'fr', 'de', 'pl', 'pt'] as const)
     for (const n of [1, 2, 5, 21])
       withLocale(locale, () =>
         assert.equal(t('sources.health.withStreak', { label: 'X', n }), `X ${t('sources.health.streakAfterLabel', { n })}`, `${locale} ${n}`),

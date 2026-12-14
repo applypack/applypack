@@ -207,19 +207,19 @@ const ALIASES: Record<MappingField, string[]> = {
 };
 
 /**
- * The same names in the interface's other languages (ADR 0061) and German:
+ * The same names in the interface's other languages (ADR 0061):
  * a sheet with Ukrainian headers found neither its title nor its company
  * (#403). Tried after the English ones, with and without their accents.
  */
 const MORE_ALIASES: Partial<Record<MappingField, readonly string[]>> = {
-  title: ['посада', 'вакансія', 'назвавакансії', 'позиція', 'назва', 'puesto', 'cargo', 'vacante', 'título', 'titulo', 'poste', 'intitulé', 'intitule', 'intituléduposte', 'intituleduposte', 'titre', 'stelle', 'stellentitel', 'jobtitel', 'stellenbezeichnung', 'titel'],
-  url: ['посилання', 'лінк', 'enlace', 'vínculo', 'vinculo', 'lien'],
-  employer: ['компанія', 'роботодавець', 'організація', 'empresa', 'compañía', 'compania', 'empleador', 'entreprise', 'société', 'societe', 'employeur', 'unternehmen', 'firma', 'arbeitgeber'],
-  description: ['опис', 'описвакансії', 'descripción', 'descripcion', 'beschreibung', 'stellenbeschreibung'],
-  location: ['місто', 'локація', 'місце', 'розташування', 'місцезнаходження', 'ubicación', 'ubicacion', 'ciudad', 'lugar', 'localidad', 'lieu', 'ville', 'localisation', 'emplacement', 'ort', 'standort', 'arbeitsort', 'stadt'],
-  postedAt: ['дата', 'датапублікації', 'опубліковано', 'fecha', 'fechadepublicación', 'fechadepublicacion', 'publicado', 'datedepublication', 'datum', 'veröffentlicht', 'veroffentlicht', 'veröffentlichungsdatum'],
-  country: ['країна', 'país', 'pais', 'pays', 'land'],
-  salary: ['зарплата', 'зарплатня', 'оплата', 'salario', 'sueldo', 'salaire', 'rémunération', 'remuneration', 'gehalt', 'vergütung', 'vergutung'],
+  title: ['посада', 'вакансія', 'назвавакансії', 'позиція', 'назва', 'puesto', 'cargo', 'vacante', 'título', 'titulo', 'poste', 'intitulé', 'intitule', 'intituléduposte', 'intituleduposte', 'titre', 'stelle', 'stellentitel', 'jobtitel', 'stellenbezeichnung', 'titel', 'stanowisko', 'nazwastanowiska', 'tytuł', 'tytul', 'vaga', 'títulodavaga', 'titulodavaga'],
+  url: ['посилання', 'лінк', 'enlace', 'vínculo', 'vinculo', 'lien', 'odnośnik', 'odnosnik', 'ligação', 'ligacao'],
+  employer: ['компанія', 'роботодавець', 'організація', 'empresa', 'compañía', 'compania', 'empleador', 'entreprise', 'société', 'societe', 'employeur', 'unternehmen', 'firma', 'arbeitgeber', 'pracodawca', 'empregador'],
+  description: ['опис', 'описвакансії', 'descripción', 'descripcion', 'beschreibung', 'stellenbeschreibung', 'opis', 'opisstanowiska', 'opisoferty', 'descrição', 'descricao', 'descriçãodavaga', 'descricaodavaga'],
+  location: ['місто', 'локація', 'місце', 'розташування', 'місцезнаходження', 'ubicación', 'ubicacion', 'ciudad', 'lugar', 'localidad', 'lieu', 'ville', 'localisation', 'emplacement', 'ort', 'standort', 'arbeitsort', 'stadt', 'lokalizacja', 'miasto', 'miejsce', 'miejscepracy', 'localização', 'localizacao', 'cidade'],
+  postedAt: ['дата', 'датапублікації', 'опубліковано', 'fecha', 'fechadepublicación', 'fechadepublicacion', 'publicado', 'datedepublication', 'datum', 'veröffentlicht', 'veroffentlicht', 'veröffentlichungsdatum', 'datapublikacji', 'opublikowano', 'datadepublicação', 'datadepublicacao', 'publicadoem'],
+  country: ['країна', 'país', 'pais', 'pays', 'land', 'kraj'],
+  salary: ['зарплата', 'зарплатня', 'оплата', 'salario', 'sueldo', 'salaire', 'rémunération', 'remuneration', 'gehalt', 'vergütung', 'vergutung', 'wynagrodzenie', 'pensja', 'płaca', 'placa', 'salário', 'remuneração', 'remuneracao'],
 };
 for (const field of MAPPING_FIELDS) ALIASES[field] = [...ALIASES[field], ...(MORE_ALIASES[field] ?? [])];
 

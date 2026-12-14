@@ -980,24 +980,23 @@ writes, resumes, letters, a posting's own words, logs and CSV values are not.
   language has.
 - **The language of the moment** is in `AsyncLocalStorage`
   (`src/i18n/locale.ts`): set per request by the dashboard's middleware,
-  English outside one. The worker sets none yet, so alerts, the recap and
-  the reminders stay English until stage 4. Dates, numbers, lists, weekday and country names come
+  English outside one. The worker reads the stored language per run
+  (`run-locale.ts:inRunLocale`), so alerts, the recap and the reminders
+  arrive in it. Dates, numbers, lists, weekday and country names come
   from `src/i18n/format.ts` in that language, in Latin digits.
 - **Stages.** A language is `ready` or `beta` (both in the switcher; beta is
   machine-translated from `docs/translating.md` and says so), or `unfinished`
   (only under Settings → General → Language, while pages are still being
-  moved to the catalog). Today: English is ready, Ukrainian is unfinished —
-  the menu, the shared controls and the job seeker's pages are translated;
-  employer mode, what a browser module writes into a page, the worker's
-  messages and the pages added since v2.46 (import, folders, application
-  packs) are not yet.
+  moved to the catalog). Today: English and Ukrainian are ready; Spanish, French,
+  German, Polish and Brazilian Portuguese are beta. No language is
+  unfinished: every key is translated in each (`catalog.test.ts`).
 - **It never changes by itself.** A stored choice wins. With none, a first
   run opens in the browser's language if it is offered, and finishing setup
   stores it; an install already set up stays English and shows one line in
   the browser's language, whose two answers both store a choice.
 - **The meter.** The route smoke draws every page once more in a
-  pseudo-language that brackets everything from the catalog, and prints how
-  much English is left outside the brackets.
+  pseudo-language that brackets everything from the catalog, and fails on
+  any English left outside the brackets.
 
 ## AI spend (ADR 0055)
 
