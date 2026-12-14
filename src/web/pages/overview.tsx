@@ -279,7 +279,7 @@ export const OverviewPage: FC<OverviewProps> = ({
                     aria-hidden="true"
                   />
                   {/* Wraps rather than cuts: a run's name runs half again as long in French or Ukrainian (#651). */}
-                  <span class="min-w-0 flex-1 text-sm font-medium text-ink">{runName(name)}</span>
+                  <span class="min-w-0 flex-1 hyphens-auto break-words text-sm font-medium text-ink">{runName(name)}</span>
                   {/* The word, not the dot alone: said aloud for a healthy run, shown for one that is not. */}
                   {run && runBadge(run).ok && <span class="sr-only">{t('run.status.ok')}</span>}
                   {run && !runBadge(run).ok && <Badge tone={runBadge(run).tone}>{runBadge(run).label}</Badge>}

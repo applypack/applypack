@@ -816,11 +816,11 @@ const SuggestionCard: FC<{
   interactive: boolean;
   /** A removal: its quote is the text to cut, shown struck through, and Remove acts on it. */
   removal?: boolean;
-  /** Priority badges are one word, section badges are up to four syllables. */
+  /** Priority badges are one word, section badges are up to four syllables. A floor, not a width: "високий" and "Berufserfahrung" are wider. */
   badgeWidth?: string;
   /** Where "Rewrite" posts: the same edit, a different sentence. Actions only. */
   rewrite?: { jobId: number; matchId: number; index: number; next?: 'target' };
-}> = ({ item, badge, proposal, interactive, removal = false, badgeWidth = 'w-16', rewrite }) => {
+}> = ({ item, badge, proposal, interactive, removal = false, badgeWidth = 'min-w-16', rewrite }) => {
   const copyable = proposal?.text ?? item.quote ?? item.what;
   // Stable across re-runs of the same comparison, so applied/skipped marks survive a reload.
   const key = suggestionKey(item);
@@ -1046,7 +1046,7 @@ export const RemovalsBlock: FC<{
             proposal={null}
             interactive={interactive}
             removal
-            badgeWidth="w-24"
+            badgeWidth="min-w-24"
           />
         ))}
       </ul>

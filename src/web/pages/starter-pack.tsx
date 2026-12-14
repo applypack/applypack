@@ -90,10 +90,10 @@ const BoardCell: FC<{ entry: ResolvedEntry | QuietEntry }> = ({ entry }) => (
  * a phone shows it under the company's name; the open jobs join from `sm`
  * too. table-hide.test.ts holds them inside the card's padding.
  */
-export const PACK_WIDTHS = ['w-[5.25rem]', '', 'w-[9rem]', 'w-[5.5rem]'];
+export const PACK_WIDTHS = ['w-[5.5rem]', '', 'w-[9rem]', 'w-[5.5rem]'];
 export const PACK_HIDE: HideBelow = ['', '', 'sm', 'sm'];
-export const UNRESOLVED_WIDTHS = ['w-[40%]', ''];
-export const ADDED_WIDTHS = ['', 'w-[9rem]'];
+export const UNRESOLVED_WIDTHS = ['w-[45%]', ''];
+export const ADDED_WIDTHS = ['', 'w-[8.5rem] sm:w-[9rem]'];
 
 const ResolvedTable: FC<{
   entries: ResolvedEntry[];

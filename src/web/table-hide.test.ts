@@ -73,7 +73,8 @@ const CHECK_NOW_PX = 140;
 
 /*
  * What a control in a column needs, measured in the dashboard's own fonts in
- * English, Ukrainian, French and Spanish (2026-10-19). A badge, a stamp or a
+ * English, Ukrainian, French and Spanish (2026-10-19) and in German, Polish
+ * and Portuguese (2026-12-14). A badge, a stamp or a
  * button wider than its column draws over the next one, and past the last
  * one it scrolls the table sideways (#612). A badge breaks between words, so
  * its widest word is what it needs.
@@ -82,14 +83,18 @@ const CHECK_NOW_PX = 140;
 const FIT_BADGE_PX = 45;
 /** The fit column's header, which hyphenates rather than overflow: the Spanish "Compat." (#651). */
 const FIT_HEADER_PX = 56;
-/** A job's status badge around its widest word: the French "Candidature" (envoyée). */
-const STATUS_WORD_PX = 91;
+/** A job's status badge around its widest word: the Polish "Powiadomiono". */
+const STATUS_WORD_PX = 105;
 /** A run's badge around its widest word: the Ukrainian "Виконується". */
 const RUN_BADGE_WORD_PX = 96;
-/** The widest word in a run's name: the Spanish "Descubrimiento". */
+/**
+ * The widest word in a run's name that is not a compound: the Spanish
+ * "Descubrimiento". A German compound is wider ("Tageszusammenfassung", 154 px)
+ * and hyphenates in its cell, which the page's `lang` lets the browser do.
+ */
 const RUN_NAME_WORD_PX = 97;
-/** A run's start, which does not wrap: the Ukrainian "28 жовт., 23:59". */
-const STAMP_PX = 106;
+/** A run's start, which does not wrap: the Brazilian "28 de dez., 23:59". */
+const STAMP_PX = 117;
 /** A run's duration, which does not wrap: the French "123,4 min". */
 const DURATION_PX = 71;
 /** The widest of a candidate's buttons, which stack: the Ukrainian "Додати до компаній". */
@@ -102,16 +107,16 @@ const BOARD_MIN_PX = 64;
 const BILLING_WORD_PX = 100;
 /** The longest model id the picker offers, in the mono face at 12 px: "claude-haiku-4-5-20251001" (#651). */
 const MODEL_ID_PX = 180;
-/** The widest word of a task's name: the Spanish "presentación". */
+/** The widest word of a task's name: the Spanish "presentación". The Portuguese "apresentação" is 4 px wider and hyphenates on a 320 px phone. */
 const TASK_WORD_PX = 87;
 /** The widest vendor tag in a starter pack: "SmartRecruiters". */
 const ATS_TAG_PX = 109;
-/** "Add" over the checkboxes, widest in Ukrainian: "Додати". */
-const ADD_HEADER_PX = 49;
+/** "Add" over the checkboxes, widest in German: "Auswahl". */
+const ADD_HEADER_PX = 54;
 /** The widest word over the open jobs: the French "ouvertes". */
 const JOBS_HEADER_WORD_PX = 56;
-/** The company column's header, widest in French: "Entreprise". */
-const COMPANY_HEADER_PX = 65;
+/** The company column's header, widest in German: "Unternehmen". */
+const COMPANY_HEADER_PX = 86;
 
 test('the watchlist keeps both selects, and its buttons, in columns at least as wide as they are, at every width (#537)', () => {
   for (const at of BREAKPOINTS) {
