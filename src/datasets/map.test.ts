@@ -594,6 +594,17 @@ describe('columns about people, beyond the obvious names', () => {
     assert.deepEqual(columnsOf([row]), ['title', 'url']);
   });
 
+  it('leaves applicant details out of the mapping without hiding job counts or benefits', () => {
+    const job = ['title', 'url', 'applicant_count', 'employeeCount', 'candidateRequirements', 'personalDevelopmentBudget'];
+    const privateFields = [
+      'applicant_name', 'candidate', 'employee_name', 'reviewer', 'interviewer', 'referrer', 'ssn', 'user_id',
+      'home_address', 'linkedin_profile', 'resume_url', 'whatsapp', 'telegram', 'skype', 'personal_note',
+    ];
+    const row = Object.fromEntries([...job, ...privateFields].map((name) => [name, 'x']));
+    assert.deepEqual(columnsOf([row]), job);
+    assert.deepEqual(columnsOf([{ title: 'Role', candidate: { city: 'X' }, job: { user_id: '1', url: 'x' } }]), ['title', 'job', 'job.url']);
+  });
+
   it('keeps the columns of a job that only sound close', () => {
     const row = Object.fromEntries(['Position', 'postedAt', 'Job Profile', 'description', 'telework', 'employer', 'Experience'].map((name) => [name, 'x']));
     assert.deepEqual(columnsOf([row]), Object.keys(row));

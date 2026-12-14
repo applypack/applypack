@@ -154,6 +154,14 @@ function norm(name: string): string {
  */
 const PEOPLE_RE =
   /poster|postedby|createdby|submittedby|addedby|owner|recruiter|manager|contact|person|people|member|username|fullname|firstname|lastname|surname|author|profile(?:url|link|pic|photo|image|id)|userprofile|email|phone|telefon|^tel$|^mobile|mobile(?:number|no)$|photo|picture|image|avatar|headshot|gender|birth/;
+/**
+ * A person a row may name outright, and what reaches or identifies one. The
+ * whole name is matched, never a part of it, so a fact about the job that
+ * holds the same word stays offered: `applicant_count`, `employeeCount`,
+ * `candidateRequirements`, `personalDevelopmentBudget` (#800).
+ */
+const PERSONAL_FIELD_RE =
+  /^(?:(?:applicant|candidate|employee|reviewer|interviewer|referrer)(?:name|id)?|ssn|userid|homeaddress|linkedinprofile|resumeurl|whatsapp|telegram|skype|personalnotes?)$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A number written to be dialled: a plus and at least seven digits. A bare run of digits is an id. */
 const PHONE_RE = /^\+\d(?:[\s().-]*\d){6,}$/;
@@ -168,7 +176,9 @@ const PHONE_RE = /^\+\d(?:[\s().-]*\d){6,}$/;
 const JOB_FACT_RE = /authori[sz]|authority|^(?:is|has)(?:a|an)?(?:recruiter|manager|agency)|inperson|ownership|membership|personal/g;
 
 function isPeopleColumn(path: string): boolean {
-  return PEOPLE_RE.test(norm(path).replace(JOB_FACT_RE, ' '));
+  const name = norm(path);
+  if (PERSONAL_FIELD_RE.test(name) || path.split('.').some((part) => PERSONAL_FIELD_RE.test(norm(part)))) return true;
+  return PEOPLE_RE.test(name.replace(JOB_FACT_RE, ' '));
 }
 
 /** Most of what a column holds is e-mail addresses or phone numbers, whatever the column is called. */
