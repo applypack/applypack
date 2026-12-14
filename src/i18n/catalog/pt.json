@@ -956,7 +956,7 @@
   "packs.enableThemToIncludeTheir": "Ative-as para incluir as páginas de vagas delas no próximo ciclo de coleta. Você também pode ativá-las uma a uma em Empresas.",
   "packs.leaveDisabled": "Deixar desativadas",
   "packs.notHereYet": "{missing} de {total} ainda não estão aqui",
-  "packs.col.add": "Adicionar",
+  "packs.col.add": "Incluir",
   "packs.col.board": "Página de vagas",
   "packs.col.why": "Motivo",
   "packs.addNamed": "Adicionar {name}",
