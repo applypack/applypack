@@ -154,7 +154,12 @@ function norm(name: string): string {
  */
 const PEOPLE_RE =
   /poster|postedby|createdby|submittedby|addedby|owner|recruiter|manager|contact|person|people|member|username|fullname|firstname|lastname|surname|author|profile(?:url|link|pic|photo|image|id)|userprofile|email|phone|telefon|^tel$|^mobile|mobile(?:number|no)$|photo|picture|image|avatar|headshot|gender|birth/;
-// Match role names and identifiers separately so applicant counts and candidate requirements stay available.
+/**
+ * A person a row may name outright, and what reaches or identifies one. The
+ * whole name is matched, never a part of it, so a fact about the job that
+ * holds the same word stays offered: `applicant_count`, `employeeCount`,
+ * `candidateRequirements`, `personalDevelopmentBudget` (#800).
+ */
 const PERSONAL_FIELD_RE =
   /^(?:(?:applicant|candidate|employee|reviewer|interviewer|referrer)(?:name|id)?|ssn|userid|homeaddress|linkedinprofile|resumeurl|whatsapp|telegram|skype|personalnotes?)$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
