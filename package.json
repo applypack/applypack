@@ -75,11 +75,11 @@
     "prisma": true
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.17.0",
     "@hono/node-server": "^2.1.11",
     "@prisma/client": "^6.1.0",
     "@xmldom/xmldom": "0.9.12",
-    "docx": "9.16.1",
+    "docx": "9.16.2",
     "dotenv": "^18.0.10",
     "embedded-postgres": "16.14.0-beta.17",
     "hono": "^4.13.23",
