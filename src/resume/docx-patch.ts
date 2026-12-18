@@ -22,7 +22,7 @@
 import JSZip from 'jszip';
 import { XMLSerializer } from '@xmldom/xmldom';
 import type { Document, Element } from '@xmldom/xmldom';
-import { docxToText, markerFor, parseDocumentXml, renderLines, styleMarker, walkDocument, W_NS, type Block, type LineOwner } from './docx-text';
+import { blocksToText, docxToText, MANUALLY_TABBED_BULLET, markerFor, parseDocumentXml, renderLines, styleMarker, walkDocument, W_NS, type Block, type LineOwner } from './docx-text';
 import { setCoreProps } from './docx-props';
 import { loadLineDiff } from './line-diff';
 import { readZipEntry, ZipError } from './zip';
@@ -103,9 +103,12 @@ export async function patchDocx(
     return refusal(() => say('resume.patch.unparsed'));
   }
 
-  const blocks = walkDocument(doc);
-  const folded = fold(renderLines(blocks));
   const analysed = normalise(analysedText);
+  let folded = fold(renderLines(walkDocument(doc)));
+  const legacyTabs = folded.lines.join('\n') !== analysed;
+  // A saved analysis can still hold the old tab separators. Require an exact
+  // match in that format as well, so this does not bypass the stale-file check.
+  if (legacyTabs) folded = fold(renderLines(walkDocument(doc, true)));
   if (folded.lines.join('\n') !== analysed) {
     return refusal(() => say('resume.patch.stale'));
   }
@@ -141,7 +144,10 @@ export async function patchDocx(
     }
     if (op.op === 'change') {
       const owner = folded.owners[op.a.i] ?? null;
-      const text = toPlainPunctuation(op.b.text);
+      const oldBullet = legacyTabs ? /^\| [•·‣▪] \| /.exec(op.a.text)?.[0] : undefined;
+      const text = oldBullet && op.b.text.startsWith(oldBullet)
+        ? oldBullet + toPlainPunctuation(op.b.text.slice(oldBullet.length))
+        : toPlainPunctuation(op.b.text);
       if (owner?.kind === 'row') {
         const row = planRowChange(owner.blocks, op.a.text, text);
         if (typeof row === 'string') { skip(op.a.text, row); expected.push(op.a.text); continue; }
@@ -214,8 +220,9 @@ export async function patchDocx(
   // nothing the patcher never touches may have moved.
   const text = docxToText(docx);
   const wanted = foldText(expected);
-  if (text !== wanted) {
-    const diff = firstDifference(text, wanted);
+  const actual = legacyTabs ? blocksToText(walkDocument(parseDocumentXml(out), true)) : text;
+  if (actual !== wanted) {
+    const diff = firstDifference(actual, wanted);
     const said = { line: diff.line, got: JSON.stringify(diff.got.slice(0, 60)), wanted: JSON.stringify(diff.wanted.slice(0, 60)) };
     return refusal(() => say('resume.patch.readback', said), { ...report, readback: diff });
   }
@@ -300,7 +307,17 @@ function planChange(block: Block, line: number, prev: string, next: string): (()
   const segments = segmentsOf(block.node);
   const segment = segments[line];
   if (!segment) return 'resume.patch.line.misaligned';
-  const parts = body.split(CELL_JOIN);
+  let parts = body.split(CELL_JOIN);
+  if (!block.marker && (prev.startsWith('- ') || prev.startsWith('| '))) {
+    const raw = segment.groups.map(rawOf).join('\t').replace(/\u00a0/g, ' ');
+    const prefix = MANUALLY_TABBED_BULLET.exec(raw)?.[0];
+    if (prefix) {
+      const marker = prev.startsWith('- ') ? '- ' : `| ${prefix.trim()} | `;
+      if (!body.startsWith(marker)) return 'resume.patch.line.tabLayout';
+      const prefixGroups = prefix.split('\t').length - 1;
+      parts = [...segment.groups.slice(0, prefixGroups).map(renderedOf), ...body.slice(marker.length).split(CELL_JOIN)];
+    }
+  }
   if (parts.length !== segment.groups.length) return 'resume.patch.line.tabLayout';
   const writes: Array<() => void> = [];
   segment.groups.forEach((group, g) => {

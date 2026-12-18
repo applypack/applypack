@@ -97,6 +97,17 @@ test('the DOM walk and the regex reader agree on the hand-written shapes too', (
   for (const xml of shapes) assert.equal(documentXmlToText(xml), regexDocumentXmlToText(xml), xml.slice(0, 80));
 });
 
+for (const read of [documentXmlToText, regexDocumentXmlToText]) {
+  test(`${read.name} reads a manually tabbed bullet as a list item`, () => {
+    const tab = '<w:r><w:tab/></w:r>';
+    const xml = doc(
+      p(t('Acme Corp') + tab + t('Austin, TX')) +
+      p(tab + t('•') + tab + t('Built reliable software.')),
+    );
+    assert.equal(read(xml), 'Acme Corp | Austin, TX\n- Built reliable software.');
+  });
+}
+
 test('walkDocument names the block kinds the patcher needs and keeps the nodes', () => {
   const blocks = walkDocument(parseDocumentXml(fixtureXml('flow-simple')));
   const kinds = blocks.map((b) => b.kind);

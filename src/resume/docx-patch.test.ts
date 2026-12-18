@@ -77,6 +77,18 @@ test('both halves of a tabbed header are patched within their own runs', async (
   assert.equal(res.text.split('\n')[0], 'Marketplace Company | Austin, TX');
 });
 
+test('an edit to a manually tabbed bullet keeps its tabs and glyph', async () => {
+  const tab = '<w:r><w:tab/></w:r>';
+  const original = docxOf(p(tab + r('•') + tab + r('Built reliable software.')));
+  const edited = '- Built reliable services.';
+  for (const prefix of ['- ', '| • | ']) {
+    const res = ok(await patchDocx(original, prefix + 'Built reliable software.', prefix + 'Built reliable services.'));
+    assert.equal(res.text, edited);
+    assert.equal((await documentXml(res.docx)).match(/<w:tab\/>/g)?.length, 2);
+    assert.match(await documentXml(res.docx), />•<\/w:t>/);
+  }
+});
+
 test('an edit that changes the tab layout of a line is refused, and nothing is written', async () => {
   const original = docxOf(p(r('Marketplace Co') + '<w:r><w:tab/></w:r>' + r('Austin, Texas')));
   const before = docxToText(original);

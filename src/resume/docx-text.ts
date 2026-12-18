@@ -130,11 +130,11 @@ export interface Block {
 }
 
 /** Every paragraph of the body in document order, tables flattened to `cell` blocks. */
-export function walkDocument(doc: Document): Block[] {
+export function walkDocument(doc: Document, legacyTabs = false): Block[] {
   const body = doc.getElementsByTagNameNS(W_NS, 'body').item(0) ?? doc.documentElement;
   if (!body) return [];
   const blocks: Block[] = [];
-  walkChildren(body, blocks);
+  walkChildren(body, blocks, legacyTabs);
   return blocks;
 }
 
@@ -144,25 +144,25 @@ export function walkDocument(doc: Document): Block[] {
  * descends the same way: a table is a table, a paragraph is a paragraph, and
  * anything else is looked into.
  */
-function walkChildren(parent: Node, blocks: Block[]): void {
+function walkChildren(parent: Node, blocks: Block[], legacyTabs: boolean): void {
   for (const child of children(parent)) {
     if (isW(child, 'tbl')) {
-      walkTable(child, blocks);
+      walkTable(child, blocks, legacyTabs);
     } else if (isW(child, 'p')) {
-      blocks.push(paragraphBlock(child));
+      blocks.push(paragraphBlock(child, legacyTabs));
     } else {
-      walkChildren(child, blocks);
+      walkChildren(child, blocks, legacyTabs);
     }
   }
 }
 
-function walkTable(table: Element, blocks: Block[]): void {
+function walkTable(table: Element, blocks: Block[], legacyTabs: boolean): void {
   let row = 0;
   for (const tr of descendantsUntil(table, 'tr', 'tbl')) {
     let cell = 0;
     for (const tc of descendantsUntil(tr, 'tc', 'tbl')) {
       const inner: Block[] = [];
-      walkChildren(tc, inner);
+      walkChildren(tc, inner, legacyTabs);
       for (const b of inner) blocks.push({ ...b, kind: b.table ? b.kind : 'cell', table: b.table ?? { row, cell } });
       cell++;
     }
@@ -206,7 +206,18 @@ export function styleMarker(p: Element): string {
   return '';
 }
 
-function paragraphBlock(p: Element): Block {
+export const MANUALLY_TABBED_BULLET = /^ *\t[ \t]*[•·‣▪] *\t[ \t]*(?=\S)/;
+
+function paragraphLines(raw: string, keepTabs: boolean): string[] {
+  return raw.replace(/\u00a0/g, ' ').split('\n')
+    .map((line) => {
+      if (!keepTabs) line = line.replace(MANUALLY_TABBED_BULLET, '- ');
+      return line.replace(/[ \t]*\t[ \t]*/g, ' | ').replace(/ {2,}/g, ' ').trim();
+    })
+    .filter((line) => line.length > 0);
+}
+
+function paragraphBlock(p: Element, legacyTabs: boolean): Block {
   let raw = '';
   let tabbed = false;
   const visit = (n: Node) => {
@@ -220,11 +231,7 @@ function paragraphBlock(p: Element): Block {
   };
   visit(p);
 
-  const lines = raw
-    .replace(/\u00a0/g, ' ')
-    .split('\n')
-    .map((line) => line.replace(/[ \t]*\t[ \t]*/g, ' | ').replace(/ {2,}/g, ' ').trim())
-    .filter((line) => line.length > 0);
+  const lines = paragraphLines(raw, legacyTabs || styleMarker(p) === '- ');
   if (lines.length === 0) return { kind: 'body', node: p, lines: [''], marker: '' };
 
   const text = lines.join('\n');
@@ -316,6 +323,7 @@ function isW(n: Element, name: string): boolean {
 /** ALL-CAPS short single line ("PROFESSIONAL EXPERIENCE") — the usual resume section marker. */
 function looksLikeHeading(text: string): boolean {
   return (
+    !text.startsWith('- ') &&
     !text.includes('\n') &&
     text.length <= HEADING_MAX_CHARS &&
     /[A-Z]{3,}/.test(text) &&
@@ -403,11 +411,7 @@ function regexRenderParagraph(paragraphXml: string): string {
     else raw += '\n';
   }
 
-  const lines = decodeXml(raw)
-    .replace(/\u00a0/g, ' ')
-    .split('\n')
-    .map((line) => line.replace(/[ \t]*\t[ \t]*/g, ' | ').replace(/ {2,}/g, ' ').trim())
-    .filter((line) => line.length > 0);
+  const lines = paragraphLines(decodeXml(raw), isListItem);
   if (lines.length === 0) return '';
 
   const text = lines.join('\n');
