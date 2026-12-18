@@ -183,6 +183,19 @@ describe('findRows: damaged and odd files (#394)', () => {
     assert.equal(rowsOf('sep=;\nid;title\n1;One\n2;"open').cutAt, 4);
   });
 
+  it('warns where a broken quote would swallow the next CSV row', () => {
+    const csv = [
+      'title,company,url',
+      'Good,Acme,https://rows.example/1',
+      'First,"Broken,https://rows.example/2',
+      'Second,"Quoted",https://rows.example/3',
+    ].join('\n');
+    const found = rowsOf(csv);
+    assert.equal(found.cutAt, 3);
+    assert.equal(found.total, 1);
+    assert.deepEqual(found.rows.map((row) => row.title), ['Good']);
+  });
+
   it('still says where the file is cut when a later look reads on from a row', () => {
     const next = findRows(cut, 1, 1);
     assert.ok(next.ok);

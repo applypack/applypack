@@ -55,10 +55,8 @@ export interface Table {
   /** Every cell a string; lines with nothing in them are left out. */
   rows: string[][];
   /**
-   * The line a quote opens on and never closes, counted from 1, or null. The
-   * rows are then the ones that ended before that quote's row began: from
-   * there on every line break and delimiter sits inside one cell, so the rest
-   * of the text holds no row that can be told from another.
+   * The line a quote opens on without a valid close, counted from 1, or null.
+   * Only rows before the damaged row can be read safely.
    */
   unclosedLine: number | null;
 }
@@ -66,9 +64,8 @@ export interface Table {
 /**
  * The rows of a delimited text. A quote opens a quoted cell only at the
  * cell's start (blanks before it aside, as some tools write `a, "b, c"`);
- * text after the closing quote is kept as it is. A quote never closed is
- * reported, not read: taken as a cell it swallowed every row after it into
- * one, and the caller counted that one row as the file (#394).
+ * blanks after the closing quote are kept as they are. A quote without a valid
+ * close is reported at its opening line so it cannot swallow later rows.
  */
 export function readDelimited(src: string, delimiter: Delimiter): Table {
   const rows: string[][] = [];
@@ -92,7 +89,16 @@ export function readDelimited(src: string, delimiter: Delimiter): Table {
       else if (src[i + 1] === '"') {
         cell += '"';
         i++;
-      } else quoted = false;
+      } else {
+        // A quote from a later row can look like a close until the text after it.
+        let next = i + 1;
+        while (src[next] === ' ' || (src[next] === '\t' && delimiter !== '\t')) next++;
+        const boundary = src[next];
+        if (boundary !== undefined && boundary !== delimiter && boundary !== '\r' && boundary !== '\n') {
+          return { rows, unclosedLine: openedOn };
+        }
+        quoted = false;
+      }
     } else if (ch === '"' && cell.trim().length === 0) {
       cell = '';
       quoted = true;
