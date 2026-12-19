@@ -89,6 +89,96 @@ test('an edit to a manually tabbed bullet keeps its tabs and glyph', async () =>
   }
 });
 
+/* ---------- a bullet typed by hand: glyph and tabs are the file's own (#796) ---------- */
+
+const TAB = '<w:r><w:tab/></w:r>';
+const SYMBOL = '<w:rFonts w:ascii="Symbol" w:hAnsi="Symbol"/>';
+const SMALL = '<w:sz w:val="20"/>';
+/** "⇥•⇥words", the glyph in a symbol font and the words in their own size. */
+const typed = (words: string) => p(TAB + r('\uF0B7', SYMBOL) + TAB + r(words, SMALL), '<w:ind w:left="360" w:hanging="360"/>');
+const paragraphs = (xml: string) => xml.match(/<w:p>.*?<\/w:p>/g) ?? [];
+
+test('a rewritten hand-typed bullet keeps its glyph and tabs, and its words keep their own look', async () => {
+  const original = docxOf(p(r('Acme Corp')) + typed('Built reliable software.') + typed('Mentored four engineers.'));
+  const before = docxToText(original);
+  assert.equal(before, 'Acme Corp\n- Built reliable software.\n- Mentored four engineers.');
+  // Under a third of the words survive, so the diff writes it as a delete and an insert (#631).
+  const after = before.replace('- Built reliable software.', '- Cut p95 latency of the search API by 40%.');
+  const res = ok(await patchDocx(original, before, after));
+  assert.equal(res.text, after);
+  assert.deepEqual(res.report, { changed: 1, removed: 0, added: 0, skipped: [] });
+  const [, bullet] = paragraphs(await documentXml(res.docx));
+  assert.equal(bullet!.match(/<w:tab\/>/g)?.length, 2, bullet);
+  assert.match(bullet!, /<w:ind w:left="360" w:hanging="360"\/>/);
+  assert.match(bullet!, /Symbol"\/><\/w:rPr><w:tab\/><w:t xml:space="preserve">\uF0B7<\/w:t><w:tab\/><\/w:r>/, 'the glyph in its own font');
+  assert.match(bullet!, /<w:rPr><w:sz w:val="20"\/><\/w:rPr><w:t xml:space="preserve">Cut p95 latency of the search API by 40%\.<\/w:t>/, 'the words in theirs');
+});
+
+test('a bullet added after a hand-typed bullet is typed the same way; a plain line is not', async () => {
+  const original = docxOf(typed('Built reliable software.') + p(r('EDUCATION')));
+  const before = docxToText(original);
+  const after = before.replace('\n', '\n- Led the payments migration.\nReferences on request.\n');
+  const res = ok(await patchDocx(original, before, after));
+  assert.equal(res.text, after);
+  assert.deepEqual(res.report, { changed: 0, removed: 0, added: 2, skipped: [] });
+  const [, added, plain] = paragraphs(await documentXml(res.docx));
+  assert.equal(added!.match(/<w:tab\/>/g)?.length, 2, added);
+  assert.match(added!, /\uF0B7<\/w:t><w:tab\/><\/w:r><w:r><w:rPr><w:sz w:val="20"\/><\/w:rPr><w:t xml:space="preserve">Led the payments migration\.</);
+  assert.doesNotMatch(plain!, /<w:tab\/>|Symbol/, plain);
+  assert.match(plain!, /<w:rPr><w:sz w:val="20"\/><\/w:rPr><w:t xml:space="preserve">References on request\.</);
+});
+
+test('a bullet typed with no tab in front, and one line of several in a paragraph, take an edit', async () => {
+  const original = docxOf(p(r('•') + TAB + r('First thing.') + '<w:r><w:br/></w:r>' + r('•') + TAB + r('Second thing.')));
+  const before = docxToText(original);
+  assert.equal(before, '- First thing.\n- Second thing.');
+  const res = ok(await patchDocx(original, before, '- First thing.\n- Second thing, done well.'));
+  assert.equal(res.text, '- First thing.\n- Second thing, done well.');
+  assert.match(await documentXml(res.docx), /•<\/w:t><\/w:r><w:r><w:tab\/><\/w:r><w:r><w:t xml:space="preserve">Second thing, done well\.</);
+});
+
+test('an edit that takes the bullet off a hand-typed bullet is refused, not written over its glyph', async () => {
+  const original = docxOf(typed('Built reliable software.'));
+  const res = await patchDocx(original, docxToText(original), 'Built reliable services.');
+  assert.equal(res.ok, false);
+  assert.match(res.ok ? '' : res.reason, /tab layout/);
+});
+
+// What a resume stored by 2.76.1 holds for the same file.
+const LEGACY = ['## SKILLS', '## - AWS, GCP, SQL', '| • | Built reliable software.', '| • | Mentored four engineers.', 'Plain closing line.'].join('\n');
+const legacyFile = () =>
+  docxOf(p(r('SKILLS')) + p(r('- AWS, GCP, SQL')) + p(TAB + r('•') + TAB + r('Built reliable software.')) + p(TAB + r('•') + TAB + r('Mentored four engineers.')) + p(r('Plain closing line.')));
+
+test('a text stored before 2.76.2 still finds its paragraphs, and the saved file reads the new way', async () => {
+  const original = legacyFile();
+  assert.equal(docxToText(original), '## SKILLS\n- AWS, GCP, SQL\n- Built reliable software.\n- Mentored four engineers.\nPlain closing line.');
+  const res = ok(await patchDocx(original, LEGACY, LEGACY.replace('Plain closing line.', 'A closing line, edited.')));
+  assert.deepEqual(res.report, { changed: 1, removed: 0, added: 0, skipped: [] });
+  assert.equal(res.text, '## SKILLS\n- AWS, GCP, SQL\n- Built reliable software.\n- Mentored four engineers.\nA closing line, edited.');
+});
+
+test('in such a text a hand-typed bullet is edited, rewritten and added in either spelling', async () => {
+  const edited = LEGACY
+    .replace('| • | Built reliable software.', '| • | Built reliable services.')
+    .replace('| • | Mentored four engineers.', '| • | Cut p95 latency of the search API by 40%.\n- Led the payments migration.');
+  const res = ok(await patchDocx(legacyFile(), LEGACY, edited));
+  assert.deepEqual(res.report, { changed: 2, removed: 0, added: 1, skipped: [] });
+  assert.equal(
+    res.text,
+    '## SKILLS\n- AWS, GCP, SQL\n- Built reliable services.\n- Cut p95 latency of the search API by 40%.\n- Led the payments migration.\nPlain closing line.',
+  );
+  const xml = await documentXml(res.docx);
+  assert.equal(xml.match(/<w:tab\/>/g)?.length, 6, 'three bullets, two tabs each');
+  assert.equal(xml.match(/>•<\/w:t>/g)?.length, 3);
+  assert.doesNotMatch(xml, /\| | - \|/, 'no separator of ours in the file');
+});
+
+test('a text that is the file in neither reading is still refused as stale', async () => {
+  const res = await patchDocx(legacyFile(), LEGACY.replace('Mentored four', 'Mentored five'), LEGACY);
+  assert.equal(res.ok, false);
+  assert.match(res.ok ? '' : res.reason, /analysed text does not match/);
+});
+
 test('an edit that changes the tab layout of a line is refused, and nothing is written', async () => {
   const original = docxOf(p(r('Marketplace Co') + '<w:r><w:tab/></w:r>' + r('Austin, Texas')));
   const before = docxToText(original);

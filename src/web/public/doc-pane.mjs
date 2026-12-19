@@ -26,6 +26,12 @@ const MIN_SCALE = 0.35;
 const SHEET_GUTTER_PX = 16;
 /** A line marker the text carries and the document draws as formatting instead. */
 const MARKER = /^(?:#{1,6} |[-•*·‣▪] )/;
+/**
+ * A bullet the file types as a glyph and a tab, as a drawn paragraph's words
+ * spell it: "| • | " or "• | " before the text. The text has "- " for it
+ * (docx-text.ts, whose glyphs these are).
+ */
+const TYPED_BULLET = /^(?:\| )?[•·‣▪●○◦■□◆❖►▶➢➤✓✔\uF0B7\uF0A7*–—-] \| (?=\S)/;
 
 const RENDER_OPTIONS = {
   className: 'docx',
@@ -216,6 +222,7 @@ export function rewriteSpan(text, at, words) {
   // A bullet the file types as text is in the paragraph's words too; the span
   // starts after it, so it goes once, not twice.
   const marker = (at.marker ?? '').trim();
+  if (marker === '-') clean = clean.replace(TYPED_BULLET, '');
   if (marker && clean.startsWith(marker)) clean = clean.slice(marker.length).trim();
   if (clean.length > 0 || at.cell) return text.slice(0, at.start) + clean + text.slice(at.end);
   const lineStart = text.lastIndexOf('\n', at.start - 1) + 1;

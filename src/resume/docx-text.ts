@@ -89,6 +89,21 @@ export function docxToText(docx: Buffer, maxBytes?: number): string {
   return documentXmlToText(part.toString('utf8'));
 }
 
+/**
+ * The file as every release up to 2.76.1 read it (`walkDocument`'s `legacy`):
+ * the text a comparison made by then holds. Null when the part is missing or
+ * its XML is not parsed.
+ */
+export function legacyDocxText(docx: Buffer): string | null {
+  const part = readZipEntry(docx, DOCUMENT_PART);
+  if (part === null) return null;
+  try {
+    return blocksToText(walkDocument(parseDocumentXml(part.toString('utf8')), true));
+  } catch {
+    return null;
+  }
+}
+
 /** Pure: the XML of word/document.xml → text. The DOM path, the regex reader when xmldom refuses the file. */
 export function documentXmlToText(xml: string): string {
   let doc: Document;
@@ -129,12 +144,18 @@ export interface Block {
   table?: { row: number; cell: number };
 }
 
-/** Every paragraph of the body in document order, tables flattened to `cell` blocks. */
-export function walkDocument(doc: Document, legacyTabs = false): Block[] {
+/**
+ * Every paragraph of the body in document order, tables flattened to `cell`
+ * blocks. `legacy` reads the file as every release up to 2.76.1 did — a bullet
+ * typed with tabs as cells, "- AWS, GCP" as a heading — which is how the text
+ * of a resume stored by then reads. Only the patcher asks for it, to find the
+ * paragraphs behind such a text; nothing new is ever stored that way.
+ */
+export function walkDocument(doc: Document, legacy = false): Block[] {
   const body = doc.getElementsByTagNameNS(W_NS, 'body').item(0) ?? doc.documentElement;
   if (!body) return [];
   const blocks: Block[] = [];
-  walkChildren(body, blocks, legacyTabs);
+  walkChildren(body, blocks, legacy);
   return blocks;
 }
 
@@ -144,25 +165,25 @@ export function walkDocument(doc: Document, legacyTabs = false): Block[] {
  * descends the same way: a table is a table, a paragraph is a paragraph, and
  * anything else is looked into.
  */
-function walkChildren(parent: Node, blocks: Block[], legacyTabs: boolean): void {
+function walkChildren(parent: Node, blocks: Block[], legacy: boolean): void {
   for (const child of children(parent)) {
     if (isW(child, 'tbl')) {
-      walkTable(child, blocks, legacyTabs);
+      walkTable(child, blocks, legacy);
     } else if (isW(child, 'p')) {
-      blocks.push(paragraphBlock(child, legacyTabs));
+      blocks.push(paragraphBlock(child, legacy));
     } else {
-      walkChildren(child, blocks, legacyTabs);
+      walkChildren(child, blocks, legacy);
     }
   }
 }
 
-function walkTable(table: Element, blocks: Block[], legacyTabs: boolean): void {
+function walkTable(table: Element, blocks: Block[], legacy: boolean): void {
   let row = 0;
   for (const tr of descendantsUntil(table, 'tr', 'tbl')) {
     let cell = 0;
     for (const tc of descendantsUntil(tr, 'tc', 'tbl')) {
       const inner: Block[] = [];
-      walkChildren(tc, inner, legacyTabs);
+      walkChildren(tc, inner, legacy);
       for (const b of inner) blocks.push({ ...b, kind: b.table ? b.kind : 'cell', table: b.table ?? { row, cell } });
       cell++;
     }
@@ -191,8 +212,8 @@ function descendantsUntil(root: Element, name: string, stop: string): Element[] 
  * looks like one, nothing otherwise. The patcher asks the same question of a
  * line it writes, so its read-back gate expects what the reader will say.
  */
-export function markerFor(p: Element, text: string): string {
-  return styleMarker(p) || (looksLikeHeading(text) ? '## ' : '');
+export function markerFor(p: Element, text: string, legacy = false): string {
+  return styleMarker(p) || (looksLikeHeading(text, legacy) ? '## ' : '');
 }
 
 /** The marker a paragraph earns by its properties alone — a list item, the Title style, a heading style. */
@@ -206,18 +227,40 @@ export function styleMarker(p: Element): string {
   return '';
 }
 
-export const MANUALLY_TABBED_BULLET = /^ *\t[ \t]*[•·‣▪] *\t[ \t]*(?=\S)/;
+/** The glyphs people type as a bullet: the common ones, a dash or a star, and the two Word's Symbol and Wingdings fonts draw as one. */
+export const BULLET_GLYPHS = '•·‣▪●○◦■□◆❖►▶➢➤✓✔\uF0B7\uF0A7*–—-';
+/**
+ * A bullet typed by hand at the head of a line: the glyph and the tab after
+ * it, with or without a tab in front ("⇥•⇥Built…", "•⇥Built…"). The tab is
+ * what tells it from a line that merely opens with a dash.
+ */
+const TAB_BULLET = new RegExp(`^[ \\t]*[${BULLET_GLYPHS}] *\\t[ \\t]*(?=\\S)`);
 
+/** The part of a raw line (tabs as "\t") that is a hand-typed bullet, or null. The reader writes "- " for it (#796). */
+export function tabBulletPrefix(rawLine: string): string | null {
+  return TAB_BULLET.exec(rawLine.replace(/\u00a0/g, ' '))?.[0] ?? null;
+}
+
+/** A raw line as the text shows it: every tab a cell edge, blanks folded. */
+function renderLine(rawLine: string): string {
+  return rawLine.replace(/[ \t]*\t[ \t]*/g, ' | ').replace(/ {2,}/g, ' ').trim();
+}
+
+/** How the reader wrote a hand-typed bullet before it knew one: "| • | ", its tabs as cells. */
+export function legacyBulletMarker(prefix: string): string {
+  return renderLine(`${prefix}x`).slice(0, -1);
+}
+
+/** `keepTabs`: a tab at the head of the line stays a cell edge — a list item or a styled heading, or the legacy reading. */
 function paragraphLines(raw: string, keepTabs: boolean): string[] {
-  return raw.replace(/\u00a0/g, ' ').split('\n')
-    .map((line) => {
-      if (!keepTabs) line = line.replace(MANUALLY_TABBED_BULLET, '- ');
-      return line.replace(/[ \t]*\t[ \t]*/g, ' | ').replace(/ {2,}/g, ' ').trim();
-    })
+  return raw
+    .replace(/\u00a0/g, ' ')
+    .split('\n')
+    .map((line) => renderLine(keepTabs ? line : line.replace(TAB_BULLET, '- ')))
     .filter((line) => line.length > 0);
 }
 
-function paragraphBlock(p: Element, legacyTabs: boolean): Block {
+function paragraphBlock(p: Element, legacy: boolean): Block {
   let raw = '';
   let tabbed = false;
   const visit = (n: Node) => {
@@ -231,11 +274,11 @@ function paragraphBlock(p: Element, legacyTabs: boolean): Block {
   };
   visit(p);
 
-  const lines = paragraphLines(raw, legacyTabs || styleMarker(p) === '- ');
+  const lines = paragraphLines(raw, legacy || styleMarker(p) !== '');
   if (lines.length === 0) return { kind: 'body', node: p, lines: [''], marker: '' };
 
   const text = lines.join('\n');
-  const marker = markerFor(p, text);
+  const marker = markerFor(p, text, legacy);
   const kind: BlockKind = marker === '- ' ? 'bullet' : marker ? 'heading' : tabbed ? 'tabbed' : 'body';
   return { kind, node: p, lines: `${marker}${text}`.split('\n'), marker };
 }
@@ -320,10 +363,14 @@ function isW(n: Element, name: string): boolean {
   return n.namespaceURI === W_NS && n.localName === name;
 }
 
-/** ALL-CAPS short single line ("PROFESSIONAL EXPERIENCE") — the usual resume section marker. */
-function looksLikeHeading(text: string): boolean {
+/**
+ * ALL-CAPS short single line ("PROFESSIONAL EXPERIENCE") — the usual resume
+ * section marker. A bullet is not one, however short and loud: "- AWS, GCP,
+ * SQL" was read as a heading until 2.76.1, which is what `legacy` still says.
+ */
+function looksLikeHeading(text: string, legacy = false): boolean {
   return (
-    !text.startsWith('- ') &&
+    (legacy || !text.startsWith('- ')) &&
     !text.includes('\n') &&
     text.length <= HEADING_MAX_CHARS &&
     /[A-Z]{3,}/.test(text) &&
@@ -411,14 +458,12 @@ function regexRenderParagraph(paragraphXml: string): string {
     else raw += '\n';
   }
 
-  const lines = paragraphLines(decodeXml(raw), isListItem);
+  const marker = isListItem ? '- ' : /^Title$/i.test(style) ? '# ' : /^Heading/i.test(style) ? '## ' : '';
+  const lines = paragraphLines(decodeXml(raw), marker !== '');
   if (lines.length === 0) return '';
 
   const text = lines.join('\n');
-  if (isListItem) return `- ${text}`;
-  if (/^Title$/i.test(style)) return `# ${text}`;
-  if (/^Heading/i.test(style) || looksLikeHeading(text)) return `## ${text}`;
-  return text;
+  return `${marker || (looksLikeHeading(text) ? '## ' : '')}${text}`;
 }
 
 function decodeXml(s: string): string {

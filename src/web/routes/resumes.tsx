@@ -409,7 +409,7 @@ async function editedFile(
     if (!base.baseText) why = t('resume.save.why.noBase');
     else if (docxStructure(original).kind === 'unsupported') why = t('resume.save.why.unsupported');
     else {
-      const patched = await patchDocx(original, patchBase(original, base), text);
+      const patched = await patchDocx(original, patchBase(original, { ...base, text }), text);
       if (patched.ok) {
         const r = patched.report;
         file = { sourceFilename: fileName(current, 'docx'), mimeType: DOCX_MIME, original: patched.docx, text: patched.text };

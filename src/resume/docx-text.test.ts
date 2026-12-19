@@ -108,6 +108,56 @@ for (const read of [documentXmlToText, regexDocumentXmlToText]) {
   });
 }
 
+const TAB = '<w:r><w:tab/></w:r>';
+const LIST = '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>';
+
+for (const read of [documentXmlToText, regexDocumentXmlToText]) {
+  test(`${read.name} reads a bullet typed with a tab after its glyph, whatever the glyph and with no tab in front`, () => {
+    const xml = doc(
+      p(t('•') + TAB + t('No tab before the glyph.')) +
+        p(TAB + t('\uF0B7') + TAB + t('A Symbol-font bullet.')) +
+        p(t('-') + TAB + t('A dash as the bullet.')) +
+        p(TAB + t('▪ ') + TAB + TAB + t('PHP') + TAB + t('Laravel')),
+    );
+    assert.equal(read(xml), ['- No tab before the glyph.', '- A Symbol-font bullet.', '- A dash as the bullet.', '- PHP | Laravel'].join('\n'));
+  });
+
+  test(`${read.name} leaves every other tab a cell edge`, () => {
+    const xml = doc(
+      p(t('Acme Corp') + TAB + t('•') + TAB + t('Austin')) +
+        p(t('• Typed with a space.')) +
+        p(TAB + t('Indented by a tab.')) +
+        p(TAB + t('•') + TAB + t('In a real list.'), LIST) +
+        p(TAB + t('•') + TAB + t('Under a heading style'), '<w:pStyle w:val="Heading2"/>'),
+    );
+    assert.equal(
+      read(xml),
+      ['Acme Corp | • | Austin', '• Typed with a space.', '| Indented by a tab.', '- | • | In a real list.', '## | • | Under a heading style'].join('\n'),
+    );
+  });
+
+  test(`${read.name} does not take a short loud bullet for a section heading`, () => {
+    const xml = doc(p(t('SKILLS')) + p(t('- AWS, GCP, SQL')) + p(TAB + t('•') + TAB + t('PHP, GO')));
+    assert.equal(read(xml), '## SKILLS\n- AWS, GCP, SQL\n- PHP, GO');
+  });
+}
+
+// Every resume text stored by 2.76.1 reads this way; the patcher finds its paragraphs through it.
+test('the legacy reading is the reader as it was: tabs as cells, a loud bullet as a heading', () => {
+  const xml = doc(
+    p(t('SKILLS')) +
+      p(t('- AWS, GCP, SQL')) +
+      p(TAB + t('•') + TAB + t('Built reliable software.')) +
+      p(t('•') + TAB + t('PHP, GO')) +
+      p(t('Acme Corp') + TAB + t('Austin, TX')) +
+      p(t('In a real list.'), LIST),
+  );
+  assert.equal(
+    blocksToText(walkDocument(parseDocumentXml(xml), true)),
+    ['## SKILLS', '## - AWS, GCP, SQL', '| • | Built reliable software.', '## • | PHP, GO', 'Acme Corp | Austin, TX', '- In a real list.'].join('\n'),
+  );
+});
+
 test('walkDocument names the block kinds the patcher needs and keeps the nodes', () => {
   const blocks = walkDocument(parseDocumentXml(fixtureXml('flow-simple')));
   const kinds = blocks.map((b) => b.kind);

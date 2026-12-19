@@ -357,7 +357,7 @@ src/
 
   resume/                      ← web-only resume module (ADR 0008); store.ts is its only Prisma access
     zip.ts                     ← read one entry, or all of them, from a zip (node:zlib), pure
-    docx-text.ts               ← word/document.xml → plain text: DOM walk (blocks + line owners) with the regex reader as fallback, parity-tested (ADR 0038)
+    docx-text.ts               ← word/document.xml → plain text: DOM walk (blocks + line owners) with the regex reader as fallback, parity-tested (ADR 0038); a bullet typed as a glyph and a tab reads as "- ", and `legacy` is the reading up to 2.76.1 for texts stored by then (#796)
     docx-structure.ts          ← the template check: flow / structural / unsupported, editable lines, notes (ADR 0038), pure
     docx-patch.ts              ← line diff written back into the user's .docx paragraphs, four gates (ADR 0038), pure
     docx-props.ts              ← core.xml properties: read, fix on click, stamp modified (ADR 0038), pure

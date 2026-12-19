@@ -7,6 +7,7 @@ import { pdfToText } from './pdf-text';
 import { knobsFrom } from './render/knobs';
 import { planRender } from './render/sections';
 import { structureFromText } from './structure-from-text';
+import { buildZip } from './zip-write';
 import { cleanDocx, contentDisposition, documentFileName, draftDocx, draftPdf, noticeFor, packFileName, patchBase, type DraftInput } from './draft-document';
 
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name));
@@ -58,8 +59,26 @@ test('a comparison of a draft is written into the user’s own file: the draft�
   assert.equal(docxToText(doc.docx), edited);
   // Read against the comparison's text, the same draft is refused: the file does not hold it.
   assert.equal((await draftDocx(input({ baseText: analysed, text: edited }))).basis, 'stale');
-  assert.equal(patchBase(FLOW, { baseText: analysed, draft: true }), FLOW_TEXT);
-  assert.equal(patchBase(FLOW, { baseText: analysed }), analysed);
+  assert.equal(patchBase(FLOW, { baseText: analysed, draft: true, text: edited }), FLOW_TEXT);
+  assert.equal(patchBase(FLOW, { baseText: analysed, text: edited }), analysed);
+});
+
+test('a draft written before 2.76.2 is diffed against the file as it read then', async () => {
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const run = (text: string) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`;
+  const typed = (text: string) => `<w:p><w:r><w:tab/></w:r>${run('•')}<w:r><w:tab/></w:r>${run(text)}</w:p>`;
+  const body = `<w:p>${run('Alex Example')}</w:p>${typed('Built reliable software.')}${typed('Mentored four engineers.')}<w:p>${run('Plain closing line.')}</w:p>`;
+  const file = buildZip([{ name: 'word/document.xml', data: Buffer.from(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<w:document ${W}><w:body>${body}<w:sectPr/></w:body></w:document>`, 'utf8') }]);
+  const now = docxToText(file);
+  const then = 'Alex Example\n| • | Built reliable software.\n| • | Mentored four engineers.\nPlain closing line.';
+  assert.equal(now, 'Alex Example\n- Built reliable software.\n- Mentored four engineers.\nPlain closing line.');
+  // The comparison read an edited draft, so its text is not the file's: only the draft says which reading it is in.
+  const draft = then.replace('Plain closing line.', 'A closing line, edited.');
+  assert.equal(patchBase(file, { baseText: draft, draft: true, text: draft }), then);
+  assert.equal(patchBase(file, { baseText: now, draft: true, text: now.replace('Plain', 'Plainer') }), now);
+  const doc = await draftDocx(input({ original: file, baseText: draft, text: draft, draft: true }));
+  assert.equal(doc.kind, 'own');
+  assert.equal(docxToText(doc.docx), now.replace('Plain closing line.', 'A closing line, edited.'));
 });
 
 test('a PDF resume is drawn as the clean version of the draft, and its PDF is ours', async () => {

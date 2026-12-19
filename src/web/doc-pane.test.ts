@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { BULLET_GLYPHS, legacyBulletMarker, tabBulletPrefix } from '../resume/docx-text';
 
 type At = { line: number; start: number; end: number; cell: boolean };
 type Page = { width: number; height: number; top: number; bottom: number; left: number; right: number };
@@ -104,6 +105,26 @@ test('a bullet the paragraph types as text is written back once, not twice', asy
   const next = rewriteSpan(TEXT, at, '• Led the backend for PHP services.');
   assert.match(next, /^• Led the backend for PHP services\.$/m);
   assert.equal(next.includes('• •'), false);
+});
+
+// The reader writes "- " for a bullet typed as a glyph and a tab (#796); the drawn paragraph still holds the glyph.
+test('a bullet typed with tabs is written back as its words, for every glyph the reader knows', async () => {
+  const { locateParagraph, rewriteSpan } = await mod;
+  const text = 'Acme Corp | Austin\n- Built reliable software.\n- Mentored four engineers.';
+  for (const glyph of BULLET_GLYPHS) {
+    for (const raw of [`\t${glyph}\t`, `${glyph}\t`, ` \t ${glyph} \t\t`]) {
+      const prefix = tabBulletPrefix(`${raw}Built reliable software.`);
+      assert.equal(prefix, raw, JSON.stringify(raw));
+      // What the pane reads off the drawn paragraph: each tab stop a " | ".
+      const drawn = `${legacyBulletMarker(prefix!)}Built reliable software.`;
+      const at = locateParagraph(text, drawn);
+      assert.ok(at, `${JSON.stringify(raw)} is located`);
+      assert.equal(rewriteSpan(text, at!, drawn.replace('software', 'services')).split('\n')[1], '- Built reliable services.', JSON.stringify(raw));
+    }
+  }
+  // A header's own columns are no bullet.
+  const header = locateParagraph(text, 'Acme Corp | Austin')!;
+  assert.equal(rewriteSpan(text, header, 'Acme Corp | Dallas').split('\n')[0], 'Acme Corp | Dallas');
 });
 
 test('pageBreaks marks where each page would end on the continuous sheet', async () => {
