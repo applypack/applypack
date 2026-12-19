@@ -73,7 +73,9 @@ run, and is never run on this machine.
   notes and what the lockfile changes, and let CI run it, not this machine.
 
 ## Stack
-- TypeScript strict mode, Node 24 (runtime image; engines allow >=22)
+- TypeScript strict mode, Node 24 (runtime image; engines allow >=22.12 — the
+  CommonJS build loads an ES-module dependency through `require()`, which an
+  older 22 refuses; `local/supervise.ts:MIN_NODE` is the one number)
 - Prisma + Postgres 16 (already in docker-compose)
 - Native fetch (no axios). Use AbortController for timeouts (10s default via `fetchWithRetry`).
 - pino for logs (never console.log in production code)

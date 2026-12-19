@@ -14,7 +14,7 @@ ads.
 [![CI](https://github.com/applypack/applypack/actions/workflows/test.yml/badge.svg)](https://github.com/applypack/applypack/actions/workflows/test.yml)
 [![Live demo](https://img.shields.io/badge/live%20demo-applypack.dev-047857)](https://applypack.dev/demo/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![Node 22+](https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white)](./package.json)
+[![Node 22.12+](https://img.shields.io/badge/node-%3E%3D22.12-339933?logo=node.js&logoColor=white)](./package.json)
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](./tsconfig.json)
 [![Release](https://img.shields.io/github/v/release/applypack/applypack?display_name=tag)](./CHANGELOG.md)
 
@@ -142,7 +142,7 @@ opt-in [employer mode](#employer-mode-screening-a-folder-of-resumes).
 
 ## Install in two minutes
 
-The only thing to install is [Node.js](https://nodejs.org) 22 or newer.
+The only thing to install is [Node.js](https://nodejs.org) 22.12 or newer.
 The database comes with ApplyPack: no Docker, no PostgreSQL, no AI key
 before the first start.
 

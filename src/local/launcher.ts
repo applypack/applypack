@@ -6,7 +6,7 @@ import dotenv from 'dotenv';
 import { dataDirFor, localPaths } from './data-dir';
 import { LocalDatabaseError, commandLineOf, databaseAnswers, pidAlive, portIsFree, startLocalDatabase, type LocalDatabase } from './postgres';
 import { firstLinePid } from './postgres-setup';
-import { MAX_RESTARTS, childExecArgv, isLauncherMessage, lockHolder, restartDecision, type LauncherMessage } from './supervise';
+import { MAX_RESTARTS, MIN_NODE, childExecArgv, isLauncherMessage, lockHolder, nodeTooOld, restartDecision, type LauncherMessage } from './supervise';
 import { snapshotDay, snapshotPlan, snapshotSkips, snapshotsToKeep } from './snapshots';
 
 /*
@@ -18,7 +18,6 @@ import { snapshotDay, snapshotPlan, snapshotSkips, snapshotsToKeep } from './sna
  */
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const MIN_NODE_MAJOR = 22;
 const STOP_POLL_MS = 1_000;
 /** The worker waits up to 60 s for an in-flight tick before it exits. */
 const CHILD_STOP_GRACE_MS = 70_000;
@@ -44,9 +43,8 @@ function fail(message: string): never {
 }
 
 async function main(): Promise<void> {
-  const major = Number(process.versions.node.split('.')[0]);
-  if (major < MIN_NODE_MAJOR) {
-    fail(`ApplyPack needs Node.js ${MIN_NODE_MAJOR} or newer, and this is ${process.versions.node}. Install the LTS from https://nodejs.org.`);
+  if (nodeTooOld(process.versions.node)) {
+    fail(`ApplyPack needs Node.js ${MIN_NODE} or newer, and this is ${process.versions.node}. Install the LTS from https://nodejs.org.`);
   }
   // Before the data folder is resolved: APPLYPACK_DATA_DIR may live in .env.
   dotenv.config({ path: path.join(ROOT, '.env'), quiet: true });

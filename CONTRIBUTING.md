@@ -6,7 +6,7 @@ down in an ADR. You can be productive here in one evening.
 
 ## Dev setup
 
-All you need is Node.js 22 or newer ([docs/install.md](./docs/install.md));
+All you need is Node.js 22.12 or newer ([docs/install.md](./docs/install.md));
 the database comes with the repo.
 
 ```bash

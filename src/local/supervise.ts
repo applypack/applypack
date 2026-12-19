@@ -5,6 +5,20 @@
 import { NO_ANSWER, type ProcessLookup } from './postgres-setup';
 
 /** A process that keeps crashing is a bug to report, not a thing to retry forever. */
+/**
+ * The oldest Node.js that runs ApplyPack. The build is CommonJS and the PDF
+ * reader ships as an ES module, which `require()` loads from 22.12 on: on an
+ * older 22 the dashboard and the worker stop with ERR_REQUIRE_ESM.
+ */
+export const MIN_NODE = '22.12';
+
+/** Whether `version` (`process.versions.node`) is older than `MIN_NODE`. */
+export function nodeTooOld(version: string): boolean {
+  const [major = 0, minor = 0] = version.split('.').map(Number);
+  const [minMajor = 0, minMinor = 0] = MIN_NODE.split('.').map(Number);
+  return major < minMajor || (major === minMajor && minor < minMinor);
+}
+
 export const MAX_RESTARTS = 5;
 export const RESTART_WINDOW_MS = 120_000;
 const FIRST_DELAY_MS = 1_000;

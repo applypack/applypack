@@ -1,7 +1,7 @@
 # Installing ApplyPack
 
 ApplyPack runs on your own computer. **The only thing to install is
-[Node.js](https://nodejs.org) 22 or newer** (the 24 LTS is recommended).
+[Node.js](https://nodejs.org) 22.12 or newer** (the 24 LTS is recommended).
 The database comes with ApplyPack: `npm start` creates it on the first run
 and starts and stops it for you ([ADR 0054](./adr/0054-npm-start-runs-a-built-in-database.md)).
 You do not need Docker, PostgreSQL, or an AI key before the first start.
@@ -148,7 +148,7 @@ Windows by a person yet — an API key is the sure one there.
 | You see | It means |
 | --- | --- |
 | `npm: command not found` / `'npm' is not recognized` | Node.js is not installed, or the terminal was open before you installed it: open a new one |
-| `ApplyPack needs Node.js 22 or newer` | install the current LTS from nodejs.org |
+| `ApplyPack needs Node.js 22.12 or newer` | install the current LTS from nodejs.org: an older 22 cannot load a part ApplyPack needs |
 | `Port 4747 is taken by another program` | set `WEB_PORT` in `.env` to a free port |
 | `ApplyPack is already running` | it runs in another terminal: use that one, or `npm run stop` |
 | `Postgres does not run as root` | Linux as root: start ApplyPack as your normal user, or use Docker |
