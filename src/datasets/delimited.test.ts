@@ -69,6 +69,31 @@ describe('readDelimited', () => {
     assert.deepEqual(readDelimited('a,b,c\n1,2,3\nkept?,no,"open', ',').rows, [['a', 'b', 'c'], ['1', '2', '3']]);
   });
 
+  // #800: the quote before Broken has no close on its row; the next quote in the file opens a cell two rows on.
+  it('reports a quote whose cell runs over a line break and closes in the middle of text', () => {
+    const swallowed = 'title,company,url\nGood,Acme,u1\nFirst,"Broken,u2\nSecond,"Quoted",u3\nThird,Co,u4';
+    assert.deepEqual(readDelimited(swallowed, ','), { rows: [['title', 'company', 'url'], ['Good', 'Acme', 'u1']], unclosedLine: 3 });
+    // The quote it runs into may sit inside a later cell as well.
+    assert.equal(readDelimited('a,b\n1,"open\n2,the "best" team', ',').unclosedLine, 2);
+    assert.equal(readDelimited('a\tb\n1\t"open\n2\t"x"\ty', '\t').unclosedLine, 2);
+  });
+
+  it('still reads a cell of several lines that closes before a delimiter, a line break or the end', () => {
+    assert.deepEqual(readDelimited('a,b\n"one\ntwo" ,x\n"three\r\nfour"\r\n5,"six\nseven"', ','), {
+      rows: [['a', 'b'], ['one\ntwo ', 'x'], ['three\r\nfour'], ['5', 'six\nseven']],
+      unclosedLine: null,
+    });
+  });
+
+  // No line break is inside the cell, so no row is lost: these files were read before #800 and still are.
+  it('keeps text after a closing quote on the same line', () => {
+    assert.deepEqual(readDelimited('title,company\n"Rockstar" Developer,Acme\n"Senior "Platform" Engineer",Beta\nQA,Gamma', ','), {
+      rows: [['title', 'company'], ['Rockstar Developer', 'Acme'], ['Senior Platform" Engineer"', 'Beta'], ['QA', 'Gamma']],
+      unclosedLine: null,
+    });
+    assert.deepEqual(cells('title\tcompany\n"Head of" Growth\tAcme', '\t'), [['title', 'company'], ['Head of Growth', 'Acme']]);
+  });
+
   it('names the line as an editor numbers it: CRLF, a bare CR and a line break inside a closed quote each count once', () => {
     assert.equal(readDelimited('a,b\r\n1,2\r\n3,"open', ',').unclosedLine, 3);
     assert.equal(readDelimited('a,b\r1,2\r3,"open', ',').unclosedLine, 3);
