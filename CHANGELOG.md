@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.3] — 2026-12-18
+
+### Fixed
+- **`npm start` on a Node.js 22 older than 22.12 says so.** The build loads
+  one of its parts in a way Node.js allows from 22.12 on. On 22.0 to 22.11 the
+  launcher started, and the dashboard and the worker then stopped with
+  `ERR_REQUIRE_ESM` and no word about the cause. The launcher now checks the
+  whole version and answers "ApplyPack needs Node.js 22.12 or newer"; the
+  README, the install guide and `package.json` name the same minimum. Nothing
+  changes on Node.js 22.12 and newer, or in Docker.
+
 ## [2.76.2] — 2026-12-18
 
 ### Fixed
@@ -7553,6 +7564,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.3]: https://github.com/applypack/applypack/compare/v2.76.2...v2.76.3
 [2.76.2]: https://github.com/applypack/applypack/compare/v2.76.1...v2.76.2
 [2.76.1]: https://github.com/applypack/applypack/compare/v2.76.0...v2.76.1
 [2.76.0]: https://github.com/applypack/applypack/compare/v2.75.3...v2.76.0

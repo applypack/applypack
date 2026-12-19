@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NO_ANSWER } from './postgres-setup';
-import { MAX_RESTARTS, RESTART_WINDOW_MS, childExecArgv, isLauncherCommand, isLauncherMessage, lockHolder, restartDecision } from './supervise';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { MAX_RESTARTS, MIN_NODE, RESTART_WINDOW_MS, childExecArgv, isLauncherCommand, isLauncherMessage, lockHolder, nodeTooOld, restartDecision } from './supervise';
 
 test('a crash is retried after a delay that grows with each recent crash', () => {
   const now = 1_000_000;
@@ -52,4 +54,19 @@ test('a child keeps the launcher flags and starts with Web Storage off where its
   assert.deepEqual(childExecArgv(['--enable-source-maps'], new Set(['--experimental-webstorage'])), ['--enable-source-maps', '--no-experimental-webstorage']);
   // A Node without Web Storage is passed nothing it does not know.
   assert.deepEqual(childExecArgv([], new Set(['--enable-source-maps'])), []);
+});
+
+// On 22.11 the launcher started and the dashboard died on require() of an ES module.
+test('a Node.js older than the first that loads the build is turned away by its minor too', () => {
+  for (const old of ['18.20.4', '20.19.0', '22.0.0', '22.11.0']) assert.equal(nodeTooOld(old), true, old);
+  for (const fine of ['22.12.0', '22.20.0', '23.0.0', '24.11.1', '26.0.0']) assert.equal(nodeTooOld(fine), false, fine);
+});
+
+test('package.json and the install guide name the same minimum as the launcher', () => {
+  const root = join(__dirname, '..', '..');
+  const engines = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { engines: { node: string } }).engines.node;
+  assert.equal(engines, `>=${MIN_NODE}`);
+  for (const doc of ['README.md', 'docs/install.md', 'CONTRIBUTING.md']) {
+    assert.ok(readFileSync(join(root, doc), 'utf8').includes(`${MIN_NODE} or newer`), doc);
+  }
 });
