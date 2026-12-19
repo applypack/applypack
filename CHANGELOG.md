@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.1] — 2026-12-18
+
+### Fixed
+- **A broken quote in a CSV no longer swallows rows in silence.** A stray `"`
+  before a cell, with no close on its own row, took everything up to the next
+  quote in the file as one cell: an import said "7 rows read" of 8 and nothing
+  more. The reader now reports it. The rows above the damaged one are read,
+  and the preview, a folder's Check page and its Files list name the line. A
+  quoted word on one line (`"Rockstar" Developer`) is read as it always was,
+  since no row can be lost there. By
+  [@dhayveed](https://github.com/dhayveed) in
+  [#813](https://github.com/applypack/applypack/pull/813) (#800).
+
+### Changed
+- Dependencies: @anthropic-ai/sdk 1.20.0, unpdf 3.0.0.
+
 ## [2.76.0] — 2026-12-14
 
 ### Added
@@ -7511,6 +7527,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.1]: https://github.com/applypack/applypack/compare/v2.76.0...v2.76.1
 [2.76.0]: https://github.com/applypack/applypack/compare/v2.75.3...v2.76.0
 [2.75.3]: https://github.com/applypack/applypack/compare/v2.75.2...v2.75.3
 [2.75.2]: https://github.com/applypack/applypack/compare/v2.75.1...v2.75.2
