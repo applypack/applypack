@@ -55,8 +55,11 @@ export interface Table {
   /** Every cell a string; lines with nothing in them are left out. */
   rows: string[][];
   /**
-   * The line a quote opens on without a valid close, counted from 1, or null.
-   * Only rows before the damaged row can be read safely.
+   * The line of a quote that opens a cell and is never closed, or is closed
+   * only lines later in the middle of text, counted from 1; null when there is
+   * none. The rows are then the ones that ended before that quote's row began:
+   * from there on a line break may sit inside the cell or end a row, and the
+   * text cannot say which.
    */
   unclosedLine: number | null;
 }
@@ -64,8 +67,13 @@ export interface Table {
 /**
  * The rows of a delimited text. A quote opens a quoted cell only at the
  * cell's start (blanks before it aside, as some tools write `a, "b, c"`);
- * blanks after the closing quote are kept as they are. A quote without a valid
- * close is reported at its opening line so it cannot swallow later rows.
+ * text after the closing quote is kept as it is. A quote never closed is
+ * reported, not read: taken as a cell it swallowed every row after it into
+ * one, and the caller counted that one row as the file (#394). So is a quote
+ * whose cell runs over a line break and then closes with text right behind
+ * it: that close is the opening quote of a cell rows later, and the rows
+ * between were read as one cell with no notice (#800). On one line no row
+ * can be lost that way, so `"Rockstar" Developer` stays a title.
  */
 export function readDelimited(src: string, delimiter: Delimiter): Table {
   const rows: string[][] = [];
@@ -90,13 +98,7 @@ export function readDelimited(src: string, delimiter: Delimiter): Table {
         cell += '"';
         i++;
       } else {
-        // A quote from a later row can look like a close until the text after it.
-        let next = i + 1;
-        while (src[next] === ' ' || (src[next] === '\t' && delimiter !== '\t')) next++;
-        const boundary = src[next];
-        if (boundary !== undefined && boundary !== delimiter && boundary !== '\r' && boundary !== '\n') {
-          return { rows, unclosedLine: openedOn };
-        }
+        if (line > openedOn && !endsCell(src, i + 1, delimiter)) return { rows, unclosedLine: openedOn };
         quoted = false;
       }
     } else if (ch === '"' && cell.trim().length === 0) {
@@ -119,4 +121,12 @@ export function readDelimited(src: string, delimiter: Delimiter): Table {
   if (quoted) return { rows, unclosedLine: openedOn };
   endRow();
   return { rows, unclosedLine: null };
+}
+
+/** Whether the text at `from` ends a cell: blanks aside, a delimiter, a line break or the end of the text. */
+function endsCell(src: string, from: number, delimiter: Delimiter): boolean {
+  let next = from;
+  while (src[next] === ' ' || (src[next] === '\t' && delimiter !== '\t')) next++;
+  const ch = src[next];
+  return ch === undefined || ch === delimiter || ch === '\r' || ch === '\n';
 }

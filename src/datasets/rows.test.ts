@@ -196,6 +196,12 @@ describe('findRows: damaged and odd files (#394)', () => {
     assert.deepEqual(found.rows.map((row) => row.title), ['Good']);
   });
 
+  it('reads a file whose first title opens with a quoted word', () => {
+    const found = rowsOf('title,company,url\n"Rockstar" Developer,Acme,https://rows.example/1\nQA,Beta,https://rows.example/2');
+    assert.equal(found.cutAt, null);
+    assert.deepEqual(found.rows.map((row) => row.title), ['Rockstar Developer', 'QA']);
+  });
+
   it('still says where the file is cut when a later look reads on from a row', () => {
     const next = findRows(cut, 1, 1);
     assert.ok(next.ok);
