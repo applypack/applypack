@@ -1,6 +1,6 @@
 {
   "name": "applypack",
-  "version": "2.76.0",
+  "version": "2.76.1",
   "private": true,
   "description": "Free, open-source AI job search that runs on your own computer: watches 34 kinds of job source, checks a posting is real, scores your resume without flattering it, drafts a cover letter that cannot invent, tracks the application. 7 AI engines with failover, your data in a Postgres of its own. It never applies for you.",
   "license": "MIT",
@@ -75,7 +75,7 @@
     "prisma": true
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@hono/node-server": "^2.1.11",
     "@prisma/client": "^6.1.0",
     "@xmldom/xmldom": "0.9.12",
@@ -90,11 +90,11 @@
     "pino-pretty": "^13.2.0",
     "prisma": "^6.1.0",
     "rss-parser": "^3.13.0",
-    "unpdf": "^2.2.3",
+    "unpdf": "^3.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "@types/pdfkit": "^0.17.7",
     "tailwindcss": "^3.4.19",
     "tsx": "^4.23.15",
