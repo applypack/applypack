@@ -14,6 +14,13 @@
  * and in v1 one refusal fails the whole save: a half-patched file is worse
  * than a text version.
  *
+ * A bullet typed by hand ("⇥•⇥Built…") reads as "- Built…" (#796). Its glyph
+ * and tabs are the paragraph's own and stay where they are: a change is
+ * written behind them, and a line added after such a bullet gets the same
+ * glyph and tabs. A text stored before the reader knew such bullets shows
+ * them as "| • | Built…"; the file is then read the old way throughout, so
+ * that text still finds its paragraphs.
+ *
  * Every other part of the archive is carried over byte for byte; only
  * word/document.xml and docProps/core.xml are rewritten (pre-work note:
  * xmldom reproduces the document part to the byte, jszip the rest).
@@ -22,7 +29,7 @@
 import JSZip from 'jszip';
 import { XMLSerializer } from '@xmldom/xmldom';
 import type { Document, Element } from '@xmldom/xmldom';
-import { docxToText, markerFor, parseDocumentXml, renderLines, styleMarker, walkDocument, W_NS, type Block, type LineOwner } from './docx-text';
+import { blocksToText, docxToText, legacyBulletMarker, markerFor, parseDocumentXml, renderLines, styleMarker, tabBulletPrefix, walkDocument, W_NS, type Block, type LineOwner } from './docx-text';
 import { setCoreProps } from './docx-props';
 import { loadLineDiff } from './line-diff';
 import { readZipEntry, ZipError } from './zip';
@@ -103,9 +110,12 @@ export async function patchDocx(
     return refusal(() => say('resume.patch.unparsed'));
   }
 
-  const blocks = walkDocument(doc);
-  const folded = fold(renderLines(blocks));
   const analysed = normalise(analysedText);
+  let folded = fold(renderLines(walkDocument(doc)));
+  // A text stored before 2.76.2 is the file as the reader read it then. It has
+  // to match that reading exactly, or the stale check would be a way around.
+  const legacy = folded.lines.join('\n') !== analysed;
+  if (legacy) folded = fold(renderLines(walkDocument(doc, true)));
   if (folded.lines.join('\n') !== analysed) {
     return refusal(() => say('resume.patch.stale'));
   }
@@ -143,7 +153,7 @@ export async function patchDocx(
       const owner = folded.owners[op.a.i] ?? null;
       const text = toPlainPunctuation(op.b.text);
       if (owner?.kind === 'row') {
-        const row = planRowChange(owner.blocks, op.a.text, text);
+        const row = planRowChange(owner.blocks, op.a.text, text, legacy);
         if (typeof row === 'string') { skip(op.a.text, row); expected.push(op.a.text); continue; }
         plan.push(row.write);
         report.changed++;
@@ -153,11 +163,11 @@ export async function patchDocx(
       }
       const paragraph = owner?.kind === 'paragraph' ? owner : null;
       if (!paragraph) { skip(op.a.text, 'resume.patch.line.noParagraph'); expected.push(op.a.text); continue; }
-      const write = planChange(paragraph.block, paragraph.line, op.a.text, text);
+      const write = planChange(paragraph.block, paragraph.line, op.a.text, text, legacy);
       if (typeof write === 'string') { skip(op.a.text, write); expected.push(op.a.text); continue; }
       plan.push(write);
       report.changed++;
-      expected.push(readBack(paragraph.block, op.a.text, text));
+      expected.push(readBack(paragraph.block, paragraph.line, op.a.text, text, legacy));
       lastOwner = owner;
       continue;
     }
@@ -182,10 +192,10 @@ export async function patchDocx(
     if (anchor.table) { skip(op.b.text, 'resume.patch.line.addInTable'); continue; }
     if (boxed(anchor.node)) { skip(op.b.text, 'resume.patch.line.addInTextBox'); continue; }
     const cloneAfter = anchor.node;
-    plan.push(() => insertAfter(doc, cloneAfter, anchor, text, lastInserted));
+    const line = newLine(anchor, text, legacy);
+    plan.push(() => insertAfter(doc, cloneAfter, line, lastInserted));
     if (rewritten) { report.removed--; report.changed++; } else report.added++;
-    const body = insertedBody(anchor, text);
-    expected.push(markerFor(anchor.node, body) + body);
+    expected.push(markerFor(anchor.node, line.shown, legacy) + line.shown);
     // Later inserts follow this one, not the paragraph above it: keep the
     // anchor and let insertAfter place each clone after the previous clone.
   }
@@ -214,8 +224,9 @@ export async function patchDocx(
   // nothing the patcher never touches may have moved.
   const text = docxToText(docx);
   const wanted = foldText(expected);
-  if (text !== wanted) {
-    const diff = firstDifference(text, wanted);
+  const actual = legacy ? blocksToText(walkDocument(parseDocumentXml(out), true)) : text;
+  if (actual !== wanted) {
+    const diff = firstDifference(actual, wanted);
     const said = { line: diff.line, got: JSON.stringify(diff.got.slice(0, 60)), wanted: JSON.stringify(diff.wanted.slice(0, 60)) };
     return refusal(() => say('resume.patch.readback', said), { ...report, readback: diff });
   }
@@ -228,15 +239,18 @@ export async function patchDocx(
 }
 
 /**
- * What the reader will make of a one-line paragraph once `next` is written
- * into it: its words, behind the marker the paragraph's own style and look
- * earn. A body line cut down to "AWS, S3, EC2" reads back as a heading, and
- * the gate must expect that rather than refuse a correct file.
+ * What the reader will make of rendered line `line` of `block` once `next` is
+ * written into it: its words, behind the marker the paragraph's own style and
+ * look earn. A body line cut down to "AWS, S3, EC2" reads back as a heading,
+ * and the gate must expect that rather than refuse a correct file.
  */
-function readBack(block: Block, prev: string, next: string): string {
-  if (block.lines.length !== 1) return next;
-  const body = withoutMarker(block, 0, prev, next);
-  return markerFor(block.node, body) + body;
+function readBack(block: Block, line: number, prev: string, next: string, legacy: boolean): string {
+  const body = withoutMarker(block, line, prev, next);
+  const bullet = tabBulletAt(block, line);
+  const words = bullet ? bulletWords(bullet, body) : null;
+  const shown = bullet && words !== null ? bulletShown(bullet, words, legacy) : body;
+  if (block.lines.length !== 1) return next.slice(0, next.length - body.length) + shown;
+  return markerFor(block.node, shown, legacy) + shown;
 }
 
 /**
@@ -250,10 +264,71 @@ function withoutMarker(block: Block, line: number, prev: string, next: string): 
   return marker && prev.startsWith(marker) && next.startsWith(marker) ? next.slice(marker.length) : next;
 }
 
-/** A new line's words, without the marker its paragraph's properties will earn it anyway. */
-function insertedBody(anchor: Block, text: string): string {
+/* ---------- a bullet typed by hand ---------- */
+
+/**
+ * The glyph and tabs a line opens with when its bullet is typed, not a list
+ * item: `prefix` as the file holds it (tabs as "\t"), how many tab groups it
+ * takes, and the two ways a text spells it — "- " now, "| • | " before 2.76.2.
+ */
+interface TabBullet {
+  prefix: string;
+  groups: number;
+  legacy: string;
+  segment: Segment;
+}
+
+function tabBulletAt(block: Block, line: number): TabBullet | null {
+  // A list item or a styled heading keeps its tabs as cells in both readings.
+  if (styleMarker(block.node)) return null;
+  const segment = segmentsOf(block.node)[line];
+  if (!segment) return null;
+  const prefix = tabBulletPrefix(segment.groups.map(rawOf).join('\t'));
+  if (prefix === null) return null;
+  return { prefix, groups: prefix.split('\t').length - 1, legacy: legacyBulletMarker(prefix), segment };
+}
+
+/**
+ * The words of `line` behind its bullet, in whichever spelling the line has:
+ * a text from before 2.76.2 beside a file read now, or the reverse, must not
+ * look like an edit that took the bullet away. Null when the bullet is gone.
+ */
+function bulletWords(bullet: TabBullet, line: string): string | null {
+  // The patcher writes plain punctuation, which turns "•" into "-".
+  const plain = toPlainPunctuation(`${bullet.legacy}x`).slice(0, -1);
+  for (const spelling of [bullet.legacy, plain, '- ']) {
+    if (line.startsWith(spelling) && line.length > spelling.length) return line.slice(spelling.length);
+  }
+  return null;
+}
+
+/** A hand-typed bullet's line as the reading in force shows it. */
+function bulletShown(bullet: TabBullet, words: string, legacy: boolean): string {
+  return (legacy ? bullet.legacy : '- ') + words;
+}
+
+/**
+ * A line to add after `anchor`. After a hand-typed bullet (`typed`) a line
+ * that is a bullet too (`asBullet`) is `words` behind the same glyph and
+ * tabs; anything else is one run of text, without the marker its paragraph's
+ * properties earn it anyway. `shown` is how the reader will show it, before
+ * the heading question.
+ */
+interface NewLine {
+  anchor: Block;
+  typed: TabBullet | null;
+  asBullet: boolean;
+  words: string;
+  shown: string;
+}
+
+function newLine(anchor: Block, text: string, legacy: boolean): NewLine {
+  const typed = anchor.lines.length === 1 ? tabBulletAt(anchor, 0) : null;
+  const words = typed ? bulletWords(typed, text) : null;
+  if (typed && words !== null) return { anchor, typed, asBullet: true, words, shown: bulletShown(typed, words, legacy) };
   const marker = styleMarker(anchor.node);
-  return marker && text.startsWith(marker) ? text.slice(marker.length) : text;
+  const body = marker && text.startsWith(marker) ? text.slice(marker.length) : text;
+  return { anchor, typed, asBullet: false, words: body, shown: body };
 }
 
 /**
@@ -264,7 +339,7 @@ function insertedBody(anchor: Block, text: string): string {
  * a line of its own, or has a tab inside it: then the parts no longer name
  * their cells.
  */
-function planRowChange(members: Block[], prev: string, next: string): { write: () => void; readBack: string } | LineRefusal {
+function planRowChange(members: Block[], prev: string, next: string, legacy: boolean): { write: () => void; readBack: string } | LineRefusal {
   if (members.some((b) => b.lines.length !== 1 || b.lines[0]!.includes(CELL_JOIN))) return 'resume.patch.line.rowAsLine';
   const cells = new Set(members.map((b) => b.table?.cell));
   if (cells.size !== members.length) return 'resume.patch.line.cellParagraphs';
@@ -277,9 +352,9 @@ function planRowChange(members: Block[], prev: string, next: string): { write: (
     const was = before[i]!.trim();
     const now = after[i]!.trim();
     if (now.length === 0) return 'resume.patch.line.cellEmptied';
-    read.push(readBack(members[i]!, was, now));
+    read.push(readBack(members[i]!, 0, was, now, legacy));
     if (was === now) continue;
-    const write = planChange(members[i]!, 0, was, now);
+    const write = planChange(members[i]!, 0, was, now, legacy);
     if (typeof write === 'string') return write;
     writes.push(write);
   }
@@ -292,15 +367,22 @@ function planRowChange(members: Block[], prev: string, next: string): { write: (
  * Plan writing `next` where rendered line `line` of `block` was. Returns the
  * step to run, or the reason it cannot be done. The paragraph's runs are read
  * as tab groups; the new line is split the same way, so each side of a
- * `Company | Location` header lands in its own runs.
+ * `Company | Location` header lands in its own runs. The groups of a
+ * hand-typed bullet's glyph and tabs are never written to.
  */
-function planChange(block: Block, line: number, prev: string, next: string): (() => void) | LineRefusal {
+function planChange(block: Block, line: number, prev: string, next: string, legacy: boolean): (() => void) | LineRefusal {
   if (boxed(block.node)) return 'resume.patch.line.textBox';
   const body = withoutMarker(block, line, prev, next);
   const segments = segmentsOf(block.node);
   const segment = segments[line];
   if (!segment) return 'resume.patch.line.misaligned';
-  const parts = body.split(CELL_JOIN);
+  let parts = body.split(CELL_JOIN);
+  const bullet = tabBulletAt(block, line);
+  if (bullet) {
+    const words = bulletWords(bullet, body);
+    if (words === null) return 'resume.patch.line.tabLayout';
+    parts = [...segment.groups.slice(0, bullet.groups).map(renderedOf), ...words.split(CELL_JOIN)];
+  }
   if (parts.length !== segment.groups.length) return 'resume.patch.line.tabLayout';
   const writes: Array<() => void> = [];
   segment.groups.forEach((group, g) => {
@@ -412,24 +494,53 @@ function deleteReason(owner: LineOwner): LineRefusal | null {
 }
 
 /**
- * A new paragraph after `after`, shaped like `anchor`: its paragraph
- * properties (so a bullet after a bullet stays in the list) and the first
- * run's character properties, with one run holding the text.
+ * A new paragraph after `after`, shaped like the line's anchor: its paragraph
+ * properties (so a bullet after a bullet stays in the list) and one run
+ * holding the text, in the character properties of the anchor's first run.
+ * After a hand-typed bullet the glyph and tabs are written first, as the
+ * anchor has them, and the text takes the properties of the anchor's words:
+ * the first run there is the glyph's, often in a symbol font.
  */
-function insertAfter(doc: Document, after: Element, anchor: Block, text: string, lastInserted: Map<Element, Element>): void {
+function insertAfter(doc: Document, after: Element, line: NewLine, lastInserted: Map<Element, Element>): void {
+  const { anchor, typed } = line;
   const clone = anchor.node.cloneNode(true) as Element;
-  const rPr = firstRunProps(anchor.node);
+  const rPr = typed ? propsOfGroups(typed.segment.groups.slice(typed.groups)) : firstRunProps(anchor.node);
   for (const c of children(clone)) if (!isW(c, 'pPr')) clone.removeChild(c);
+  if (typed && line.asBullet) clone.appendChild(bulletRun(doc, typed));
   const run = doc.createElementNS(W_NS, 'w:r');
   if (rPr) run.appendChild(rPr.cloneNode(true));
   const t = doc.createElementNS(W_NS, 'w:t');
   run.appendChild(t);
   clone.appendChild(run);
-  setText(t, insertedBody(anchor, text));
+  setText(t, line.words);
   // Each clone goes after the last one, so a run of inserts keeps its order.
   const at = lastInserted.get(after) ?? after;
   at.parentNode!.insertBefore(clone, at.nextSibling);
   lastInserted.set(after, clone);
+}
+
+/** One run that repeats a hand-typed bullet: its tabs and its glyph, in the glyph's own character properties. */
+function bulletRun(doc: Document, bullet: TabBullet): Element {
+  const run = doc.createElementNS(W_NS, 'w:r');
+  const rPr = propsOfGroups(bullet.segment.groups.slice(0, bullet.groups));
+  if (rPr) run.appendChild(rPr.cloneNode(true));
+  bullet.prefix.split('\t').forEach((piece, i) => {
+    if (i > 0) run.appendChild(doc.createElementNS(W_NS, 'w:tab'));
+    if (piece.length === 0) return;
+    const t = doc.createElementNS(W_NS, 'w:t');
+    run.appendChild(t);
+    setText(t, piece);
+  });
+  return run;
+}
+
+/** The character properties of the run that holds the first words of these groups. */
+function propsOfGroups(groups: Group[]): Element | null {
+  const first = groups.flatMap((g) => g.texts).find((t) => (t.textContent ?? '').trim().length > 0);
+  for (let n = first?.parentNode ?? null; n; n = n.parentNode) {
+    if (n.nodeType === 1 && isW(n as Element, 'r')) return children(n as Element).find((x) => isW(x, 'rPr')) ?? null;
+  }
+  return null;
 }
 
 function firstRunProps(p: Element): Element | null {

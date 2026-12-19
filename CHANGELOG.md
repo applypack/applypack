@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.2] — 2026-12-18
+
+### Fixed
+- **A bullet typed by hand in a .docx is read as a bullet.** A resume whose
+  bullets are a glyph and a tab (`⇥•⇥Built…`, `•⇥Built…`, a dash or a
+  Symbol-font dot) was stored as `| • | Built…`: the scan and the strength
+  review took the bullets for a table, "What the ATS sees" found no bullets,
+  and the format comparison listed every bullet twice. Such a line now reads
+  `- Built…`, and a short loud bullet (`- AWS, GCP, SQL`) is no longer taken
+  for a section heading. Every other tab is a column as before. By
+  [@dhayveed](https://github.com/dhayveed) in
+  [#814](https://github.com/applypack/applypack/pull/814) (#796).
+- **An edit to such a bullet keeps its glyph and tabs in your own file.**
+  Changing, rewriting or adding a hand-typed bullet on the Tailor page writes
+  the words behind the same glyph and tabs, in the words' own font: until now
+  a changed one was refused, so the save fell back to the clean version, and
+  an added one was written as plain text with `|` in it. Editing the
+  paragraph in the Document view writes the words once, without the glyph.
+
+### Changed
+- A resume uploaded before this release keeps its stored text, and its
+  comparisons and drafts still save into your own .docx: the file is read the
+  earlier way for them. The first save, or uploading the file again, stores
+  the new reading. Upload it again to have the scan and the strength review
+  read the bullets as bullets.
+
 ## [2.76.1] — 2026-12-18
 
 ### Fixed
@@ -7527,6 +7553,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.2]: https://github.com/applypack/applypack/compare/v2.76.1...v2.76.2
 [2.76.1]: https://github.com/applypack/applypack/compare/v2.76.0...v2.76.1
 [2.76.0]: https://github.com/applypack/applypack/compare/v2.75.3...v2.76.0
 [2.75.3]: https://github.com/applypack/applypack/compare/v2.75.2...v2.75.3

@@ -1,5 +1,5 @@
 import { docxStructure } from './docx-structure';
-import { docxToText } from './docx-text';
+import { docxToText, legacyDocxText } from './docx-text';
 import { patchDocx } from './docx-patch';
 import { structureFromText, type TextLayout } from './structure-from-text';
 import { drawDocx } from './render/clean-docx';
@@ -75,9 +75,23 @@ export async function draftDocx(input: DraftInput): Promise<DraftDocument> {
  * comparison's analysed text, or for a comparison of a draft — which analysed
  * a text the file does not hold — the file's own, so the draft's changes go in
  * with the edits made since (#608). Read once `docxStructure` took the file.
+ *
+ * The file's own text is the reading the draft was written in. A draft from
+ * before 2.76.2 spells a hand-typed bullet "| • | Built…" where the file now
+ * reads "- Built…"; diffed against today's reading every such line would look
+ * edited, so a draft that keeps more of the old lines is diffed against those.
  */
-export function patchBase(original: Buffer, input: Pick<DraftInput, 'baseText' | 'draft'>): string {
-  return input.draft ? docxToText(original) : input.baseText;
+export function patchBase(original: Buffer, input: Pick<DraftInput, 'baseText' | 'draft' | 'text'>): string {
+  if (!input.draft) return input.baseText;
+  const now = docxToText(original);
+  const then = legacyDocxText(original);
+  if (then === null || then === now) return now;
+  const drafted = new Set(input.text.split('\n').map((line) => line.trimEnd()));
+  const kept = (lines: string, other: string): number => {
+    const elsewhere = new Set(other.split('\n'));
+    return lines.split('\n').filter((line) => !elsewhere.has(line) && drafted.has(line)).length;
+  };
+  return kept(then, now) > kept(now, then) ? then : now;
 }
 
 /** The clean .pdf of the draft; the user's own .docx has no PDF of ours (the route prints or converts it). */
