@@ -82,7 +82,7 @@
     "docx": "9.16.2",
     "dotenv": "^18.0.10",
     "embedded-postgres": "16.14.0-beta.17",
-    "hono": "^4.13.23",
+    "hono": "^5.0.3",
     "jszip": "3.10.2",
     "node-cron": "^4.6.0",
     "pdfkit": "0.21.0",
