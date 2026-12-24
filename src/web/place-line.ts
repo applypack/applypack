@@ -54,7 +54,7 @@ export function placeLine(job: PlaceInput, prefer: readonly string[] = []): Plac
     const posted = job.location.trim();
     // "Remote" as posted sat in English beside "Німеччина" (#652): the arrangement is known, so it is worded.
     if (arrangement) return { text: arrangement, title: posted || arrangement, asPosted: posted !== '' };
-    const words = posted || workplaceName('REMOTE');
+    const words = posted || t('jobs.active.placeUnknown');
     return { text: words, title: words, asPosted: posted !== '' };
   }
   const wanted = new Set(prefer);
@@ -78,5 +78,5 @@ export function headerPlace(job: PlaceInput): { text: string; asPosted: boolean 
   const placed = job.countries.length > 0 || job.regions.length > 0;
   if (job.workplace !== 'UNKNOWN' && !placed) return null;
   if (posted) return { text: posted, asPosted: true };
-  return placed ? null : { text: workplaceName('REMOTE'), asPosted: false };
+  return placed ? null : { text: t('jobs.active.placeUnknown'), asPosted: false };
 }
