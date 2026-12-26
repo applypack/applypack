@@ -6,9 +6,11 @@ import { t } from '../i18n/t';
  * Where a posting is, in one short line for a list row (pure): the
  * arrangement, then the first places by name and how many more there are —
  * "Remote · USA, Canada +3". It reads the structured columns (ADR 0031); a
- * row that names no place says its arrangement in the reader's language, and
- * only a row that knows neither keeps the posting's own words. The whole list
- * — or the posting's words — is the `title`, so nothing is lost to the "+3".
+ * row that names no place says its arrangement in the reader's language, a
+ * row that knows neither keeps the posting's own words, and one that has no
+ * words either says the place is unknown: "Remote" there was a guess (#798).
+ * The whole list — or the posting's words — is the `title`, so nothing is
+ * lost to the "+3".
  */
 
 /** How the three longest-named usual suspects are written in a row: "USA", "UK", "UAE" — and each language's own short form. */
