@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.6] — 2026-12-26
+
+### Fixed
+- **Arbeitnow and LaraJobs no longer call a posting remote when the feed
+  names no place.** A row with no location and no remote flag was stored as
+  "Remote": a search for remote work was shown a role in an office as remote,
+  and a search for on-site work never saw it. Such a row now has no place and
+  no arrangement, reads "Place unknown", and goes on to scoring, where the
+  description decides. On Arbeitnow that was 8 of 300 rows on 2026-12-26.
+  Postings stored before this release keep what they were stored with.
+
 ## [2.76.5] — 2026-12-26
 
 ### Fixed
@@ -7602,6 +7613,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.6]: https://github.com/applypack/applypack/compare/v2.76.5...v2.76.6
 [2.76.5]: https://github.com/applypack/applypack/compare/v2.76.4...v2.76.5
 [2.76.4]: https://github.com/applypack/applypack/compare/v2.76.3...v2.76.4
 [2.76.3]: https://github.com/applypack/applypack/compare/v2.76.2...v2.76.3

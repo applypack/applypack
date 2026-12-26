@@ -16,7 +16,7 @@ describe('mapLarajobsItem', () => {
     assert.equal(job.location, 'United States/Remote (USA Only)');
   });
 
-  it('falls back to "Remote" when <job:location> is missing or empty', () => {
+  it('names no place when <job:location> is missing or empty: "Remote" was a guess (#798)', () => {
     const a = mustmapLarajobsItem(
       {
         title: 'X',
@@ -25,7 +25,7 @@ describe('mapLarajobsItem', () => {
       },
       COMPANY_ID,
     );
-    assert.equal(a.location, 'Remote');
+    assert.equal(a.location, '');
 
     const b = mustmapLarajobsItem(
       {
@@ -36,7 +36,7 @@ describe('mapLarajobsItem', () => {
       },
       COMPANY_ID,
     );
-    assert.equal(b.location, 'Remote');
+    assert.equal(b.location, '');
   });
 
   it('embeds salary / company / tags / type into description', () => {

@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { arbeitnowUrl, mapArbeitnowFeed, nextPageUrl } from './arbeitnow';
+import { parseLocation } from '../location';
 
 describe('mapArbeitnowFeed', () => {
   it('parses a typical data payload', () => {
@@ -92,6 +93,16 @@ describe('mapArbeitnowFeed', () => {
       1,
     );
     assert.equal(out[0]!.location, 'Remote');
+  });
+
+  it('does not call a row remote when it names no place and is not flagged (#798)', () => {
+    const row = (location: string | null | undefined) => ({ slug: 's', title: 't', description: '', remote: false, location });
+    for (const location of ['', '   ', null, undefined]) {
+      const [job] = mapArbeitnowFeed({ data: [row(location)] }, 1);
+      assert.equal(job!.location, '');
+      // What the tick stores: no arrangement, so the classifier reads the description.
+      assert.equal(parseLocation(job!.location, job!.locationHints).workplace, 'UNKNOWN');
+    }
   });
 
   it('skips entries that fail schema validation (missing title)', () => {

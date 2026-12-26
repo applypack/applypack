@@ -1194,6 +1194,7 @@ Always:
 6. Extend `src/ats-probe.ts:probeAts` if the new ATS is per-company (so manual /companies add validates tokens)
 7. Add a unit test for the pure mapper if you have a `mapXFeed(parsed, companyId)` helper
 8. An aggregator (one row, many employers) sets `employer` from the feed's own field through `cleanEmployer` — `null` when the feed does not say, never the aggregator's name (ADR 0056); a per-company source leaves it out
+9. A mapper never writes an arrangement the feed did not state: a row with no place keeps an empty `location` (the filter leaves it to the classifier, the pages say "Place unknown"). "Remote" as a fallback is right only on a board that lists nothing else (Remotive, RemoteOK, Jobicy, Himalayas, Working Nomads, We Work Remotely) — Arbeitnow and LaraJobs wrote it for office roles until v2.76.6 (#798)
 
 ---
 
