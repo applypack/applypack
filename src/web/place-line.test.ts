@@ -38,7 +38,6 @@ describe('placeLine', () => {
       asPosted: true,
     });
     assert.deepEqual(placeLine({ workplace: 'UNKNOWN', countries: [], regions: [], location: 'Kyiv office' }), { text: 'Kyiv office', title: 'Kyiv office', asPosted: true });
-    assert.equal(placeLine({ workplace: 'UNKNOWN', countries: [], regions: [], location: '  ' }).text, 'Remote');
     assert.equal(placeLine({ workplace: 'HYBRID', countries: [], regions: [], location: '' }).text, 'Hybrid');
   });
 
@@ -67,8 +66,12 @@ describe('headerPlace', () => {
     assert.equal(headerPlace({ workplace: 'ONSITE', countries: ['GB'], regions: [], location: '' }), null);
   });
 
-  it('keeps the old guess for a posting that says nothing at all', () => {
-    assert.deepEqual(headerPlace({ workplace: 'UNKNOWN', countries: [], regions: [], location: ' ' }), { text: 'Remote', asPosted: false });
+  it('does not assume a job is remote when its posting gives no place or arrangement (#798)', () => {
+    const job = { workplace: 'UNKNOWN' as const, countries: [], regions: [], location: '  ' };
+    assert.deepEqual(headerPlace(job), { text: 'Place unknown', asPosted: false });
+    assert.deepEqual(placeLine(job), { text: 'Place unknown', title: 'Place unknown', asPosted: false });
+    assert.equal(withLocale('uk', () => headerPlace(job)?.text), 'Місце невідоме');
+    assert.equal(withLocale('uk', () => placeLine(job).text), 'Місце невідоме');
   });
 });
 
