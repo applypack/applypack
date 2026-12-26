@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.5] — 2026-12-26
+
+### Fixed
+- **The import preview says how many rows the filter sets aside.** When every
+  row the filter turned away had the same reason, the preview read "The filter
+  sets aside: without a title keyword." for one row and "all without a title
+  keyword" for more, with no number to go with it. It now reads "1 without a
+  title keyword" or "2 without a title keyword", on the import preview and on
+  a folder's Check page. The message after an import is as it was: its
+  sentence gives the number first. By [@codeser](https://github.com/codeser)
+  in [#822](https://github.com/applypack/applypack/pull/822) (#798).
+
 ## [2.76.4] — 2026-12-26
 
 ### Fixed
@@ -7590,6 +7602,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.5]: https://github.com/applypack/applypack/compare/v2.76.4...v2.76.5
 [2.76.4]: https://github.com/applypack/applypack/compare/v2.76.3...v2.76.4
 [2.76.3]: https://github.com/applypack/applypack/compare/v2.76.2...v2.76.3
 [2.76.2]: https://github.com/applypack/applypack/compare/v2.76.1...v2.76.2
