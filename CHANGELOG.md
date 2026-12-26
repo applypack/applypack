@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.4] — 2026-12-26
+
+### Fixed
+- **A posting that names no place no longer reads "Remote".** A job whose
+  source gave neither a location nor a work arrangement (a pasted posting, an
+  imported row with no place column, a feed that left both out) showed
+  "Remote" in the Jobs list, on the Overview and beside the company on its own
+  page. That was a guess, and a wrong one for a role in an office. It now says
+  "Place unknown", the words the Jobs filter already uses for these postings,
+  in every language. A posting that is remote still says so. By
+  [@codeser](https://github.com/codeser) in
+  [#820](https://github.com/applypack/applypack/pull/820) (#798).
+
+### Security
+- **hono 4.13.28 and @hono/node-server 2.1.13.** Both carry their projects'
+  security fixes of December: for hono a `HEAD` request that left its page's
+  stream running and middleware skipped on one shape of route, for the server
+  eight advisories, most about setups ApplyPack does not have (a reverse proxy
+  that decides by path, WebSockets). One answer changes: a request path that
+  hides `..` as `%2e%2e` gets 400 where it got 404. hono stays on its v4 line,
+  which gets security fixes until the end of April 2027.
+
+### Changed
+- Dependencies: @anthropic-ai/sdk 1.22.0, docx 9.18.0, unpdf 3.1.0,
+  TypeScript 7.1.2, tsx 4.23.16.
+
 ## [2.76.3] — 2026-12-18
 
 ### Fixed
@@ -7564,6 +7590,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.4]: https://github.com/applypack/applypack/compare/v2.76.3...v2.76.4
 [2.76.3]: https://github.com/applypack/applypack/compare/v2.76.2...v2.76.3
 [2.76.2]: https://github.com/applypack/applypack/compare/v2.76.1...v2.76.2
 [2.76.1]: https://github.com/applypack/applypack/compare/v2.76.0...v2.76.1
