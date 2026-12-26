@@ -64,7 +64,8 @@ export function setAsideWhy(jobs: readonly NormalizedJob[], profiles: readonly F
     counts[key] = (counts[key] ?? 0) + 1;
     total += 1;
   }
-  return total === 0 ? null : reasonsText(filteredReasons(counts), { max: PREVIEW_REASONS, total });
+  // Unlike the post-import summary, the preview does not state the total before the reasons.
+  return total === 0 ? null : reasonsText(filteredReasons(counts), { max: PREVIEW_REASONS });
 }
 
 /** The rows `PreviewCounts.passing` counts: new, admitted by a running search, at a company nothing turns away. */

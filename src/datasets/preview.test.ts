@@ -117,3 +117,9 @@ test('setAsideWhy names the gates that turn new rows away, and says nothing when
   // A row the source already holds is not the filter's to explain.
   assert.equal(setAsideWhy([job('5', 'Gardener', 'Berlin, Germany')], [php], new Set(['5'])), null);
 });
+
+test('setAsideWhy keeps the count when every filtered row has the same reason (#798)', () => {
+  const jobs = [job('1', 'Gardener', 'Berlin, Germany'), job('2', 'Gardener', 'Berlin, Germany')];
+  assert.equal(setAsideWhy(jobs, [php], new Set(['2'])), '1 without a title keyword');
+  assert.equal(setAsideWhy(jobs, [php], new Set()), '2 without a title keyword');
+});
