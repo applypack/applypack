@@ -160,3 +160,26 @@ rule took down becomes `active` / `api_ok` again when it returns. An
 say *Closed*. Measured live on a Greenhouse board: a row the board never
 carried was delisted on the first full read, a returned one was relisted,
 and a 304 compared nothing.
+
+## Addendum (2026-12-26): LaraJobs is switched off when its feed address is gone
+
+LaraJobs took its public feed down: `https://larajobs.com/feed` answered 200
+on 2026-11-21 (Wayback Machine) and 404 on 2026-12-26, with three user
+agents. The site now offers its jobs to programs through an MCP endpoint
+behind an account and OAuth, 30 calls an hour, without the descriptions; its
+developer page keeps a section about a new public RSS feed, switched off.
+Nothing ApplyPack can read without an account is published today.
+
+A row that stays on asks a closed address every hour, for nobody. So LaraJobs
+joins Cerulean (ADR 0067) in `AUTO_OFF`, with one difference: only a read that
+ends in `slug_gone` (404 or 410) counts, six in a row. An outage of a feed
+that exists — a 5xx, a rate limit, a body that does not parse — never
+switches it off, because a search for Laravel work does depend on this source
+while it lives. The row says why on Companies → Quiet sources, and its switch
+turns it back on.
+
+The rule above stands for every other source: it stays on and shows as
+failing. Reading LaraJobs through its MCP endpoint would be a source of a new
+kind (an account, OAuth in the dashboard, scoring on facts without a
+description) and is not decided here.
+

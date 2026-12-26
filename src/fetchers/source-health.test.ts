@@ -159,9 +159,21 @@ describe('switchesOff — an opt-in source that keeps answering wrongly', () => 
     assert.equal(switchesOff('CERULEAN', 'network', 30), false);
   });
   it('is read back off the row for the page', () => {
-    assert.equal(wasSwitchedOff({ atsType: 'CERULEAN', consecutiveFailures: 6 }), true);
-    assert.equal(wasSwitchedOff({ atsType: 'CERULEAN', consecutiveFailures: 2 }), false);
-    assert.equal(wasSwitchedOff({ atsType: 'LEVER', consecutiveFailures: 9 }), false);
+    assert.equal(wasSwitchedOff({ atsType: 'CERULEAN', consecutiveFailures: 6, lastFetchStatus: 'bad_payload' }), true);
+    assert.equal(wasSwitchedOff({ atsType: 'CERULEAN', consecutiveFailures: 2, lastFetchStatus: 'bad_payload' }), false);
+    assert.equal(wasSwitchedOff({ atsType: 'LEVER', consecutiveFailures: 9, lastFetchStatus: 'slug_gone' }), false);
+  });
+  it('takes LaraJobs down only when its feed address is gone, never on an outage', () => {
+    // The board closed its public feed in late 2026: a 404 six hours running is not coming back by itself.
+    assert.equal(switchesOff('LARAJOBS_RSS', 'slug_gone', 5), false);
+    assert.equal(switchesOff('LARAJOBS_RSS', 'slug_gone', 6), true);
+    assert.equal(switchesOff('LARAJOBS_RSS', 'slug_gone', 800), true);
+    for (const status of ['server', 'rate_limit', 'bad_payload', 'network', 'auth'] as const) {
+      assert.equal(switchesOff('LARAJOBS_RSS', status, 40), false, status);
+    }
+    assert.equal(wasSwitchedOff({ atsType: 'LARAJOBS_RSS', consecutiveFailures: 6, lastFetchStatus: 'slug_gone' }), true);
+    // Turned off by hand during an outage: the page does not claim ApplyPack did it.
+    assert.equal(wasSwitchedOff({ atsType: 'LARAJOBS_RSS', consecutiveFailures: 9, lastFetchStatus: 'server' }), false);
   });
 });
 

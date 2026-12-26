@@ -48,10 +48,18 @@ export const AUTO_OFF_STREAK = 6;
 
 /**
  * Sources that are switched off, not only reported, when they keep failing:
- * the opt-in ones nobody's search depends on. The rest stay on and show as
- * failing (ADR 0019) — switching a board off by ourselves would hide it.
+ * the opt-in ones, each with the failures that count. Cerulean on any wrong
+ * answer (ADR 0067). LaraJobs only on an address that is gone: the board took
+ * its public feed down between 2026-11-21 and 2026-12-26 and offers a
+ * connection through an account instead, so asking every hour asks nobody;
+ * an outage of a feed that exists is not that (ADR 0019 addendum). The rest
+ * stay on and show as failing — switching a board off by ourselves would
+ * hide it.
  */
-const AUTO_OFF: ReadonlySet<string> = new Set(['CERULEAN']);
+const AUTO_OFF: ReadonlyMap<string, 'any' | readonly FetchStatus[]> = new Map<string, 'any' | readonly FetchStatus[]>([
+  ['CERULEAN', 'any'],
+  ['LARAJOBS_RSS', ['slug_gone']],
+]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -250,12 +258,17 @@ export function isSilent(h: SourceHealth, now: Date): boolean {
  * nothing about the vendor.
  */
 export function switchesOff(atsType: string, status: FetchStatus, streak: number): boolean {
-  return AUTO_OFF.has(atsType) && streak >= AUTO_OFF_STREAK && status !== 'network';
+  return streak >= AUTO_OFF_STREAK && status !== 'network' && countsTowardOff(atsType, status);
+}
+
+function countsTowardOff(atsType: string, status: string | null): boolean {
+  const counted = AUTO_OFF.get(atsType);
+  return counted === 'any' || (counted !== undefined && counted.some((s) => s === status));
 }
 
 /** An inactive row that `switchesOff` took down, as far as its health columns can say. */
-export function wasSwitchedOff(h: Pick<SourceHealth, 'consecutiveFailures' | 'atsType'>): boolean {
-  return AUTO_OFF.has(h.atsType ?? '') && h.consecutiveFailures >= AUTO_OFF_STREAK;
+export function wasSwitchedOff(h: Pick<SourceHealth, 'consecutiveFailures' | 'atsType' | 'lastFetchStatus'>): boolean {
+  return h.consecutiveFailures >= AUTO_OFF_STREAK && countsTowardOff(h.atsType ?? '', h.lastFetchStatus);
 }
 
 /** `off` is a row `switchesOff` took down; `quietReason` never returns it — the page asks `wasSwitchedOff`. */
