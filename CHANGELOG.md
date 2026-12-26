@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.7] — 2026-12-26
+
+### Changed
+- **LaraJobs is switched off when its feed address is gone.** LaraJobs took
+  its public feed down in late 2026: the address ApplyPack reads answers 404,
+  and the site now offers its jobs to programs only through an account. A
+  LaraJobs source that was on kept asking that address every hour and showed
+  as failing. After six such answers in a row ApplyPack now stops reading it,
+  and Companies → Quiet sources says so; the source's switch turns it back
+  on. Nothing stored changes. An outage of a feed that exists never switches
+  it off.
+
 ## [2.76.6] — 2026-12-26
 
 ### Fixed
@@ -7613,6 +7625,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.7]: https://github.com/applypack/applypack/compare/v2.76.6...v2.76.7
 [2.76.6]: https://github.com/applypack/applypack/compare/v2.76.5...v2.76.6
 [2.76.5]: https://github.com/applypack/applypack/compare/v2.76.4...v2.76.5
 [2.76.4]: https://github.com/applypack/applypack/compare/v2.76.3...v2.76.4

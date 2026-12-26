@@ -118,7 +118,9 @@ const SEED_COMPANIES: SeedCompany[] = [
   },
 
   // LaraJobs RSS — Laravel-only board, single feed under one synthetic
-  // company. Enable when the active profile targets PHP/Laravel.
+  // company. Its public feed has answered 404 since late 2026 (ADR 0019
+  // addendum 2026-12-26): a row switched on is switched off again after six
+  // such reads.
   {
     name: 'LaraJobs Feed',
     atsType: AtsType.LARAJOBS_RSS,
