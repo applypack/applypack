@@ -67,8 +67,9 @@ export async function fetchLarajobs(
 /**
  * Pure mapper extracted for unit tests. Folds salary / company / tags
  * into the description so Claude has a chance to grade them; uses
- * `<job:location>` if present, falls back to "Remote" so the base
- * filter still admits the job.
+ * `<job:location>` if present. An item without one names no place: the base
+ * filter leaves an unknown place to the classifier (filter.ts), so nothing
+ * has to be guessed, and "Remote" was a guess (#798).
  */
 export function mapLarajobsItem(
   item: LarajobsItem,
@@ -84,8 +85,7 @@ export function mapLarajobsItem(
     (item.content ? stripHtml(item.content) : '') ??
     '';
   const description = augmentDescription(baseDescription, item);
-  const location =
-    (item.jobLocation && item.jobLocation.trim()) || 'Remote';
+  const location = item.jobLocation?.trim() ?? '';
   return {
     companyId,
     employer: cleanEmployer(item.jobCompany),

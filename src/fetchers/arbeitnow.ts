@@ -113,12 +113,14 @@ function toNormalized(j: ArbeitnowJob, companyId: number): NormalizedJob {
   };
 }
 
+/**
+ * "Remote · Berlin" for a row the feed flags remote. A row that names no place
+ * and is not flagged says nothing: it read "Remote" until v2.76.6, which the
+ * parser took for the arrangement of a role in an office (#798).
+ */
 function formatLocation(loc: string, remote: boolean): string {
-  const trimmed = (loc ?? '').trim();
-  const remoteTag = remote ? 'Remote' : '';
-  if (trimmed.length === 0) return remoteTag || 'Remote';
-  if (remote && !/\bremote\b/i.test(trimmed)) {
-    return `Remote · ${trimmed}`;
-  }
-  return trimmed;
+  const trimmed = loc.trim();
+  if (!remote) return trimmed;
+  if (trimmed.length === 0) return 'Remote';
+  return /\bremote\b/i.test(trimmed) ? trimmed : `Remote · ${trimmed}`;
 }
