@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.8] — 2026-12-27
+
+### Changed
+- **The dashboard runs on hono 5.** hono 5.0.5 replaces 4.13.28, the web
+  framework under every page. Nothing you see changes: on the same database
+  all 176 answers that were compared (every page in English and Ukrainian,
+  redirects, error pages, refused requests, their headers) came out the same
+  under both, byte for byte, and pages are served as fast. Security fixes for
+  the framework now arrive as ordinary update proposals instead of being
+  carried over by hand from the v4 line. Needs Node 22.12, the minimum since
+  v2.76.3.
+
 ## [2.76.7] — 2026-12-26
 
 ### Changed
@@ -7625,6 +7637,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.8]: https://github.com/applypack/applypack/compare/v2.76.7...v2.76.8
 [2.76.7]: https://github.com/applypack/applypack/compare/v2.76.6...v2.76.7
 [2.76.6]: https://github.com/applypack/applypack/compare/v2.76.5...v2.76.6
 [2.76.5]: https://github.com/applypack/applypack/compare/v2.76.4...v2.76.5
