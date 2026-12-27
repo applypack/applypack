@@ -57,3 +57,11 @@ internal single-user dashboard, not a public API.
 - "~10 pages" and "route files mirror page files 1:1": the dashboard serves
   about two dozen pages. `src/web/routes/` holds 18 files and
   `src/web/pages/` holds 33, many of them cards shared between pages.
+
+## Addendum (2026-12-27): hono 5
+
+The dashboard runs on hono 5 since v2.76.8. Nothing this project calls was
+removed or changed: on the same database every page, redirect, error answer
+and header came out the same under 4.13.28 and 5.0.5, byte for byte. hono 5
+needs Node 22.12, which is the minimum here since v2.76.3.
+
