@@ -489,6 +489,21 @@ export function billingHint(billing: AiBilling): string {
   return t(billing === 'plan' ? 'cost.kind.plan' : 'cost.kind.billed');
 }
 
+/**
+ * `billingHint` for a chain: the kind of money of the first engine that can
+ * run here. The chain names its last resort even when nothing is set up
+ * (#559), and "Your plan covers it" under a button no engine can answer told
+ * a new user an AI was connected. With none that can run it says nothing.
+ */
+export function chainBillingHint(
+  chain: readonly AiProviderId[],
+  canRun: (id: AiProviderId) => boolean,
+  billingFor: (id: AiProviderId) => AiBilling,
+): string {
+  const first = chain.find(canRun);
+  return first ? billingHint(billingFor(first)) : '';
+}
+
 /** "$0.12 billed · ≈ $0.30 covered by your plan" — the Details row on a posting; null when nothing was recorded for it. */
 export function jobSpendText(spend: Partial<Record<AiBilling, number>> | null): string | null {
   if (!spend) return null;
