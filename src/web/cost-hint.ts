@@ -1,7 +1,7 @@
-import { billingFacts, getAiEngineEnv } from '../ai-runtime';
+import { billingFacts, getAiEngineEnv, probeAiProviders } from '../ai-runtime';
 import { resolveAiEngine, type AiProviderId } from '../ai-engine';
 import { recentPackSpends, typicalCost } from '../ai-ledger';
-import { billingHint, costHintText, formatUsd, packCostHint } from '../ai-spend';
+import { billingHint, chainBillingHint, costHintText, formatUsd, packCostHint } from '../ai-spend';
 import { taskOf } from '../ai-tasks';
 import { billingOf, type AiBilling, type AiFeature } from '../ai-usage';
 import { t } from '../i18n/t';
@@ -26,11 +26,18 @@ export async function packSpendHint(): Promise<string> {
   return packCostHint(await recentPackSpends()) ?? kindHint('resume-match');
 }
 
-/** What kind of money the engine that answers this feature's task first spends, with no figure. */
+/**
+ * What kind of money this feature's task spends, with no figure: that of the
+ * first engine of its chain the probe finds available — the AI tab's own
+ * reading, so the two never disagree. Nothing while no engine is.
+ */
 async function kindHint(feature: AiFeature): Promise<string> {
   const [settings, keys] = await Promise.all([getSettings(), getAiKeys()]);
-  const first = resolveAiEngine(settings.aiEngine, getAiEngineEnv(keys, settings.openAiBaseUrl)).chainFor(taskOf(feature))[0];
-  return first ? billingHint(billingOf(first, billingFacts(keys, settings.openAiBaseUrl))) : '';
+  const chain = resolveAiEngine(settings.aiEngine, getAiEngineEnv(keys, settings.openAiBaseUrl)).chainFor(taskOf(feature));
+  if (chain.length === 0) return '';
+  const statuses = await probeAiProviders(keys);
+  const facts = billingFacts(keys, settings.openAiBaseUrl);
+  return chainBillingHint(chain, (id) => statuses[id].ok, (id) => billingOf(id, facts));
 }
 
 /**
