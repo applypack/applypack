@@ -1,7 +1,7 @@
 /** @jsxImportSource hono/jsx */
 import type { FC } from 'hono/jsx';
 import { Layout } from '../layout';
-import { Badge, Button, Card, ConfirmAction, Empty, Flash, Hint, PageHeader, Table, Td, Tr, When } from '../ui';
+import { Badge, Button, Card, CompanyName, ConfirmAction, Empty, Flash, Hint, PageHeader, Table, Td, Tr, When } from '../ui';
 import type { FlashMessage } from '../flash';
 import { formatDateShort } from '../format';
 import type { ScreeningSummary } from '../../screening/store';
@@ -51,7 +51,9 @@ export const ScreenListPage: FC<{ screenings: ScreeningSummary[]; flash?: FlashM
                 <a href={`/jobs/${s.jobId}`} class="hover:underline" translate="no">
                   {s.jobTitle}
                 </a>{' '}
-                <span class="text-ink-faint" translate="no">· {s.companyName}</span>
+                <span class="text-ink-faint">
+                  · <CompanyName name={s.companyName} />
+                </span>
               </Td>
               <Td class="tabular-nums">
                 {s.applicants}

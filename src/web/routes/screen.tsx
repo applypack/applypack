@@ -61,6 +61,7 @@ import {
 } from '../../screening/store';
 import { requireEmployerMode } from '../employer-mode';
 import { clearFlashCookie, firstIssue, flashRedirect, parseFlashCookie, refusedField, safeBack, type FlashMessage } from '../flash';
+import { postingFieldLabel } from '../form-refusal';
 import { ScreenListPage } from '../pages/screen-list';
 import { ScreenNewPage } from '../pages/screen-new';
 import { ScreenDetailPage } from '../pages/screen-detail';
@@ -138,7 +139,7 @@ screenRoute.post('/screen', postingUploadLimit, onceGuard(() => 'screen:new', ()
   const form = await c.req.parseBody();
   const parsed = NewScreeningSchema.safeParse(form);
   if (!parsed.success) {
-    return flashRedirect('/screen/new', 'err', t('screenRoute.notStarted', { issue: firstIssue(parsed.error.issues) }), refusedField(c.req.path, parsed.error.issues));
+    return flashRedirect('/screen/new', 'err', t('screenRoute.notStarted', { issue: firstIssue(parsed.error.issues, postingFieldLabel) }), refusedField(c.req.path, parsed.error.issues));
   }
   const f = parsed.data;
 
@@ -844,7 +845,7 @@ async function exportRowsFor(id: number) {
   const meta = {
     title: screening.title,
     jobTitle: screening.job.title,
-    companyName: screening.job.employer ?? screening.job.company.name,
+    companyName: companyForPage(screening.job.employer, screening.job.company),
     gates: rubricOf(screening).criteria.filter((x) => x.mode === 'gate').map((x) => x.label),
     screenedOn: dayIn(screening.createdAt, displayZone()),
   };

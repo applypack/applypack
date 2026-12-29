@@ -14,7 +14,9 @@ test('below xl the job page shows its status actions, then the open tab, then th
   const page = source('job-detail.tsx');
   // The rail is no box of its own below xl, so its two cards take their places among the tab's.
   assert.match(page, /<div class="contents xl:block xl:space-y-4">\s*<JobActions [^>]*\/>\s*<JobRail /);
-  assert.match(page, /const JobActions[\s\S]*?<Card class="order-first min-w-0">/);
+  assert.match(page, /const JobActions[\s\S]*?<Card class="order-first [^"]*">/);
+  // One row there, a stacked card only beside the tab: it stands above what the tab shows (#798).
+  assert.match(page, /const JobActions[\s\S]*?<Card class="[^"]*\bflex\b[^"]*max-xl:py-3 xl:block">/);
   // On the posting tab its own words lead and the classifier follows.
   assert.match(page, /<Card variant="flat" class="order-first [^"]*xl:order-none[^"]*">\s*<SectionTitle>\{t\('job\.description'\)\}/);
   assert.match(page, /<div class="order-last [^"]*xl:order-none[^"]*">\s*<ClassifierCard /);

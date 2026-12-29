@@ -52,6 +52,23 @@ const WATCH_FIELDS: FormFields = {
   alertPolicy: { label: 'watchlist.whatThisCompanyAlertsAbout' },
 };
 
+/** "Add one company" on /companies. */
+const COMPANY_FIELDS: FormFields = {
+  name: { label: 'companies.name' },
+  atsType: { label: 'companies.ats' },
+  atsToken: { label: 'companies.atsTokenSlug' },
+  careerUrl: { label: 'companies.careerUrlOptional' },
+};
+
+const FACT_FIELDS: FormFields = {
+  term: { label: 'resumes.skillOrTool' },
+  decision: { label: 'resumes.doYouHaveIt' },
+};
+
+const KEYWORD_FIELDS: FormFields = {
+  term: { label: 'keyword.column.keyword' },
+};
+
 const labelIn = (fields: FormFields) => (field: string): string | undefined => {
   const key = fields[field]?.label;
   return key ? t(key) : undefined;
@@ -61,6 +78,9 @@ export const scheduleFieldLabel = labelIn(SCHEDULE_FIELDS);
 export const packFieldLabel = labelIn(PACK_FIELDS);
 export const muteFieldLabel = labelIn(MUTE_FIELDS);
 export const watchFieldLabel = labelIn(WATCH_FIELDS);
+export const companyFieldLabel = labelIn(COMPANY_FIELDS);
+export const factFieldLabel = labelIn(FACT_FIELDS);
+export const keywordFieldLabel = labelIn(KEYWORD_FIELDS);
 
 /** The schedule form's input for a field `ScheduleSchema` refused. */
 export function scheduleInput(field: string): string | undefined {

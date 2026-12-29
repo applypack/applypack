@@ -11,11 +11,14 @@ import {
   employerGate,
   employerKey,
   fetchedHiringName,
+  freePastedToken,
   hiringKey,
   hiringName,
   isReapplyChoice,
+  pastedCompanyToken,
   postingForPrompt,
   sourceIsEmployer,
+  UNNAMED_COMPANY,
   withoutMuted,
 } from './employer';
 
@@ -159,5 +162,39 @@ test('a page names who hires and where the row came through as two things (#444)
   for (const atsType of ['GREENHOUSE', 'MANUAL']) {
     assert.deepEqual(companyOnPage(null, { atsType, name: 'Acme' }), { name: 'Acme', via: null }, atsType);
     assert.equal(companyForPage(undefined, { atsType, name: 'Acme' }), 'Acme', atsType);
+  }
+});
+
+test('a paste that names no company names nobody: not to a page, a prompt or a mute (#798)', () => {
+  const unnamed = { atsType: 'MANUAL', name: UNNAMED_COMPANY };
+  assert.equal(hiringName(null, unnamed), null);
+  assert.deepEqual(companyOnPage(null, unnamed), { name: null, via: null });
+  assert.equal(companyForPage(null, unnamed), 'Company not named');
+  assert.equal(companyForPrompt(null, unnamed), COMPANY_NOT_NAMED);
+  for (const name of ['Unknown Company', ' unknown company ']) assert.equal(hiringName(null, { atsType: 'MANUAL', name }), null, name);
+  // A tracked board that is really called that is still its own company.
+  assert.equal(hiringName(null, { atsType: 'LEVER', name: UNNAMED_COMPANY }), UNNAMED_COMPANY);
+});
+
+test("a pasted company's token keeps the alphabet its name is in (#798)", () => {
+  // As it always was: the rows stored under these are found again.
+  assert.equal(pastedCompanyToken('Acme Corp.'), 'acme-corp');
+  assert.equal(pastedCompanyToken('  AT&T / Labs '), 'at-t-labs');
+  // Every one of these was "company": pasted for one, filed under another.
+  assert.equal(pastedCompanyToken('Нова Пошта'), 'нова-пошта');
+  assert.equal(pastedCompanyToken('Монобанк'), 'монобанк');
+  assert.equal(pastedCompanyToken('株式会社メルカリ'), '株式会社メルカリ');
+  assert.notEqual(pastedCompanyToken('!!!'), pastedCompanyToken('???'));
+  assert.equal(pastedCompanyToken('я'.repeat(200)).length, 80);
+});
+
+test('a token held by a row of another name from before #798 is not shared with it', () => {
+  assert.equal(freePastedToken('Acme', null), 'acme');
+  assert.equal(freePastedToken('ACME!', 'Acme'), 'acme', 'one company in two spellings');
+  // "Нова Пошта" was stored under `company`, "Café" under `caf`.
+  for (const [name, holder] of [['Company', 'Нова Пошта'], ['Caf', 'Café']] as const) {
+    const token = freePastedToken(name, holder);
+    assert.match(token, new RegExp(`^${name.toLowerCase()}-.+`));
+    assert.equal(freePastedToken(name.toUpperCase(), holder), token);
   }
 });

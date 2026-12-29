@@ -5,7 +5,7 @@ import { attributeCalls, loadAnswerTimes } from '../../ai-ledger';
 import { laneTimes, TIMED_FEATURES } from '../lane';
 import { z } from 'zod';
 import { prisma } from '../../db';
-import { postingForPrompt } from '../../employer';
+import { postingForPrompt, UNNAMED_COMPANY } from '../../employer';
 import { secondLookTitle } from '../../fingerprint';
 import { hashShortId } from '../../text-utils';
 import { classifyInBackground } from '../../jobs/classify-existing';
@@ -172,7 +172,7 @@ targetRoute.post('/target', resumeUploadLimit('/target'), async (c) => {
     if (needExtract) {
       const facts = await extractPostingFacts(f.description, { calls });
       readTitle = facts?.title ?? null;
-      companyName = companyName || facts?.company || 'Unknown company';
+      companyName = companyName || facts?.company || UNNAMED_COMPANY;
       title = title || facts?.title || fallbackTitle(f.description);
       location = location || facts?.location || '';
       salaryMin = salaryMin ?? facts?.salaryMin ?? undefined;
@@ -215,7 +215,7 @@ targetRoute.post('/target', resumeUploadLimit('/target'), async (c) => {
       );
       created = result.kind === 'created';
       if (result.kind === 'created') classifyInBackground(result.job);
-      job = { id: result.job.id, title: result.job.title, companyName, location: result.job.location, description: result.job.description };
+      job = postingForPrompt(result.job);
     }
     // The extraction read the posting before it had a row: its call is booked to the job it became.
     await attributeCalls(calls, job.id);

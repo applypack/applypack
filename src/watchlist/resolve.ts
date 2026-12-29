@@ -5,7 +5,7 @@ import { getAiKeys, getSettings, getSourceKeys } from '../settings';
 import { aiCrawlerTokens, bindingProviders, resolveAiEngine } from '../ai-engine';
 import { getAiEngineEnv } from '../ai-runtime';
 import { extractAtsToken } from '../text-utils';
-import { checkPostingUrl, fetchPublicUrl } from '../jobs/posting-url';
+import { checkPostingUrl, fetchPublicUrl, PublicUrlError } from '../jobs/posting-url';
 import { bindingTokens, crawlDelayMs, OUR_TOKEN, parseRobots, robotsAllows } from '../robots';
 import { looksLikeFeed } from '../fetchers/feed';
 import { boardHints, declaredJobFeeds, linkedJobFeeds, looksLikeChallenge, wellKnownFeeds } from './scan';
@@ -81,6 +81,8 @@ export interface PageAnswer {
   /** The URL that actually answered, after redirects. */
   url: string;
   body: string;
+  /** Why the public-address guard would not ask, in its own words: a name that resolves into the private range (#798). */
+  guarded?: string;
 }
 
 /** The I/O the ladder needs, injected so the ladder itself is testable. */
@@ -123,6 +125,7 @@ export async function resolveCompanyUrl(
 
   let requests = 0;
   const robotsAnswer = await io.get(`${target.origin}/robots.txt`);
+  if (robotsAnswer.guarded) return { ...base, resolution: { kind: 'refused', reason: robotsAnswer.guarded }, requests };
   requests++;
   const robots = robotsAllows(robotsAnswer.status, robotsAnswer.body, target.pathname, tokens);
   if (!robots.allowed) return { ...base, resolution: { kind: 'refused', reason: robots.reason }, requests };
@@ -132,7 +135,7 @@ export async function resolveCompanyUrl(
   const page = await io.get(target.toString());
   requests++;
   if (page.status === 0) {
-    return { ...base, resolution: { kind: 'refused', reason: t('watchlist.refused.noAnswer') }, requests };
+    return { ...base, resolution: { kind: 'refused', reason: page.guarded ?? t('watchlist.refused.noAnswer') }, requests };
   }
   if (page.status < 200 || page.status >= 300) {
     return {
@@ -278,9 +281,9 @@ export async function liveResolveIo(): Promise<ResolveIo> {
         const resp = await fetchPublicUrl(url, { timeoutMs: FETCH_TIMEOUT_MS });
         return { status: resp.status, url: resp.url || url, body: await resp.text() };
       } catch (err) {
-        // fetchWithRetry throws on every non-2xx; the status is the answer. A
-        // hop the guard refused is no answer at all, like a host that is down.
+        // fetchWithRetry throws on every non-2xx; the status is the answer.
         if (err instanceof HttpError) return { status: err.status, url, body: err.body ?? '' };
+        if (err instanceof PublicUrlError) return { status: 0, url, body: '', guarded: err.message };
         return { status: 0, url, body: '' };
       }
     },

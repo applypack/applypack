@@ -21,14 +21,32 @@ export interface GroupReport {
   dropped: number;
 }
 
+/** The key two spellings of one group's label share. */
+export const groupKey = (label: string): string => label.trim().toLowerCase();
+
+/**
+ * What each group offers, as the table lists it: every term that carries the
+ * label, in the list's own order. The label is the model's name for the group
+ * ("PHP/Laravel/LAMP ecosystem experience") and reads on a row as one more
+ * requirement; the terms are what the posting puts the "or" between (#798).
+ */
+export function groupOptions(keywords: readonly Pick<MatchKeyword, 'term' | 'group'>[]): Map<string, string[]> {
+  const options = new Map<string, string[]>();
+  for (const { term, group } of keywords) {
+    const key = group ? groupKey(group) : '';
+    if (key) options.set(key, [...(options.get(key) ?? []), term]);
+  }
+  return options;
+}
+
 export function reconcileGroups(keywords: MatchKeyword[], brief: PostingBrief | null | undefined): GroupReport {
   const groups = new Map<string, Set<string>>();
   for (const g of brief?.requirement_groups ?? []) {
-    groups.set(g.label.trim().toLowerCase(), new Set(g.options.map(canonicalTerm)));
+    groups.set(groupKey(g.label), new Set(g.options.map(canonicalTerm)));
   }
   let dropped = 0;
   const next = keywords.map((k) => {
-    const label = k.group?.trim().toLowerCase();
+    const label = k.group && groupKey(k.group);
     if (!label) return { ...k, group: null };
     // An anchored term is spelled the way the POSTING spells it, which need
     // not be the brief's spelling of the same option (React ↔ React.js).

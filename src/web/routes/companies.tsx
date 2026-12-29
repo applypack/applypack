@@ -21,7 +21,7 @@ import { activeWatchlistRun } from '../watchlist-runs';
 import { installAiTokens } from '../../watchlist/resolve';
 import { currentSuggestions, waitingSuggestions } from '../source-suggestions';
 import { clearFlashCookie, firstIssue, flashRedirect, parseFlashCookie, refusedField, safeBack } from '../flash';
-import { muteFieldLabel } from '../form-fields';
+import { companyFieldLabel, muteFieldLabel } from '../form-fields';
 import {
   boardUrl,
   buildPreview,
@@ -617,7 +617,7 @@ companiesRoute.post('/companies/new', async (c) => {
       { errors: parsed.error.flatten().fieldErrors },
       'companies/new: validation failed',
     );
-    return flashRedirect('/companies', 'err', t('companies.flash.invalid', { issue: firstIssue(parsed.error.issues) }), {
+    return flashRedirect('/companies', 'err', t('companies.flash.invalid', { issue: firstIssue(parsed.error.issues, companyFieldLabel) }), {
       draft,
       ...refusedField(c.req.path, parsed.error.issues),
     });
@@ -684,16 +684,18 @@ const BLOCKED_TITLES = 3;
 async function blockedLinks(): Promise<BlockedLinks[]> {
   const jobs = await prisma.job.findMany({
     where: { redFlags: { has: APPLY_URL_DANGEROUS } },
-    select: { id: true, title: true, company: { select: { name: true } } },
+    select: { id: true, title: true, company: { select: { name: true, atsType: true } } },
     orderBy: { id: 'desc' },
     take: 500,
   });
-  const bySource = new Map<string, BlockedLinks>();
+  const bySource = new Map<string | null, BlockedLinks>();
   for (const job of jobs) {
-    const row = bySource.get(job.company.name) ?? { source: job.company.name, count: 0, jobs: [] };
+    // Pasted postings are one source, the person: the row each stands in is named after its own company (#798).
+    const source = job.company.atsType === AtsType.MANUAL ? null : job.company.name;
+    const row = bySource.get(source) ?? { source, count: 0, jobs: [] };
     row.count++;
     if (row.jobs.length < BLOCKED_TITLES) row.jobs.push({ id: job.id, title: job.title });
-    bySource.set(job.company.name, row);
+    bySource.set(source, row);
   }
   return [...bySource.values()];
 }

@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { AtsType } from '@prisma/client';
 import { countJobs, isDeadToken, probeAts, robotsRefusal } from './ats-probe';
+import { HttpError } from './http';
+import { PublicUrlError } from './jobs/posting-url';
 
 /**
  * A manually added feed or careers page fetches the user's own host, so
@@ -53,6 +55,20 @@ describe('robotsRefusal', () => {
       })) ?? '',
       /robots\.txt/i,
     );
+  });
+});
+
+describe('robotsRefusal, when robots.txt was not read', () => {
+  const failing = (err: Error) => ({ aiTokens: [], fetchRobots: async () => Promise.reject(err) });
+
+  it('hands on the public-address guard’s own sentence (#798)', async () => {
+    const guard = new PublicUrlError('Only public posting URLs can be fetched.');
+    assert.equal(await robotsRefusal('https://intranet.example.com/jobs', failing(guard)), guard.message);
+  });
+
+  it('reads a status as the answer, and a silent host as a robots.txt nobody could read', async () => {
+    assert.equal(await robotsRefusal('https://example.com/jobs', failing(new HttpError('HTTP 404', 404, 'https://example.com/robots.txt'))), null);
+    assert.match((await robotsRefusal('https://example.com/jobs', failing(new Error('fetch failed')))) ?? '', /Could not read that site's robots\.txt/);
   });
 });
 

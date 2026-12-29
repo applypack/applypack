@@ -1,5 +1,6 @@
 import { applyFacts, canonicalTerm, type FactLike } from './facts';
 import { anchorStatuses } from './keyword-anchor';
+import { groupKey } from './keyword-group';
 import type { KeywordMatcher } from './keyword-matcher';
 import { effectiveKeywords } from './keyword-overrides';
 import type { MatchKeyword } from './prompts';
@@ -88,8 +89,4 @@ export function coverage(
     .sort((a, b) => b.missing - a.missing || b.must - a.must || a.term.localeCompare(b.term))
     .slice(0, MAX_TERMS);
   return { postings: tables.length, terms };
-}
-
-function groupKey(group: string): string {
-  return group.trim().toLowerCase();
 }

@@ -7,7 +7,8 @@ import { addKeyword, editKeyword, type EditResult } from '../../resume/keyword-o
 import { readKeywords, type MatchKeyword } from '../../resume/prompts';
 import { REQUIREMENT_LEVELS, type RequirementLevel } from '../../resume/score';
 import { getMatch, rescoreMatchKeywords } from '../../resume/store';
-import { flashRedirect, safeBack } from '../flash';
+import { firstIssue, flashRedirect, refusedField, safeBack } from '../flash';
+import { keywordFieldLabel } from '../form-fields';
 import type { MessageKey } from '../../i18n/catalog';
 import { t } from '../../i18n/t';
 
@@ -62,10 +63,16 @@ keywordsRoute.post('/jobs/:id/matches/:matchId/keywords', async (c) => {
   const id = idParam(c.req.param('id'));
   const matchId = idParam(c.req.param('matchId'));
   if (!Number.isFinite(id) || !Number.isFinite(matchId)) return c.text(t('http.badId'), 400);
-  const parsed = KeywordFormSchema.safeParse(await c.req.parseBody());
-  if (!parsed.success) return c.text(t('http.badKeywordEdit'), 400);
+  const sent = await c.req.parseBody();
+  const back = safeBack(sent.back, `/jobs/${id}?match=${matchId}#resume-match`);
+  const parsed = KeywordFormSchema.safeParse(sent);
+  if (!parsed.success) {
+    const { issues } = parsed.error;
+    // A term of nothing but spaces passes the browser's own check (#798). What no form here sends stays a 400.
+    if (issues[0]?.path[0] !== 'term') return c.text(t('http.badKeywordEdit'), 400);
+    return flashRedirect(back, 'err', t('flash.formRefused', { issue: firstIssue(issues, keywordFieldLabel) }), refusedField(c.req.path, issues));
+  }
   const form = parsed.data;
-  const back = safeBack(form.back, `/jobs/${id}?match=${matchId}#resume-match`);
 
   const existing = await getMatch(matchId);
   if (!existing || existing.jobId !== id) return c.text(t('http.notFound'), 404);

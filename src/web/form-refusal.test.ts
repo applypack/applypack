@@ -27,3 +27,8 @@ test('any other refusal names its field in the page\'s words (#682)', () => {
   );
   assert.match(refusal({ jobMode: 'new', description: 'x'.repeat(60_001) }, ['description']), /^Job description: At most 60,000 characters\./);
 });
+
+test("the salary a pasted posting is refused for reads as the salary, not the schema's own name (#798)", () => {
+  const issues = [{ path: ['salaryMin'], message: 'Must be more than 0', code: 'custom' }];
+  assert.equal(launcherRefusal(issues, 'Pick one.', []), 'Salary: Must be more than 0. Nothing was sent; fix that field and try again.');
+});

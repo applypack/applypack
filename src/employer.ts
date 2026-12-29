@@ -7,10 +7,13 @@
  */
 
 import { t } from './i18n/t';
+import { hashShortId } from './text-utils';
 import { bringsRows, sourceFamily } from './web/source-groups';
 
 /** Longer than any company name a feed sends; a longer field is not a name. */
 const MAX_EMPLOYER_CHARS = 120;
+/** How much of a pasted company's name its token keeps. */
+const MAX_TOKEN_CHARS = 80;
 
 /**
  * Legal forms dropped from the END of a name, as the words they normalise to:
@@ -89,9 +92,50 @@ export function sourceIsEmployer(atsType: string): boolean {
   return atsType === 'MANUAL' || (sourceFamily(atsType) !== 'aggregator' && !bringsRows(atsType));
 }
 
+/**
+ * What a paste is stored under when neither the person nor the posting named
+ * a company. Every such paste shares the one row, so the name is nobody's
+ * (#798): it is never shown as the employer, told to a model, or given a key
+ * to mute — a mute on it hid every other paste nobody named.
+ */
+export const UNNAMED_COMPANY = 'Unknown company';
+
+/** The source's own name where the source is who hires; null for a listing of many employers and for the pastes that name nobody. */
+function sourceAsEmployer(source: { name: string; atsType: string }): string | null {
+  // Typed by hand in another letter case it is the same row: one token holds them all.
+  if (source.atsType === 'MANUAL' && source.name.trim().toLowerCase() === UNNAMED_COMPANY.toLowerCase()) return null;
+  return sourceIsEmployer(source.atsType) ? source.name : null;
+}
+
+/**
+ * A pasted posting's company as its source's token: "Acme Corp." →
+ * "acme-corp", in the letters the name is written in. Latin letters alone
+ * made every name in another alphabet one token, and a posting pasted for one
+ * company was filed under another (#798). A name with no letter and no digit
+ * keeps itself.
+ */
+export function pastedCompanyToken(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+  return [...(slug || name.trim() || 'company')].slice(0, MAX_TOKEN_CHARS).join('');
+}
+
+/**
+ * The token a pasted company is stored under when `holder` is the name on the
+ * row that has it already. A row from before #798 holds a token its own name
+ * no longer gives ("Нова Пошта" holds `company`): it keeps it, and the company
+ * whose token it is gets one of its own instead of that row.
+ */
+export function freePastedToken(name: string, holder: string | null): string {
+  const token = pastedCompanyToken(name);
+  return holder === null || pastedCompanyToken(holder) === token ? token : `${token}-${hashShortId(name.toLowerCase())}`;
+}
+
 /** Who hires, as a page names them: the aggregator's employer, else the source when it is the employer; null when nobody said. */
 export function hiringName(employer: string | null, source: { name: string; atsType: string }): string | null {
-  return employer ?? (sourceIsEmployer(source.atsType) ? source.name : null);
+  return employer ?? sourceAsEmployer(source);
 }
 
 /**

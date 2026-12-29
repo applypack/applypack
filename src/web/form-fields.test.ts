@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ScheduleSchema } from '../user-schedule';
 import { packSettingsFromForm } from '../pack/settings';
 import { firstIssue, refusedField } from './flash';
-import { muteFieldLabel, packFieldLabel, scheduleFieldLabel, scheduleInput, watchFieldLabel } from './form-fields';
+import { companyFieldLabel, factFieldLabel, keywordFieldLabel, muteFieldLabel, packFieldLabel, scheduleFieldLabel, scheduleInput, watchFieldLabel } from './form-fields';
 import { withLocale } from '../i18n/locale';
 
 const SCHEDULE = {
@@ -40,4 +40,10 @@ test('the pack form, the mute and the watchlist row name their fields as their p
   if (!pack.ok) assert.equal(firstIssue(pack.issues, packFieldLabel), 'Fit at least: Must be 50 or more');
   assert.equal(firstIssue([{ path: ['name'], message: 'At least 1 character' }], muteFieldLabel), 'Company: At least 1 character');
   assert.equal(firstIssue([{ path: ['checkEvery'], message: 'Pick one' }], watchFieldLabel), 'How often this company is checked: Pick one');
+});
+
+test('the company, fact and keyword forms name their fields as their pages do (#798)', () => {
+  assert.equal(firstIssue([{ path: ['atsType'], message: 'Pick one' }], companyFieldLabel), 'ATS: Pick one');
+  assert.equal(firstIssue([{ path: ['term'], message: 'At least 1 character' }], factFieldLabel), 'Skill or tool: At least 1 character');
+  assert.equal(firstIssue([{ path: ['term'], message: 'At least 1 character' }], keywordFieldLabel), 'Keyword: At least 1 character');
 });

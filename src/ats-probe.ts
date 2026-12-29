@@ -1,7 +1,7 @@
 import { AtsType } from '@prisma/client';
 import { fetchWithRetry, HttpError } from './http';
 import { t } from './i18n/t';
-import { fetchPublicUrl } from './jobs/posting-url';
+import { fetchPublicUrl, PublicUrlError } from './jobs/posting-url';
 import { douFeedUrl } from './fetchers/dou';
 import { djinniFeedUrl } from './fetchers/djinni';
 import { jobTechProbeUrl, parseJobTechTotal } from './fetchers/jobtech';
@@ -26,7 +26,7 @@ export interface ProbeResult {
   status?: number;
 }
 
-/** One robots.txt answer, reduced to what `robotsAllows` reads. A failure is a 0. */
+/** One robots.txt answer, reduced to what `robotsAllows` reads. */
 export interface RobotsAnswer {
   status: number;
   body: string;
@@ -42,7 +42,7 @@ export interface ProbeOptions {
    * less than we may, never more.
    */
   aiTokens?: readonly string[];
-  /** Injected so the refusal is testable without a network. */
+  /** Injected so the refusal is testable without a network; throws as `fetchPublicUrl` does. */
   fetchRobots?: (url: string) => Promise<RobotsAnswer>;
 }
 
@@ -68,21 +68,22 @@ export async function robotsRefusal(
   opts: ProbeOptions,
 ): Promise<string | null> {
   const origin = new URL(url);
-  const read = opts.fetchRobots ?? liveRobotsRead;
-  const answer = await read(`${origin.origin}/robots.txt`);
+  let answer: RobotsAnswer;
+  try {
+    answer = await (opts.fetchRobots ?? liveRobotsRead)(`${origin.origin}/robots.txt`);
+  } catch (err) {
+    // The name resolves into the private range: nothing was asked, and the guard's own sentence says so (#798).
+    if (err instanceof PublicUrlError) return err.message;
+    // fetchWithRetry throws on every non-2xx; the status is the answer.
+    answer = err instanceof HttpError ? { status: err.status, body: err.body ?? '' } : { status: 0, body: '' };
+  }
   const verdict = robotsAllows(answer.status, answer.body, origin.pathname, bindingTokens(opts.aiTokens));
   return verdict.allowed ? null : verdict.reason;
 }
 
 async function liveRobotsRead(url: string): Promise<RobotsAnswer> {
-  try {
-    const resp = await fetchPublicUrl(url, { timeoutMs: 8_000 });
-    return { status: resp.status, body: await resp.text() };
-  } catch (err) {
-    // fetchWithRetry throws on every non-2xx; the status is the answer.
-    if (err instanceof HttpError) return { status: err.status, body: err.body ?? '' };
-    return { status: 0, body: '' };
-  }
+  const resp = await fetchPublicUrl(url, { timeoutMs: 8_000 });
+  return { status: resp.status, body: await resp.text() };
 }
 
 /**

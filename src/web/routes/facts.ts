@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { applyFacts, FACT_ANSWERS } from '../../resume/facts';
 import { readKeywords } from '../../resume/prompts';
 import { deleteFact, rescoreMatchKeywords, upsertFact } from '../../resume/store';
-import { flashRedirect, safeBack } from '../flash';
+import { firstIssue, flashRedirect, refusedField, safeBack } from '../flash';
+import { factFieldLabel } from '../form-fields';
 import { t } from '../../i18n/t';
 
 /*
@@ -23,8 +24,14 @@ const FactFormSchema = z.object({
 export const factsRoute = new Hono();
 
 factsRoute.post('/facts', async (c) => {
-  const parsed = FactFormSchema.safeParse(await c.req.parseBody());
-  if (!parsed.success) return c.text(t('http.badFact'), 400);
+  const form = await c.req.parseBody();
+  const parsed = FactFormSchema.safeParse(form);
+  if (!parsed.success) {
+    const { issues } = parsed.error;
+    // A term of nothing but spaces passes the browser's own check (#798). What no form here sends stays a 400.
+    if (issues[0]?.path[0] !== 'term') return c.text(t('http.badFact'), 400);
+    return flashRedirect(safeBack(form.back, '/resumes'), 'err', t('flash.formRefused', { issue: firstIssue(issues, factFieldLabel) }), refusedField(c.req.path, issues));
+  }
   const f = parsed.data;
   const back = safeBack(f.back, '/resumes');
   const note = f.note.trim().slice(0, 300) || null;

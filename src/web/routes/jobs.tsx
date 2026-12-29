@@ -109,7 +109,7 @@ import { setCoverAngles } from '../../settings';
 import { stageChangeEvent, type StageEventData } from '../stage-events';
 import { findMute, mutedKeys } from '../../jobs/employer-store';
 import { beginScoreUnscored, loadUnscored, PAGE_SCORE_BATCH } from '../score-run';
-import { companyForPage, companyForPrompt, employerKey, hiringName, postingForPrompt, withoutMuted } from '../../employer';
+import { companyForPage, companyForPrompt, employerKey, hiringName, postingForPrompt, UNNAMED_COMPANY, withoutMuted } from '../../employer';
 import { preferredPlaces } from '../place-line';
 import { t } from '../../i18n/t';
 
@@ -382,8 +382,6 @@ const PastedJobSchema = ManualJobSchema.extend({
   companyName: z.string().trim().max(MAX_FIELD_CHARS).default(''),
   title: z.string().trim().max(MAX_FIELD_CHARS).default(''),
 });
-/** What a posting that names no employer is stored under — Tailor resume's own word for it. */
-const UNKNOWN_COMPANY = 'Unknown company';
 
 jobsRoute.post('/jobs/new', async (c) => {
   const body = await c.req.parseBody();
@@ -404,7 +402,7 @@ jobsRoute.post('/jobs/new', async (c) => {
   const facts = typed.companyName && typed.title ? null : await extractPostingFacts(typed.description);
   const result = await createManualJob({
     ...typed,
-    companyName: typed.companyName || facts?.company || UNKNOWN_COMPANY,
+    companyName: typed.companyName || facts?.company || UNNAMED_COMPANY,
     title: typed.title || facts?.title || fallbackTitle(typed.description),
     location: typed.location || facts?.location || '',
     salaryMin: typed.salaryMin ?? facts?.salaryMin ?? undefined,
@@ -594,7 +592,7 @@ jobsRoute.get('/jobs/:id', async (c) => {
   const selectedSummaryGuide = selected
     ? await summaryGuideFor(
         selected,
-        await storedBriefFor({ id: job.id, title: job.title, companyName: job.employer ?? job.company.name, location: job.location, description: job.description }),
+        await storedBriefFor({ id: job.id, title: job.title, companyName: hiringName(job.employer, job.company) ?? '', location: job.location, description: job.description }),
         job.title,
       )
     : null;
@@ -669,7 +667,7 @@ jobsRoute.get('/jobs/:id', async (c) => {
         selected: selectedLetter,
         hasCompanyFacts: Boolean(verifications[0]?.companySnapshot?.trim()),
         angles: readCoverAngles(settings.coverAngles),
-        addressee: addresseeFromVerification(verifications[0]?.evidence, job.employer ?? job.company.name),
+        addressee: addresseeFromVerification(verifications[0]?.evidence, hiring ?? ''),
         quickCheck,
         costHint: costHintText(letterCost),
       }}
@@ -1142,7 +1140,7 @@ jobsRoute.get('/jobs/:id/cover/:letterId/file/:fmt', async (c) => {
   const [job, resume] = await Promise.all([
     prisma.job.findUnique({
       where: { id },
-      include: { company: { select: { name: true } } },
+      include: { company: { select: { name: true, atsType: true } } },
     }),
     getResume(letter.resumeId),
   ]);
@@ -1150,7 +1148,7 @@ jobsRoute.get('/jobs/:id/cover/:letterId/file/:fmt', async (c) => {
 
   const text = letter.editedText ?? letter.text;
   const slug =
-    (job.employer ?? job.company.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') ||
+    (hiringName(job.employer, job.company) ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') ||
     'company';
   // The sender and the date on top, on the paper the posting's country prints on (#581).
   const paper = letterPaper(job.countries);
@@ -1199,13 +1197,13 @@ jobsRoute.post('/jobs/:id/cover/:letterId', async (c) => {
     text,
     sources: coverGateSources(evidence, {
       title: job.title,
-      companyName: job.employer ?? job.company.name,
+      companyName: hiringName(job.employer, job.company) ?? '',
       location: job.location,
       description: job.description,
     }, snapshot),
     facts,
     // The greeting's words are not claims: the person it was generated for, and the company (cover-letter.ts).
-    addressee: [letter.addressee, job.employer ?? job.company.name].filter(Boolean).join(' '),
+    addressee: [letter.addressee, hiringName(job.employer, job.company)].filter(Boolean).join(' '),
     resume: evidence,
   });
   const reverted = text === letter.text;
@@ -1246,7 +1244,7 @@ jobsRoute.get('/jobs/:id/target', async (c) => {
   }
   const resume = await getResume(match.resumeId);
   if (!resume) return c.text(t('http.notFound'), 404);
-  const jobInput = { id: job.id, title: job.title, companyName: job.employer ?? job.company.name, location: job.location, description: job.description };
+  const jobInput = { id: job.id, title: job.title, companyName: hiringName(job.employer, job.company) ?? '', location: job.location, description: job.description };
   // What the posting itself carried (§17): with little to go on, the page says
   // so rather than letting inferred advice read like the employer's demands —
   // and, from the same stored reading, whether its sector is one this resume

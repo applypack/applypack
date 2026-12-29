@@ -1,10 +1,10 @@
-import { JobStatus, Prisma, type Job, type Profile } from '@prisma/client';
+import { AtsType, JobStatus, Prisma, type Job, type Profile } from '@prisma/client';
 import { isUniqueViolation, prisma } from '../db';
 import { config } from '../config';
 import { logger } from '../logger';
 import { createLimiter } from '../concurrency';
 import { anyBaseFilterReason } from '../filter';
-import { COMPANY_NOT_NAMED, employerGate, fetchedHiringName, hiringKey } from '../employer';
+import { COMPANY_NOT_NAMED, employerGate, fetchedHiringName, hiringKey, hiringName } from '../employer';
 import { t } from '../i18n/t';
 import { loadEmployerRules } from './employer-store';
 import { dismissedKeys } from './dismissed-store';
@@ -533,7 +533,7 @@ export async function processNormalizedJobs(
           redFlags: created.redFlags,
           summary: created.summary ?? '',
           crossListedAt: crossListing
-            ? await companyNameOfJob(crossListing.job.id)
+            ? await listingNameOfJob(crossListing.job.id)
             : null,
           // One alert per posting. With a single search running, naming it
           // adds nothing and the message stays exactly what it is today; with
@@ -632,14 +632,17 @@ export async function loadRecentFingerprints(): Promise<FingerprintedJob[]> {
   return rows.map((r) => ({ ...r, descriptionSimhash: fromDbBigInt(r.descriptionSimhash) }));
 }
 
-/** Company of an already-stored job — only read when a cross-listing hits, so
+/** Where an already-stored job is listed, by its source's name — only read when a cross-listing hits, so
  *  the window scan itself stays a narrow read. */
-async function companyNameOfJob(jobId: number): Promise<string | null> {
+async function listingNameOfJob(jobId: number): Promise<string | null> {
   const row = await prisma.job.findUnique({
     where: { id: jobId },
-    select: { company: { select: { name: true } } },
+    select: { employer: true, company: { select: { name: true, atsType: true } } },
   });
-  return row?.company.name ?? null;
+  if (!row) return null;
+  // A paste that names no company is listed nowhere the user could look for by name (#798).
+  const unnamedPaste = row.company.atsType === AtsType.MANUAL && hiringName(row.employer, row.company) === null;
+  return unnamedPaste ? t('notify.alert.pasted') : row.company.name;
 }
 
 /** State shared by every persist of one call: the batch stats and the

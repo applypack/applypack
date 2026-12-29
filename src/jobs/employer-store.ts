@@ -6,6 +6,7 @@ import {
   cleanEmployer,
   employerFromDescription,
   employerKey,
+  hiringName,
   sourceIsEmployer,
   type EmployerRules,
 } from '../employer';
@@ -101,7 +102,7 @@ export async function fillEmployerKeys(): Promise<void> {
   const companies = await prisma.company.findMany({ select: { id: true, name: true, atsType: true } });
   let filled = 0;
   for (const company of companies.filter((c) => sourceIsEmployer(c.atsType))) {
-    const key = employerKey(company.name);
+    const key = employerKey(hiringName(null, company) ?? '');
     if (key === null) continue;
     const { count } = await prisma.job.updateMany({ where: { companyId: company.id, employerKey: null }, data: { employerKey: key } });
     filled += count;

@@ -4,6 +4,41 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.10] — 2026-12-29
+
+### Changed
+- **The keyword table, the list of comparisons and the muted companies fit a
+  phone.** None of them scrolls sideways any more: where a keyword was found
+  and the note about it stand under the keyword, and what a narrow screen has
+  no room for moves under the name.
+- **A requirement met by any of several skills says which.** A row the
+  posting words as "LEMP or PHP/Laravel/LAMP ecosystem experience" now reads
+  "any of: LEMP, LAMP, PHP/Laravel".
+- **The job page starts higher on a middle-sized screen.** The status and
+  "Applied with" take one row above the tab instead of a stack of cards.
+
+### Fixed
+- **A posting you pasted says so.** When its link is blocked, the notice and
+  Companies → Blocked links called the posting's own company its source; they
+  now say that you pasted it.
+- **A paste that names no company is nobody's.** Such pastes share one
+  "Unknown company", so muting it from one job hid all of them. They read
+  "Company not named" now, have nothing to mute, and a mute made that way is
+  lifted by the update.
+- **Pasted companies with names outside the Latin alphabet are kept apart.**
+  "Монобанк" was filed under the first such company pasted before it, "Нова
+  Пошта" for example. Postings already filed together stay as they are:
+  nothing on record says which company they came from.
+- **A site at a private address is refused with the reason.** Adding a feed
+  or a careers page whose name leads to an address inside your network said
+  "Could not read that site's robots.txt (HTTP no answer)".
+- **A refused form answers with a page.** "Bad fact", "Invalid status" and
+  "Unknown stage" were a few words on a white page. And a message that names
+  a field names it as the page does: "ATS", not "atsType".
+- **A button's spoken name holds the words it shows.** "Check now" on the
+  watchlist was called "Check Acme now", and the Active / Disabled switch of
+  a company only by what it does, so voice control could not find them.
+
 ## [2.76.9] — 2026-12-27
 
 ### Fixed
@@ -7648,6 +7683,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.10]: https://github.com/applypack/applypack/compare/v2.76.9...v2.76.10
 [2.76.9]: https://github.com/applypack/applypack/compare/v2.76.8...v2.76.9
 [2.76.8]: https://github.com/applypack/applypack/compare/v2.76.7...v2.76.8
 [2.76.7]: https://github.com/applypack/applypack/compare/v2.76.6...v2.76.7

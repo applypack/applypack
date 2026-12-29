@@ -1,6 +1,6 @@
 /** @jsxImportSource hono/jsx */
 import { Hono } from 'hono';
-import { companyForPrompt } from '../../employer';
+import { postingForPrompt, UNNAMED_COMPANY } from '../../employer';
 import { z } from 'zod';
 import { prisma } from '../../db';
 import { attributeCalls } from '../../ai-ledger';
@@ -165,7 +165,7 @@ letterRoute.post('/letter', resumeUploadLimit('/letter'), async (c) => {
         where: { id },
         include: { company: { select: { name: true, atsType: true } } },
       });
-      return { id: row.id, title: row.title, companyName: companyForPrompt(row.employer, row.company), location: row.location, description: row.description, url: row.url, postedAt: row.postedAt };
+      return { ...postingForPrompt(row), url: row.url, postedAt: row.postedAt };
     };
 
     if (existingJob) {
@@ -203,7 +203,7 @@ letterRoute.post('/letter', resumeUploadLimit('/letter'), async (c) => {
           if (fetchUrl) updateRun(run.id, { stage: 'extract' });
           const facts = await extractPostingFacts(description, { calls });
           readTitle = facts?.title ?? null;
-          companyName = companyName || facts?.company || 'Unknown company';
+          companyName = companyName || facts?.company || UNNAMED_COMPANY;
           title = title || facts?.title || fallbackTitle(description);
           location = facts?.location || '';
           salaryMin = facts?.salaryMin ?? undefined;
@@ -221,7 +221,7 @@ letterRoute.post('/letter', resumeUploadLimit('/letter'), async (c) => {
           // "Re-classify" on the job page fills it in later, for free time.
           const result = await createManualJob(
             {
-              companyName: companyName || 'Unknown company',
+              companyName: companyName || UNNAMED_COMPANY,
               title: title || fallbackTitle(description),
               url: jobUrl,
               location,
@@ -231,15 +231,7 @@ letterRoute.post('/letter', resumeUploadLimit('/letter'), async (c) => {
             },
             { classify: false },
           );
-          job = {
-            id: result.job.id,
-            title: result.job.title,
-            companyName: companyName || 'Unknown company',
-            location: result.job.location,
-            description: result.job.description,
-            url: result.job.url,
-            postedAt: result.job.postedAt,
-          };
+          job = { ...postingForPrompt(result.job), url: result.job.url, postedAt: result.job.postedAt };
           updateRun(run.id, { jobId: job.id });
         }
         // The extraction read the posting before it had a row: its call is booked to the job it became.

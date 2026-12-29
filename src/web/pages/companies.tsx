@@ -69,7 +69,8 @@ interface CompanyRow {
 
 /** A source and the postings whose link was blocked (ADR 0068). */
 export interface BlockedLinks {
-  source: string;
+  /** The source's name; null for the postings the person pasted. */
+  source: string | null;
   count: number;
   jobs: Array<{ id: number; title: string }>;
 }
@@ -168,11 +169,11 @@ const CompaniesTable: FC<{ rows: CompanyRow[] }> = ({ rows }) => (
               </Td>
               <Td>
                 <ActionForm action={`/companies/${c.id}/toggle-active`} hidden={{ on: c.active ? '0' : '1' }}>
-                  {/* The badge shows the state; the button's name says the action and the company (A11Y-4). */}
+                  {/* The badge shows the state; the button's name opens with it (WCAG 2.5.3, #798), then the action and the company (A11Y-4). */}
                   <button
                     type="submit"
                     class="cursor-pointer rounded-full"
-                    aria-label={t(c.active ? 'companies.disableNamed' : 'companies.enableNamed', { name: c.name })}
+                    aria-label={t(c.active ? 'companies.activeNamed' : 'companies.inactiveNamed', { name: c.name })}
                     title={t(c.active ? 'companies.disableNamed' : 'companies.enableNamed', { name: c.name })}
                   >
                     <Badge tone={c.active ? 'ok' : 'neutral'}>
@@ -226,8 +227,8 @@ const BlockedLinksCard: FC<{ rows: BlockedLinks[] }> = ({ rows }) => {
         {rows.map((r) => (
           <div class="rounded-lg border border-line bg-surface-raised px-4 py-3">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-label text-ink" translate="no">
-                {r.source}
+              <span class="text-label text-ink" translate={r.source === null ? undefined : 'no'}>
+                {r.source ?? t('companies.blocked.pasted')}
               </span>
               <span class="text-note text-ink-muted">{t('companies.blocked.count', { n: r.count })}</span>
             </div>

@@ -30,7 +30,7 @@ function io(stub: Stub): ResolveIo & { asked: string[]; probed: string[] } {
     async get(url) {
       asked.push(url);
       const hit = stub.pages?.[url];
-      return { status: hit?.status ?? 404, url: hit?.url ?? url, body: hit?.body ?? '' };
+      return { status: hit?.status ?? 404, url: hit?.url ?? url, body: hit?.body ?? '', guarded: hit?.guarded };
     },
     async probe(atsType, atsToken) {
       probed.push(`${atsType}:${atsToken}`);
@@ -505,5 +505,13 @@ describe('refusals', () => {
     const stub = io({ pages: { 'https://acme.com/robots.txt': { status: 404 }, 'https://acme.com/careers': { status: 0 } } });
     const r = await resolveCompanyUrl(paste('https://acme.com/careers'), stub);
     assert.match((r.resolution as { reason: string }).reason, /did not answer/);
+  });
+
+  it('says why a name that resolves to a private address was not asked, and asks nothing more (#798)', async () => {
+    const guarded = 'Only public posting URLs can be fetched.';
+    const stub = io({ pages: { 'https://intranet.example.com/robots.txt': { status: 0, guarded } } });
+    const r = await resolveCompanyUrl(paste('https://intranet.example.com/careers'), stub);
+    assert.deepEqual(r.resolution, { kind: 'refused', reason: guarded });
+    assert.deepEqual(stub.asked, ['https://intranet.example.com/robots.txt']);
   });
 });

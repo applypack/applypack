@@ -17,9 +17,12 @@ const POSTING_FIELD_LABEL: Record<string, MessageKey> = {
   location: 'common.location',
   description: 'job.new.jobDescription',
   resumeText: 'letter.start.resumeText',
+  salaryMin: 'job.salary',
+  salaryMax: 'job.salary',
+  jobId: 'job.picker.job',
 };
 
-function postingFieldLabel(field: string): string | undefined {
+export function postingFieldLabel(field: string): string | undefined {
   const key = POSTING_FIELD_LABEL[field];
   return key ? t(key) : undefined;
 }
