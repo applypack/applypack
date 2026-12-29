@@ -9,6 +9,7 @@ import { AI_PLAN_HIDE, AI_PLAN_WIDTHS } from './pages/ai-plan';
 import { ADDED_WIDTHS, PACK_HIDE, PACK_WIDTHS, UNRESOLVED_WIDTHS } from './pages/starter-pack';
 import { KEYWORD_HIDE, KEYWORD_WIDTHS } from './pages/resume-match-card';
 import { COMPARISON_HIDE, COMPARISON_WIDTHS } from './pages/resume-detail';
+import { MUTE_HIDE, MUTE_WIDTHS } from './pages/muted-companies';
 
 test('a column hidden below a breakpoint hides its header and its cells from the same declaration', () => {
   const hide = ['', 'xl', 'lg', '', 'sm', 'sm', ''] as const;
@@ -135,6 +136,13 @@ const SCORE_HEADER_PX = 105;
 const DRAFT_VERSION_PX = 87;
 /** When a comparison ran, relative: the French "il y a 12 min". */
 const RELATIVE_TIME_PX = 86;
+/** The Unmute button, widest in German: "Stummschaltung aufheben". Below sm it wraps, and its widest word is what it needs. */
+const UNMUTE_PX = 188;
+const UNMUTE_WORD_PX = 125;
+/** Over the postings a mute hides, widest in German: "Ausgeblendet". */
+const HIDDEN_HEADER_PX = 88;
+/** What a muted company's name keeps on a 320 px phone: any language's "Company" but the German, which hyphenates. */
+const MUTED_NAME_PX = 65;
 
 test('the watchlist keeps both selects, and its buttons, in columns at least as wide as they are, at every width (#537)', () => {
   for (const at of BREAKPOINTS) {
@@ -229,5 +237,15 @@ test("a resume's comparisons keep the job and its score in their card at every w
     if (company != null) assert.ok(company >= COMPANY_HEADER_PX, `at ${where(at)} width the company gets ${Math.round(company)} px`);
     if (version != null) assert.ok(version >= DRAFT_VERSION_PX, `at ${where(at)} width the version gets ${Math.round(version)} px`);
     if (when != null) assert.ok(when >= RELATIVE_TIME_PX, `at ${where(at)} width the date gets ${Math.round(when)} px`);
+  }
+});
+
+test('the muted companies keep the name and Unmute in their card at every width (#798)', () => {
+  for (const at of BREAKPOINTS) {
+    const [company, why, , hidden, unmute] = room(MUTE_WIDTHS, MUTE_HIDE, at, CARD_INSET);
+    assert.ok(company! >= (at === '' ? MUTED_NAME_PX : COMPANY_HEADER_PX), `at ${where(at)} width the company gets ${Math.round(company!)} px`);
+    assert.ok(unmute! >= (at === '' ? UNMUTE_WORD_PX : UNMUTE_PX), `at ${where(at)} width Unmute gets ${Math.round(unmute!)} px`);
+    if (hidden != null) assert.ok(hidden >= HIDDEN_HEADER_PX, `at ${where(at)} width the hidden postings get ${Math.round(hidden)} px`);
+    if (why != null) assert.ok(why >= COMPANY_HEADER_PX, `at ${where(at)} width the reason gets ${Math.round(why)} px`);
   }
 });

@@ -7,10 +7,10 @@ All notable changes to this project are documented here. The format follows
 ## [2.76.10] — 2026-12-29
 
 ### Changed
-- **The keyword table and the list of comparisons fit a phone.** Neither
-  scrolls sideways any more: where a keyword was found and the note about it
-  stand under the keyword, and what a narrow screen has no room for moves
-  under the name.
+- **The keyword table, the list of comparisons and the muted companies fit a
+  phone.** None of them scrolls sideways any more: where a keyword was found
+  and the note about it stand under the keyword, and what a narrow screen has
+  no room for moves under the name.
 - **A requirement met by any of several skills says which.** A row the
   posting words as "LEMP or PHP/Laravel/LAMP ecosystem experience" now reads
   "any of: LEMP, LAMP, PHP/Laravel".

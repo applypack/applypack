@@ -2,6 +2,7 @@
 import type { FC } from 'hono/jsx';
 import { ActionForm, Button, Card, Field, Hint, Input, SectionTitle, Table, Td, Tr } from '../ui';
 import { formatDate } from '../format';
+import type { HideBelow } from '../table-hide';
 import { formatNumber } from '../../i18n/format';
 import { t } from '../../i18n/t';
 
@@ -18,6 +19,14 @@ export interface MutedRow {
 const BACK = '/companies#muted';
 
 /**
+ * The company and the reason share what the other three leave. Below lg the
+ * reason rides under the company's name; a phone keeps the name and Unmute.
+ * table-hide.test.ts holds the widths to what the columns carry.
+ */
+export const MUTE_WIDTHS = ['', '', 'w-[12rem]', 'w-[8.5rem]', 'w-[9.5rem] sm:w-[14rem]'] as const;
+export const MUTE_HIDE: HideBelow = ['', 'lg', 'xl', 'sm', ''];
+
+/**
  * The companies the user does not want to see, and a way to mute one by name
  * — a company met on a job board before any posting of theirs arrived here.
  */
@@ -29,18 +38,28 @@ export const MutedCompaniesSection: FC<{ rows: MutedRow[] }> = ({ rows }) => (
         {t('mute.aMutedCompanysNewPostings')}
       </Hint>
       {rows.length > 0 && (
-        <div class="mt-4 overflow-x-auto">
-          <Table caption={t('mute.mutedCompanies')} columns={[t('common.company'), t('mute.col.why'), t('mute.col.since'), t('mute.col.hidden'), '']}>
+        <div class="mt-4">
+          <Table
+            caption={t('mute.mutedCompanies')}
+            columns={[t('common.company'), t('mute.col.why'), t('mute.col.since'), t('mute.col.hidden'), '']}
+            widths={MUTE_WIDTHS}
+            hideBelow={MUTE_HIDE}
+          >
             {rows.map((m) => (
               <Tr>
-                <Td class="font-medium text-ink">
+                <Td class="break-words font-medium text-ink">
                   <span translate="no">{m.name}</span>
+                  {m.reason && (
+                    <span class="mt-0.5 block text-note text-ink-muted lg:hidden" translate="no">
+                      {m.reason}
+                    </span>
+                  )}
                 </Td>
                 {/* The reason is the user's own note, in whatever language they wrote it. */}
-                <Td class="text-ink-muted">
+                <Td class="break-words text-ink-muted">
                   <span translate="no">{m.reason ?? '—'}</span>
                 </Td>
-                <Td class="whitespace-nowrap text-ink-muted">{formatDate(m.createdAt)}</Td>
+                <Td class="text-ink-muted">{formatDate(m.createdAt)}</Td>
                 <Td class="tabular-nums text-ink-muted">
                   {m.hidden > 0 ? (
                     <a href="/jobs?muted=1" class="font-medium text-accent-strong hover:text-accent-deep">
@@ -52,7 +71,7 @@ export const MutedCompaniesSection: FC<{ rows: MutedRow[] }> = ({ rows }) => (
                 </Td>
                 <Td class="text-right">
                   <ActionForm action="/companies/mutes/delete" hidden={{ key: m.key, back: BACK }} class="justify-end">
-                    <Button size="sm" variant="ghost">
+                    <Button size="sm" variant="ghost" class="max-sm:whitespace-normal">
                       {t('mute.unmute')}
                     </Button>
                   </ActionForm>
