@@ -102,7 +102,8 @@ export const UNNAMED_COMPANY = 'Unknown company';
 
 /** The source's own name where the source is who hires; null for a listing of many employers and for the pastes that name nobody. */
 function sourceAsEmployer(source: { name: string; atsType: string }): string | null {
-  if (source.atsType === 'MANUAL' && source.name === UNNAMED_COMPANY) return null;
+  // Typed by hand in another letter case it is the same row: one token holds them all.
+  if (source.atsType === 'MANUAL' && source.name.trim().toLowerCase() === UNNAMED_COMPANY.toLowerCase()) return null;
   return sourceIsEmployer(source.atsType) ? source.name : null;
 }
 

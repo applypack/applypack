@@ -171,6 +171,7 @@ test('a paste that names no company names nobody: not to a page, a prompt or a m
   assert.deepEqual(companyOnPage(null, unnamed), { name: null, via: null });
   assert.equal(companyForPage(null, unnamed), 'Company not named');
   assert.equal(companyForPrompt(null, unnamed), COMPANY_NOT_NAMED);
+  for (const name of ['Unknown Company', ' unknown company ']) assert.equal(hiringName(null, { atsType: 'MANUAL', name }), null, name);
   // A tracked board that is really called that is still its own company.
   assert.equal(hiringName(null, { atsType: 'LEVER', name: UNNAMED_COMPANY }), UNNAMED_COMPANY);
 });

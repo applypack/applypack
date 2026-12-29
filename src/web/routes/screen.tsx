@@ -845,7 +845,7 @@ async function exportRowsFor(id: number) {
   const meta = {
     title: screening.title,
     jobTitle: screening.job.title,
-    companyName: screening.job.employer ?? screening.job.company.name,
+    companyName: companyForPage(screening.job.employer, screening.job.company),
     gates: rubricOf(screening).criteria.filter((x) => x.mode === 'gate').map((x) => x.label),
     screenedOn: dayIn(screening.createdAt, displayZone()),
   };

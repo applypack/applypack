@@ -20,7 +20,9 @@ export type MissingKind = 'job' | 'page' | 'address' | 'form' | 'large';
 export function missingKind(method: string, status: number, path: string): MissingKind | null {
   const sent = method !== 'GET';
   if (sent && status === 413) return 'large';
-  if (status === 400) return sent ? 'form' : 'address';
+  // A form's 404 is a resume, a comparison or a letter as often as the job its path names.
+  if (sent) return status === 400 || status === 404 ? 'form' : null;
+  if (status === 400) return 'address';
   if (status !== 404) return null;
   return /^\/jobs\/\d+(?:\/|$)/.test(path) ? 'job' : 'page';
 }

@@ -650,6 +650,8 @@ const ProfileScoreRow: FC<{ scores: ProfileScore[] }> = ({ scores }) => {
  */
 function crossListedKey(copy: CrossListedJob): MessageKey {
   const { name, via } = companyOnPage(copy.employer, copy.company);
+  // Neither a name nor a source is a paste that names no company (#798).
+  if (name === null && via === null) return 'job.crossListedPasted';
   return via === null ? 'job.crossListed' : name === null ? 'job.crossListedUnnamed' : 'job.crossListedVia';
 }
 

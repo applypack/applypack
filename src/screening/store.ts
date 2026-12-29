@@ -1,6 +1,6 @@
 import type { Applicant, Prisma, Screening, ScreeningComparison, ScreeningVerdict } from '@prisma/client';
 import { prisma } from '../db';
-import { companyForPrompt } from '../employer';
+import { companyForPrompt, hiringName } from '../employer';
 import { readRubric, type Rubric } from './rubric';
 import { toDbBigInt } from '../fingerprint';
 import type { KnownApplicant, SameAs } from './intake';
@@ -44,7 +44,8 @@ export interface ScreeningSummary {
   title: string;
   jobId: number;
   jobTitle: string;
-  companyName: string;
+  /** Who hires; null when the posting names nobody. */
+  companyName: string | null;
   rubricVersion: number;
   retainUntil: Date;
   createdAt: Date;
@@ -59,7 +60,7 @@ export async function listScreenings(): Promise<ScreeningSummary[]> {
   const rows = await prisma.screening.findMany({
     orderBy: { createdAt: 'desc' },
     include: {
-      job: { select: { title: true, company: { select: { name: true } } } },
+      job: { select: { title: true, employer: true, company: { select: { name: true, atsType: true } } } },
       applicants: {
         select: { parseStatus: true, verdicts: { select: { rubricVersion: true }, orderBy: { createdAt: 'desc' }, take: 1 } },
       },
@@ -70,7 +71,7 @@ export async function listScreenings(): Promise<ScreeningSummary[]> {
     title: s.title,
     jobId: s.jobId,
     jobTitle: s.job.title,
-    companyName: s.job.company.name,
+    companyName: hiringName(s.job.employer, s.job.company),
     rubricVersion: s.rubricVersion,
     retainUntil: s.retainUntil,
     createdAt: s.createdAt,

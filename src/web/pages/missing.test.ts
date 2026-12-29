@@ -14,7 +14,7 @@ test('a missing page says which of three things happened (#768)', () => {
 test('a form refused in one line gets a page of its own (#798)', () => {
   assert.equal(missingKind('POST', 400, '/facts'), 'form');
   assert.equal(missingKind('POST', 413, '/jobs/new'), 'large');
-  assert.equal(missingKind('POST', 404, '/jobs/12/status'), 'job', 'the job was deleted while the page stood open');
+  assert.equal(missingKind('POST', 404, '/jobs/12/match'), 'form', 'the resume may be what is gone, not the job');
 });
 
 test('every other answer is left as the route wrote it', () => {
