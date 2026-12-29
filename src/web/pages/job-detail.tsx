@@ -369,9 +369,9 @@ export const JobDetailPage: FC<JobDetailProps> = ({
 
 type RailProps = Pick<JobDetailProps, 'job' | 'appliedResumePicker' | 'applicationTrackingEnabled' | 'pipelineStages' | 'aiSpent' | 'mute' | 'tab'>;
 
-/** Mark applied and the status buttons: the rail's head, and on a narrower screen the row above the tab. */
+/** Mark applied and the status buttons: the rail's head, and on a narrower screen one row above the tab — a full card there pushed what the tab shows below the fold (#798). */
 const JobActions: FC<Pick<RailProps, 'job' | 'appliedResumePicker' | 'tab'>> = ({ job, appliedResumePicker, tab }) => (
-  <Card class="order-first min-w-0">
+  <Card class="order-first flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 max-xl:py-3 xl:block">
     <MarkAppliedPicker job={job} picker={appliedResumePicker} tab={tab} />
     <div class="flex flex-wrap items-center gap-2">
       {job.status !== 'APPLIED' && (
@@ -857,17 +857,15 @@ const MarkAppliedPicker: FC<{
 }> = ({ job, picker, tab }) =>
   job.status === 'APPLIED' ? null : (
     <>
-      <form id={MARK_APPLIED_FORM} method="post" action={`/jobs/${job.id}/status`}>
+      <form id={MARK_APPLIED_FORM} method="post" action={`/jobs/${job.id}/status`} class="hidden">
         <input type="hidden" name="status" value="APPLIED" />
         <input type="hidden" name="tab" value={tab} />
       </form>
       {picker.resumes.length > 0 && (
-        <Field
-          label={t('job.appliedWith')}
-          hint={t('job.keptForTheFollowUp')}
-          class="mb-3"
-        >
-          <Select name="appliedResumeId" form={MARK_APPLIED_FORM}>
+        <label class="flex min-w-[14rem] flex-1 items-center gap-3 xl:mb-3 xl:block">
+          <span class="block shrink-0 text-label text-ink">{t('job.appliedWith')}</span>
+          <Hint class="mt-0.5 max-xl:hidden">{t('job.keptForTheFollowUp')}</Hint>
+          <Select name="appliedResumeId" form={MARK_APPLIED_FORM} class="min-w-0 xl:mt-1.5">
             <option value="">{t('job.dontRecordAResume')}</option>
             {/* A pack is ready: its file is the likely answer, and choosing it keeps that file for good. */}
             {picker.packValue && (
@@ -887,7 +885,7 @@ const MarkAppliedPicker: FC<{
               </option>
             ))}
           </Select>
-        </Field>
+        </label>
       )}
     </>
   );
