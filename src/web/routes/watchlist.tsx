@@ -94,7 +94,8 @@ watchlistRoute.get('/companies/watchlist/:id', (c) => {
 });
 
 const AddSchema = z.object({
-  runId: z.string().min(1),
+  // Left out or twice is a run nobody can find: "expired", and never "runId: Required" (#798).
+  runId: z.string().catch(''),
   checkEvery: z.enum(CHECK_INTERVALS),
   alertPolicy: z.enum(ALERT_POLICIES),
 });

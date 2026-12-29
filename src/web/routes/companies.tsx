@@ -21,7 +21,7 @@ import { activeWatchlistRun } from '../watchlist-runs';
 import { installAiTokens } from '../../watchlist/resolve';
 import { currentSuggestions, waitingSuggestions } from '../source-suggestions';
 import { clearFlashCookie, firstIssue, flashRedirect, parseFlashCookie, refusedField, safeBack } from '../flash';
-import { muteFieldLabel } from '../form-fields';
+import { companyFieldLabel, muteFieldLabel } from '../form-fields';
 import {
   boardUrl,
   buildPreview,
@@ -617,7 +617,7 @@ companiesRoute.post('/companies/new', async (c) => {
       { errors: parsed.error.flatten().fieldErrors },
       'companies/new: validation failed',
     );
-    return flashRedirect('/companies', 'err', t('companies.flash.invalid', { issue: firstIssue(parsed.error.issues) }), {
+    return flashRedirect('/companies', 'err', t('companies.flash.invalid', { issue: firstIssue(parsed.error.issues, companyFieldLabel) }), {
       draft,
       ...refusedField(c.req.path, parsed.error.issues),
     });

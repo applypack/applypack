@@ -798,6 +798,12 @@ async function main(): Promise<void> {
   // as explicitly as the happy ones.
   const negatives: { name: string; url: string; init: RequestInit; expect: (res: Response) => boolean | Promise<boolean> }[] = [
     {
+      name: 'POST /jobs/:id/status with no such status (a page, not two words)',
+      url: `/jobs/${f.jobId}/status`,
+      init: { ...form({ status: 'BOGUS' }), headers: { ...ORIGIN, accept: 'text/html', 'content-type': 'application/x-www-form-urlencoded' } },
+      expect: async (res) => res.status === 400 && (await res.text()).includes('<nav'),
+    },
+    {
       name: 'GET /jobs/:id with a non-numeric id (400, not a crash)',
       url: '/jobs/not-a-number',
       init: { headers: ORIGIN },

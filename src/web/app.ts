@@ -188,6 +188,27 @@ app.use('*', async (c, next) => {
   );
 });
 
+// A page that is not there answers as a page (#768): the routes keep their
+// one-line `c.text(…, 404)`, and a browser asking for a page gets the layout,
+// a sentence and a way back. A script, a download or a progress poll gets the
+// line it always got. A form refused in one line is a page too (#798), one past
+// the ceiling below among them; a request from another site is turned away
+// above this, and keeps its line.
+app.use('*', async (c, next) => {
+  await next();
+  const { status } = c.res;
+  const kind = missingKind(c.req.method, status, c.req.path);
+  if (kind === null) return;
+  if (!c.res.headers.get('content-type')?.startsWith('text/plain')) return;
+  if (!(c.req.header('accept') ?? '').includes('text/html') || c.req.path.endsWith('/state')) return;
+  // The one refusal here that names what to change.
+  const unstorable = t('http.unstorableText');
+  const said = kind === 'form' && (await c.res.clone().text()) === unstorable ? unstorable : undefined;
+  const page = await c.html(missingPage(kind, said), status as 400 | 404 | 413);
+  c.res = undefined;
+  c.res = page;
+});
+
 // Every POST carries a body ceiling; the upload routes bring their own,
 // larger one and are stepped around here (body-limits.ts). It sits inside the
 // language middleware above, so a 413 reads in the request's language.
@@ -196,21 +217,6 @@ app.use('*', async (c, next) =>
     ? next()
     : bodyLimit({ maxSize: DEFAULT_BODY_BYTES, onError: (ctx) => ctx.text(t('http.tooLarge'), 413) })(c, next),
 );
-
-// A page that is not there answers as a page (#768): the routes keep their
-// one-line `c.text(…, 404)`, and a browser asking for a page gets the layout,
-// a sentence and a way back. A script, a download or a progress poll gets the
-// line it always got.
-app.use('*', async (c, next) => {
-  await next();
-  const status = c.res.status;
-  if (c.req.method !== 'GET' || (status !== 404 && status !== 400)) return;
-  if (!c.res.headers.get('content-type')?.startsWith('text/plain')) return;
-  if (!(c.req.header('accept') ?? '').includes('text/html') || c.req.path.endsWith('/state')) return;
-  const page = await c.html(missingPage(missingKind(status, c.req.path)), status);
-  c.res = undefined;
-  c.res = page;
-});
 
 app.route('/', overviewRoute);
 app.route('/', welcomeRoute);
