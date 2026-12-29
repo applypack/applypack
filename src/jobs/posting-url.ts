@@ -251,8 +251,8 @@ export async function fetchPublicHops<T extends Hop>(
   }
 }
 
-/** The guard said no — distinct from a network or HTTP failure, which pass through unchanged. */
-class PublicUrlError extends Error {}
+/** The guard said no, in the reader's words — distinct from a network or HTTP failure, which pass through unchanged. */
+export class PublicUrlError extends Error {}
 
 /** fetchWithRetry for a user-supplied URL: the three layers, then the response that answered. */
 export async function fetchPublicUrl(raw: string, options: FetchOptions = {}): Promise<Response> {
