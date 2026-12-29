@@ -684,16 +684,18 @@ const BLOCKED_TITLES = 3;
 async function blockedLinks(): Promise<BlockedLinks[]> {
   const jobs = await prisma.job.findMany({
     where: { redFlags: { has: APPLY_URL_DANGEROUS } },
-    select: { id: true, title: true, company: { select: { name: true } } },
+    select: { id: true, title: true, company: { select: { name: true, atsType: true } } },
     orderBy: { id: 'desc' },
     take: 500,
   });
-  const bySource = new Map<string, BlockedLinks>();
+  const bySource = new Map<string | null, BlockedLinks>();
   for (const job of jobs) {
-    const row = bySource.get(job.company.name) ?? { source: job.company.name, count: 0, jobs: [] };
+    // Pasted postings are one source, the person: the row each stands in is named after its own company (#798).
+    const source = job.company.atsType === AtsType.MANUAL ? null : job.company.name;
+    const row = bySource.get(source) ?? { source, count: 0, jobs: [] };
     row.count++;
     if (row.jobs.length < BLOCKED_TITLES) row.jobs.push({ id: job.id, title: job.title });
-    bySource.set(job.company.name, row);
+    bySource.set(source, row);
   }
   return [...bySource.values()];
 }

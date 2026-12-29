@@ -1,5 +1,4 @@
 import { AtsType, JobStatus } from '@prisma/client';
-import type { Job } from '@prisma/client';
 import { z } from 'zod';
 import { prisma, retryOnUniqueViolation } from '../db';
 import { decodeHtmlEntities } from '../http';
@@ -7,7 +6,7 @@ import { parseLocation } from '../location';
 import { logger } from '../logger';
 import { hashShortId, normalizeUrlKey, storableText, urlKeyNeedle } from '../text-utils';
 import { classifyExistingJob, type ClassifiableJob } from './classify-existing';
-import { employerKey } from '../employer';
+import { employerKey, hiringName, pastedCompanyToken } from '../employer';
 import { findCrossListing, pastedRole, simhash64 } from '../fingerprint';
 import { loadRecentFingerprints } from './process-jobs';
 
@@ -41,7 +40,7 @@ export const ManualJobSchema = z.object({
 export type ManualJobInput = z.infer<typeof ManualJobSchema>;
 
 export type ManualJobResult =
-  | { kind: 'existing'; job: Job }
+  | { kind: 'existing'; job: ClassifiableJob }
   | { kind: 'created'; job: ClassifiableJob; classified: boolean };
 
 /**
@@ -64,7 +63,7 @@ export async function createManualJob(
   // Pastes copied from rendered pages occasionally carry literal entities
   // ("&nbsp;", "&amp;") — decode them so the stored text reads clean.
   const description = storableText(decodeHtmlEntities(input.description)).trim();
-  const atsToken = slugify(f.companyName);
+  const atsToken = pastedCompanyToken(f.companyName);
   const externalId = `manual-${hashShortId(`${f.title}\n${description}`)}`;
   // A pasted posting has no structured fields: the parser reads the string
   // the user typed (ADR 0031), and nothing here rewrites that string.
@@ -78,11 +77,14 @@ export async function createManualJob(
   // reading on the aborted `tx` was a 500 in the user's face.
   const found = await retryOnUniqueViolation(() =>
     prisma.$transaction(async (tx) => {
-      const company = await tx.company.upsert({
-        where: { atsType_atsToken: { atsType: AtsType.MANUAL, atsToken } },
-        update: {},
-        create: { name: f.companyName, atsType: AtsType.MANUAL, atsToken, active: false },
-      });
+      // By its name first: a row stored while the token kept only Latin letters is the same company still (#798).
+      const company =
+        (await tx.company.findFirst({ where: { atsType: AtsType.MANUAL, name: f.companyName }, orderBy: { id: 'asc' } })) ??
+        (await tx.company.upsert({
+          where: { atsType_atsToken: { atsType: AtsType.MANUAL, atsToken } },
+          update: {},
+          create: { name: f.companyName, atsType: AtsType.MANUAL, atsToken, active: false },
+        }));
       const where = { companyId_externalId: { companyId: company.id, externalId } };
       const existing = await tx.job.findUnique({ where, include: jobInclude });
       if (existing) {
@@ -97,8 +99,8 @@ export async function createManualJob(
         data: {
           companyId: company.id,
           externalId,
-          // A pasted posting's company row IS the employer (ADR 0056).
-          employerKey: employerKey(company.name),
+          // A pasted posting's company row IS the employer (ADR 0056), unless it is the one that names nobody.
+          employerKey: employerKey(hiringName(null, company) ?? ''),
           title: f.title,
           url: f.url,
           location: f.location,
@@ -159,13 +161,4 @@ export async function findJobByText(text: string, title = ''): Promise<number | 
   const fingerprint = simhash64(text);
   if (fingerprint === null) return null;
   return findCrossListing(fingerprint, NO_COMPANY, pastedRole(text, title), await loadRecentFingerprints())?.job.id ?? null;
-}
-
-/** "Acme Corp." → "acme-corp" — the MANUAL company's atsToken. */
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80) || 'company';
 }

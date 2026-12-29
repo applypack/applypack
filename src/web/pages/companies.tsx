@@ -69,7 +69,8 @@ interface CompanyRow {
 
 /** A source and the postings whose link was blocked (ADR 0068). */
 export interface BlockedLinks {
-  source: string;
+  /** The source's name; null for the postings the person pasted. */
+  source: string | null;
   count: number;
   jobs: Array<{ id: number; title: string }>;
 }
@@ -226,8 +227,8 @@ const BlockedLinksCard: FC<{ rows: BlockedLinks[] }> = ({ rows }) => {
         {rows.map((r) => (
           <div class="rounded-lg border border-line bg-surface-raised px-4 py-3">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-label text-ink" translate="no">
-                {r.source}
+              <span class="text-label text-ink" translate={r.source === null ? undefined : 'no'}>
+                {r.source ?? t('companies.blocked.pasted')}
               </span>
               <span class="text-note text-ink-muted">{t('companies.blocked.count', { n: r.count })}</span>
             </div>
