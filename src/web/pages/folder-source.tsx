@@ -176,7 +176,7 @@ export const FolderSourcesSection: FC<{ folders: FolderSourceRow[] }> = ({ folde
               </form>
               {f.active && (
                 <ActionForm action={`/companies/${f.id}/check-now`} once>
-                  <Button variant="secondary" size="sm" aria-label={t('folders.checkNamedNow', { name: f.name })}>
+                  <Button variant="secondary" size="sm" aria-label={t('watchlist.checkNamedNow', { name: f.name })}>
                     {t('watchlist.checkNow')}
                   </Button>
                 </ActionForm>

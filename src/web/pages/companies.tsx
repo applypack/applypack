@@ -169,11 +169,11 @@ const CompaniesTable: FC<{ rows: CompanyRow[] }> = ({ rows }) => (
               </Td>
               <Td>
                 <ActionForm action={`/companies/${c.id}/toggle-active`} hidden={{ on: c.active ? '0' : '1' }}>
-                  {/* The badge shows the state; the button's name says the action and the company (A11Y-4). */}
+                  {/* The badge shows the state; the button's name opens with it (WCAG 2.5.3, #798), then the action and the company (A11Y-4). */}
                   <button
                     type="submit"
                     class="cursor-pointer rounded-full"
-                    aria-label={t(c.active ? 'companies.disableNamed' : 'companies.enableNamed', { name: c.name })}
+                    aria-label={t(c.active ? 'companies.activeNamed' : 'companies.inactiveNamed', { name: c.name })}
                     title={t(c.active ? 'companies.disableNamed' : 'companies.enableNamed', { name: c.name })}
                   >
                     <Badge tone={c.active ? 'ok' : 'neutral'}>
