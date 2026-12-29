@@ -7,6 +7,8 @@ import { RUNS_HIDE, RUNS_WIDTHS } from './pages/runs';
 import { CANDIDATE_HIDE, CANDIDATE_WIDTHS } from './pages/discovery';
 import { AI_PLAN_HIDE, AI_PLAN_WIDTHS } from './pages/ai-plan';
 import { ADDED_WIDTHS, PACK_HIDE, PACK_WIDTHS, UNRESOLVED_WIDTHS } from './pages/starter-pack';
+import { KEYWORD_HIDE, KEYWORD_WIDTHS } from './pages/resume-match-card';
+import { COMPARISON_HIDE, COMPARISON_WIDTHS } from './pages/resume-detail';
 
 test('a column hidden below a breakpoint hides its header and its cells from the same declaration', () => {
   const hide = ['', 'xl', 'lg', '', 'sm', 'sm', ''] as const;
@@ -117,6 +119,22 @@ const ADD_HEADER_PX = 54;
 const JOBS_HEADER_WORD_PX = 56;
 /** The company column's header, widest in German: "Unternehmen". */
 const COMPANY_HEADER_PX = 86;
+/** The level select around its longest option at 12 px, the chevron and its padding: the German "wünschenswert" (#798). */
+const LEVEL_SELECT_PX = 124;
+/** A keyword's status badge around its widest word: the French "compétences". */
+const KEYWORD_BADGE_WORD_PX = 98;
+/** The term column's header, widest in Portuguese: "Palavra-chave". */
+const KEYWORD_HEADER_PX = 90;
+/** Beside the job page's rail its card is narrower than the screen says: 340 px and a 16 px gap. */
+const JOB_RAIL = 340 + 16;
+/** A score with its movement beside it, which wraps under it on a phone. */
+const SCORE_AND_DELTA_PX = 95;
+/** The score column's header where it is not hyphenated, widest in French: "Correspondance". */
+const SCORE_HEADER_PX = 105;
+/** A draft's version in the mono face: the Brazilian "v12 rascunho". */
+const DRAFT_VERSION_PX = 87;
+/** When a comparison ran, relative: the French "il y a 12 min". */
+const RELATIVE_TIME_PX = 86;
 
 test('the watchlist keeps both selects, and its buttons, in columns at least as wide as they are, at every width (#537)', () => {
   for (const at of BREAKPOINTS) {
@@ -187,5 +205,29 @@ test('the starter-pack tables fit their card, the board under the name on a phon
     assert.ok(unresolved! >= COMPANY_HEADER_PX, `at ${where(at)} width an unresolved company gets ${Math.round(unresolved!)} px`);
     const [added, addedBoard] = room(ADDED_WIDTHS, undefined, at, CARD_INSET);
     assert.ok(added! >= COMPANY_HEADER_PX && addedBoard! >= ATS_TAG_PX, `at ${where(at)} width an added row gets ${Math.round(added!)} and ${Math.round(addedBoard!)} px`);
+  }
+});
+
+test('the keyword table keeps the term, its two controls and the badges in its card at every width (#798)', () => {
+  for (const at of BREAKPOINTS) {
+    for (const inset of at === 'xl' ? [2, 2 + JOB_RAIL] : [2]) {
+      const [term, level, status] = room(KEYWORD_WIDTHS, KEYWORD_HIDE, at, inset);
+      assert.ok(term! >= KEYWORD_HEADER_PX, `at ${where(at)} width the term gets ${Math.round(term!)} px`);
+      // Below sm the badges ride under the term, at its width.
+      assert.ok((status ?? term!) >= KEYWORD_BADGE_WORD_PX, `at ${where(at)} width the status gets ${Math.round(status ?? term!)} px`);
+      assert.ok(level! >= LEVEL_SELECT_PX, `at ${where(at)} width the level gets ${Math.round(level!)} px`);
+      if (at !== '') assert.ok(status !== null && term! >= TITLE_MIN_PX, `at ${where(at)} width the term gets ${Math.round(term!)} px beside a status column`);
+    }
+  }
+});
+
+test("a resume's comparisons keep the job and its score in their card at every width (#798)", () => {
+  for (const at of BREAKPOINTS) {
+    const [job, company, version, score, when] = room(COMPARISON_WIDTHS, COMPARISON_HIDE, at, 2);
+    assert.ok(job! >= (at === '' ? 130 : TITLE_MIN_PX), `at ${where(at)} width the job gets ${Math.round(job!)} px`);
+    assert.ok(score! >= (at === '' ? SCORE_AND_DELTA_PX : SCORE_HEADER_PX), `at ${where(at)} width the score gets ${Math.round(score!)} px`);
+    if (company != null) assert.ok(company >= COMPANY_HEADER_PX, `at ${where(at)} width the company gets ${Math.round(company)} px`);
+    if (version != null) assert.ok(version >= DRAFT_VERSION_PX, `at ${where(at)} width the version gets ${Math.round(version)} px`);
+    if (when != null) assert.ok(when >= RELATIVE_TIME_PX, `at ${where(at)} width the date gets ${Math.round(when)} px`);
   }
 });

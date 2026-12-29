@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reconcileGroups } from './keyword-group';
+import { groupKey, groupOptions, reconcileGroups } from './keyword-group';
 import { BriefSchema, readKeywords, type MatchKeyword, type PostingBrief } from './prompts';
 
 const brief = (): PostingBrief =>
@@ -50,4 +50,18 @@ test('without a brief nothing authorises a group, so every label goes', () => {
   const out = reconcileGroups([kw({ term: 'React', group: 'front-end framework' })], null);
   assert.equal(out.dropped, 1);
   assert.equal(out.keywords[0]?.group, null);
+});
+
+test("a group's options are the terms that carry its label, whatever its spelling, in the table's order (#798)", () => {
+  const options = groupOptions([
+    { term: 'LEMP', group: 'PHP/Laravel/LAMP ecosystem experience' },
+    { term: 'PostgreSQL', group: null },
+    { term: 'LAMP', group: ' php/laravel/lamp ecosystem experience' },
+    { term: 'Vue.js', group: 'front-end framework' },
+    { term: 'Redis', group: '  ' },
+  ]);
+  assert.deepEqual([...options], [
+    [groupKey('PHP/Laravel/LAMP ecosystem experience'), ['LEMP', 'LAMP']],
+    ['front-end framework', ['Vue.js']],
+  ]);
 });

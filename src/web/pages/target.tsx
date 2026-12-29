@@ -815,6 +815,7 @@ export const TargetPage: FC<TargetPageProps> = ({
                 </summary>
                 <div class="mt-3">
               <KeywordTable
+                narrow
                 keywords={keywords}
                 edit={
                   breakdown

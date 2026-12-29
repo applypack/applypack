@@ -1,5 +1,5 @@
 /** @jsxImportSource hono/jsx */
-import type { Child, FC } from 'hono/jsx';
+import type { Child, FC, PropsWithChildren } from 'hono/jsx';
 import {
   ActionForm,
   Badge,
@@ -37,6 +37,7 @@ import { freshFrame, freshFrameNotice } from '../../resume/keyword-frame';
 import { proposalOf, suggestionKey, suggestionSheet, type Proposal } from '../../resume/change-sheet';
 import { readMatchEvidence, readMatchMode, type MatchMode } from '../../resume/match-mode';
 import { verificationCautionMessages, verificationHintMessage, type VerificationForHint, type VerificationHint } from '../../resume/verification-hint';
+import { groupKey, groupOptions } from '../../resume/keyword-group';
 import type { CountedKeyword } from '../../resume/keyword-matcher';
 import type { WrittenTerm } from '../../resume/keyword-anchor';
 import { STALE_MONTHS, usageLine, type TermUsage } from '../../resume/usage';
@@ -53,6 +54,7 @@ import { SummaryGuideBlock } from './summary-guide';
 import type { MessageKey } from '../../i18n/catalog';
 import { t } from '../../i18n/t';
 import { tRich } from '../rich';
+import type { HideBelow } from '../table-hide';
 
 /** A keyword's note: ours in the reader's language, the model's in its own English. */
 const KeywordNote: FC<{ note: string; overruled?: boolean }> = ({ note, overruled = false }) => {
@@ -114,13 +116,21 @@ const STATUS_VIEW = {
   cannot_claim: { label: 'keyword.status.cannotClaim', tone: 'danger' },
 } as const satisfies Record<MatchKeyword['status'], { label: MessageKey; tone: Tone }>;
 
-const keywordColumns = (): string[] => [
-  t('keyword.column.keyword'),
-  t('keyword.column.wants'),
-  t('keyword.column.status'),
-  t('keyword.column.where'),
-  t('keyword.column.note'),
-];
+const keywordColumns = (): string[] => [t('keyword.column.keyword'), t('keyword.column.wants'), t('keyword.column.status')];
+
+/**
+ * The keyword table's columns (#798): beside the job's rail its card is about
+ * 600 px wide on a laptop, and the term, two controls, the badges and two
+ * columns of the model's prose never fitted one. Where the resume shows a term
+ * and the note on it stand under the term, which takes what the other columns
+ * leave; the badges join it there below `sm`. table-hide.test.ts holds the
+ * widths to what the columns carry.
+ */
+export const KEYWORD_WIDTHS = ['', 'w-[9.25rem] sm:w-[10rem]', 'w-[11rem]'];
+export const KEYWORD_HIDE: HideBelow = ['', '', 'sm'];
+
+/** A row of the table: the keyword as counted, and the dated roles that name it (TASKS R8). */
+type KeywordOnPage = CountedKeyword & { usage?: TermUsage };
 
 /** Where a keyword edit posts and where it comes back to (§5). */
 export interface KeywordEditTarget {
@@ -1091,15 +1101,30 @@ export const ChangeSheetButton: FC<{
  * recomputes the score in code — no AI call.
  */
 export const KeywordTable: FC<{
-  keywords: (CountedKeyword & { usage?: TermUsage })[];
+  keywords: KeywordOnPage[];
   edit?: KeywordEditTarget;
   rebuild?: RebuildTarget;
-}> = ({ keywords, edit, rebuild }) => {
+  /** In a column of its own beside other work (the Tailor page's, 280 px at its narrowest): the whole row under the term. */
+  narrow?: boolean;
+}> = ({ keywords, edit, rebuild, narrow = false }) => {
   if (keywords.length === 0) return null;
   const ignored = keywords.filter(isIgnored);
   const counted = keywords.filter((k) => !isIgnored(k));
   const attention = counted.filter((k) => k.status !== 'present');
   const matchedKeywords = counted.filter((k) => k.status === 'present');
+  const options = groupOptions(counted);
+  const table = (caption: MessageKey, rows: typeof keywords) => (
+    <Table
+      caption={t(caption, { n: rows.length })}
+      columns={narrow ? keywordColumns().slice(0, 1) : keywordColumns()}
+      widths={narrow ? [''] : KEYWORD_WIDTHS}
+      hideBelow={narrow ? undefined : KEYWORD_HIDE}
+    >
+      {rows.map((k) => (
+        <KeywordRow k={k} options={k.group ? options.get(groupKey(k.group)) : undefined} edit={edit} narrow={narrow} />
+      ))}
+    </Table>
+  );
   return (
     <div class="-mx-5 -mb-5 border-t border-line">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-note font-medium text-ink-muted">
@@ -1113,32 +1138,20 @@ export const KeywordTable: FC<{
         {rebuild && <RebuildKeywords target={rebuild} />}
       </div>
       {attention.length > 0 ? (
-        <Table columns={keywordColumns()}>
-          {attention.map((k) => (
-            <KeywordRow k={k} edit={edit} />
-          ))}
-        </Table>
+        table('keyword.attentionCaption', attention)
       ) : (
         <Hint class="px-5 pb-3">{t('keyword.allMatched')}</Hint>
       )}
       {matchedKeywords.length > 0 && (
         <details>
           <summary class={KEYWORD_SUMMARY}>{t('keyword.matchedFold', { n: matchedKeywords.length })}</summary>
-          <Table columns={keywordColumns()}>
-            {matchedKeywords.map((k) => (
-              <KeywordRow k={k} edit={edit} />
-            ))}
-          </Table>
+          {table('keyword.matchedFold', matchedKeywords)}
         </details>
       )}
       {ignored.length > 0 && (
         <details>
           <summary class={KEYWORD_SUMMARY}>{t('keyword.ignoredFold', { n: ignored.length })}</summary>
-          <Table columns={keywordColumns()}>
-            {ignored.map((k) => (
-              <KeywordRow k={k} edit={edit} />
-            ))}
-          </Table>
+          {table('keyword.ignoredFold', ignored)}
         </details>
       )}
       {edit && <AddKeywordForm edit={edit} />}
@@ -1183,85 +1196,120 @@ function fmtDelta(n: number): string {
   return `${n > 0 ? '+' : ''}${n}`;
 }
 
-const KeywordRow: FC<{ k: CountedKeyword & { usage?: TermUsage }; edit?: KeywordEditTarget }> = ({ k, edit }) => (
-  <Tr class={isIgnored(k) ? 'opacity-60' : ''}>
-    <Td class="text-meta font-medium text-ink">
-      <span class="inline-flex flex-wrap items-center gap-1.5">
-        <span translate="no">{k.term}</span>
-        {k.primary && <Badge tone="info">{t('keyword.primary')}</Badge>}
-        {k.count > 1 && (
-          <span class="font-mono text-ink-faint" title={t('keyword.countTitle', { n: k.count })}>
-            ×{k.count}
-          </span>
-        )}
-        {k.override?.added && <Badge tone="neutral">{t('keyword.yours')}</Badge>}
-        {k.group && (
-          <span title={t('keyword.group.title', { group: k.group })}>
-            <Badge>{t('keyword.group.badge', { group: k.group })}</Badge>
-          </span>
-        )}
+/** What the resume's text says about a term: the verdict, and how strongly the text shows it. */
+const KeywordStatus: FC<{ k: KeywordOnPage }> = ({ k }) => (
+  <span class="inline-flex flex-wrap items-center gap-1">
+    <Badge wrap tone={STATUS_VIEW[k.status].tone}>{t(STATUS_VIEW[k.status].label)}</Badge>
+    {/* Measured off the text, never judged (evidence.ts, §23): "listed" is a
+        name on a skills line and nothing more, which is what a recruiter
+        discounts fastest. */}
+    {k.evidence === 'listed' && (
+      <span title={t('keyword.listed.title')}>
+        <Badge wrap tone="warn">{t('keyword.listed.badge')}</Badge>
       </span>
-    </Td>
-    <Td class="text-meta text-ink-faint">
-      {edit ? <LevelControls k={k} edit={edit} /> : t(`keyword.level.${effectiveRequirement(k)}`)}
-    </Td>
-    <Td>
-      <span class="inline-flex flex-wrap items-center gap-1">
-        <Badge tone={STATUS_VIEW[k.status].tone}>{t(STATUS_VIEW[k.status].label)}</Badge>
-        {/* Measured off the text, never judged (evidence.ts, §23): "listed" is a
-            name on a skills line and nothing more, which is what a recruiter
-            discounts fastest. */}
-        {k.evidence === 'listed' && (
-          <span title={t('keyword.listed.title')}>
-            <Badge tone="warn">{t('keyword.listed.badge')}</Badge>
-          </span>
-        )}
-        {k.evidence === 'measured' && (
-          <span title={t('keyword.measured.title')}>
-            <Badge tone="ok">{t('keyword.measured.badge')}</Badge>
-          </span>
-        )}
-        {k.elsewhere && <Badge tone="neutral">{t('keyword.elsewhere', { name: k.elsewhere })}</Badge>}
-        {/* TASKS R8: the dated roles that name it — not scored, read by every screener. */}
-        {k.usage && (
-          <span
-            class={`text-meta ${k.usage.monthsSince >= STALE_MONTHS ? 'text-warn' : 'text-ink-faint'}`}
-            title={
-              k.usage.monthsSince >= STALE_MONTHS
-                ? t('keyword.usage.staleTitle', { term: k.term })
-                : t('keyword.usage.title', { term: k.term })
-            }
-          >
-            {usageLine(k.usage)}
-          </span>
-        )}
-        {k.aliasOnly && (
-          <span title={t('keyword.alias.title', { alias: k.aliasOnly, term: k.term })}>
-            <Badge tone="warn">{t('keyword.alias.badge', { alias: k.aliasOnly })}</Badge>
-          </span>
-        )}
-        {k.unanchored && (
-          <span
-            title={
-              k.override?.added
-                ? t('keyword.unanchored.titleYours')
-                : t('keyword.unanchored.titleAi')
-            }
-          >
-            <Badge>{t('keyword.unanchored.badge')}</Badge>
-          </span>
-        )}
+    )}
+    {k.evidence === 'measured' && (
+      <span title={t('keyword.measured.title')}>
+        <Badge wrap tone="ok">{t('keyword.measured.badge')}</Badge>
       </span>
-    </Td>
-    {/* Where the resume shows it and the note beside it are the model's own words. */}
-    <Td class="text-meta text-ink-muted">
-      <span lang="en">{k.where ?? '—'}</span>
-    </Td>
-    <Td class="max-w-md text-meta text-ink-muted">
-      {k.note ? <KeywordNote note={k.note} overruled={k.status === 'present' && k.overruled != null} /> : '—'}
-    </Td>
-  </Tr>
+    )}
+    {k.elsewhere && <Badge wrap tone="neutral">{t('keyword.elsewhere', { name: k.elsewhere })}</Badge>}
+    {/* TASKS R8: the dated roles that name it — not scored, read by every screener. */}
+    {k.usage && (
+      <span
+        class={`text-meta ${k.usage.monthsSince >= STALE_MONTHS ? 'text-warn' : 'text-ink-faint'}`}
+        title={
+          k.usage.monthsSince >= STALE_MONTHS
+            ? t('keyword.usage.staleTitle', { term: k.term })
+            : t('keyword.usage.title', { term: k.term })
+        }
+      >
+        {usageLine(k.usage)}
+      </span>
+    )}
+    {k.aliasOnly && (
+      <span title={t('keyword.alias.title', { alias: k.aliasOnly, term: k.term })}>
+        <Badge wrap tone="warn">{t('keyword.alias.badge', { alias: k.aliasOnly })}</Badge>
+      </span>
+    )}
+    {k.unanchored && (
+      <span
+        title={
+          k.override?.added
+            ? t('keyword.unanchored.titleYours')
+            : t('keyword.unanchored.titleAi')
+        }
+      >
+        <Badge wrap>{t('keyword.unanchored.badge')}</Badge>
+      </span>
+    )}
+  </span>
 );
+
+/** A line of the model's own words under the term, after the quiet name of what it is. */
+const KeywordDetail: FC<PropsWithChildren<{ label: MessageKey }>> = ({ label, children }) => (
+  <div class="mt-1 font-normal text-ink-muted">
+    <span class="mr-1.5 text-ink-faint">{t(label)}</span>
+    {children}
+  </div>
+);
+
+/** The options of the posting's "X, Y or Z" this term is one of (ADR 0044); a term whose siblings are not in the list says only that there are some. */
+const GroupBadge: FC<{ group: string; options: readonly string[] }> = ({ group, options }) => (
+  <span title={t('keyword.group.title', { group })}>
+    <Badge wrap>
+      <span>
+        {options.length > 1
+          ? tRich('keyword.group.badge', { terms: options.join(', ') }, { list: (words) => <span translate="no">{words}</span> })
+          : t('keyword.group.alone')}
+      </span>
+    </Badge>
+  </span>
+);
+
+const KeywordRow: FC<{ k: KeywordOnPage; options?: readonly string[]; edit?: KeywordEditTarget; narrow: boolean }> = ({ k, options = [], edit, narrow }) => {
+  const wants = edit ? <LevelControls k={k} edit={edit} /> : t(`keyword.level.${effectiveRequirement(k)}`);
+  return (
+    <Tr class={`align-top ${isIgnored(k) ? 'opacity-60' : ''}`}>
+      <Td class="break-words text-meta font-medium text-ink">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="min-w-0" translate="no">
+            {k.term}
+          </span>
+          {k.primary && <Badge tone="info">{t('keyword.primary')}</Badge>}
+          {k.count > 1 && (
+            <span class="font-mono text-ink-faint" title={t('keyword.countTitle', { n: k.count })}>
+              ×{k.count}
+            </span>
+          )}
+          {k.override?.added && <Badge tone="neutral">{t('keyword.yours')}</Badge>}
+          {k.group && <GroupBadge group={k.group} options={options} />}
+        </div>
+        <div class={`mt-1.5 ${narrow ? '' : 'sm:hidden'}`}>
+          <KeywordStatus k={k} />
+        </div>
+        {/* Where the resume shows it and the note beside it are the model's own words. */}
+        {k.where && (
+          <KeywordDetail label="keyword.column.where">
+            <span lang="en">{k.where}</span>
+          </KeywordDetail>
+        )}
+        {k.note && (
+          <KeywordDetail label="keyword.column.note">
+            <KeywordNote note={k.note} overruled={k.status === 'present' && k.overruled != null} />
+          </KeywordDetail>
+        )}
+        {narrow && <div class="mt-2 font-normal text-ink-faint">{wants}</div>}
+      </Td>
+      {!narrow && <Td class="text-meta text-ink-faint">{wants}</Td>}
+      {!narrow && (
+        <Td>
+          <KeywordStatus k={k} />
+        </Td>
+      )}
+    </Tr>
+  );
+};
 
 /*
  * One form per row: the select posts on change, and each button sets `op`
@@ -1282,7 +1330,7 @@ const LevelControls: FC<{ k: CountedKeyword; edit: KeywordEditTarget }> = ({ k, 
       <input type="hidden" name="op" value="level" />
       <Select
         name="requirement"
-        class="!w-auto py-1 text-meta"
+        class="max-w-[8rem] !pl-2 !pr-6 !text-meta"
         data-commit="submit"
         aria-label={t('keyword.wants.aria', { term: k.term })}
         title={

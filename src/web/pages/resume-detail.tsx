@@ -50,6 +50,7 @@ import type { Coverage, CoverageKind } from '../../resume/coverage';
 import type { MessageKey } from '../../i18n/catalog';
 import { t } from '../../i18n/t';
 import { tRich } from '../rich';
+import type { HideBelow } from '../table-hide';
 
 export interface ResumeDetailProps {
   resume: ResumeSummary;
@@ -79,6 +80,17 @@ export interface ResumeDetailProps {
   };
   flash?: FlashMessage | null;
 }
+
+/**
+ * The comparisons table's columns (#798): the job takes what the others
+ * leave. Below `md` the company, and below `xl` the version, stand under the
+ * job's title; a phone keeps the job and its score. table-hide.test.ts holds
+ * the widths to what the columns carry.
+ */
+export const COMPARISON_WIDTHS = ['', 'w-[11rem]', 'w-[7.5rem]', 'w-[7.5rem] sm:w-[9rem]', 'w-[7.5rem]'];
+export const COMPARISON_HIDE: HideBelow = ['', 'md', 'xl', '', 'sm'];
+
+const versionOf = (m: Pick<MatchRunSummary, 'draft' | 'resumeVersion'>): string => (m.draft ? t('resume.versionDraft', { version: m.resumeVersion }) : `v${m.resumeVersion}`);
 
 export const ResumeDetailPage: FC<ResumeDetailProps> = ({
   resume,
@@ -286,6 +298,9 @@ export const ResumeDetailPage: FC<ResumeDetailProps> = ({
           </Empty>
         ) : (
           <Table
+            caption={t('resume.comparisons')}
+            widths={COMPARISON_WIDTHS}
+            hideBelow={COMPARISON_HIDE}
             columns={[
               t('resume.col.job'),
               t('common.company'),
@@ -299,7 +314,7 @@ export const ResumeDetailPage: FC<ResumeDetailProps> = ({
               const runs = progression(h);
               return (
                 <Tr>
-                  <Td class="max-w-[24rem]">
+                  <Td>
                     <a
                       href={`/jobs/${h.job.id}/target?match=${h.latest.id}`}
                       class="block truncate font-medium text-ink transition-colors duration-150 hover:text-accent-strong"
@@ -308,6 +323,13 @@ export const ResumeDetailPage: FC<ResumeDetailProps> = ({
                     >
                       {h.job.title}
                     </a>
+                    <div class="truncate text-meta text-ink-faint xl:hidden">
+                      <span class="md:hidden">
+                        <CompanyName name={companyOnPage(h.job.employer, h.job.company).name} />
+                        {' · '}
+                      </span>
+                      <span class="font-mono">{versionOf(h.latest)}</span>
+                    </div>
                     {/* Every earlier run stays one click away — grouping must
                         not hide history, only stop repeating the job title. */}
                     {line && (
@@ -328,16 +350,16 @@ export const ResumeDetailPage: FC<ResumeDetailProps> = ({
                       </div>
                     )}
                   </Td>
-                  <Td class="max-w-[14rem] text-ink-muted">
+                  <Td class="text-ink-muted">
                     <div class="truncate">
                       <CompanyName name={companyOnPage(h.job.employer, h.job.company).name} />
                     </div>
                   </Td>
                   <Td class="whitespace-nowrap font-mono text-meta text-ink-faint">
-                    {h.latest.draft ? t('resume.versionDraft', { version: h.latest.resumeVersion }) : `v${h.latest.resumeVersion}`}
+                    {versionOf(h.latest)}
                   </Td>
                   <Td>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
                       <FitBadge score={h.latest.matchScore} label={t('resume.matchLabel')} />
                       {h.delta !== null && h.delta !== 0 && (
                         <Badge tone={h.delta > 0 ? 'ok' : 'danger'}>
@@ -347,7 +369,7 @@ export const ResumeDetailPage: FC<ResumeDetailProps> = ({
                     </div>
                   </Td>
                   <Td class="whitespace-nowrap text-right text-note text-ink-faint">
-                    {formatDate(h.latest.createdAt)}
+                    <When at={h.latest.createdAt} />
                   </Td>
                 </Tr>
               );
