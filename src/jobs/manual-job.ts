@@ -6,7 +6,7 @@ import { parseLocation } from '../location';
 import { logger } from '../logger';
 import { hashShortId, normalizeUrlKey, storableText, urlKeyNeedle } from '../text-utils';
 import { classifyExistingJob, type ClassifiableJob } from './classify-existing';
-import { employerKey, hiringName, pastedCompanyToken } from '../employer';
+import { employerKey, freePastedToken, hiringName, pastedCompanyToken } from '../employer';
 import { findCrossListing, pastedRole, simhash64 } from '../fingerprint';
 import { loadRecentFingerprints } from './process-jobs';
 
@@ -63,7 +63,6 @@ export async function createManualJob(
   // Pastes copied from rendered pages occasionally carry literal entities
   // ("&nbsp;", "&amp;") — decode them so the stored text reads clean.
   const description = storableText(decodeHtmlEntities(input.description)).trim();
-  const atsToken = pastedCompanyToken(f.companyName);
   const externalId = `manual-${hashShortId(`${f.title}\n${description}`)}`;
   // A pasted posting has no structured fields: the parser reads the string
   // the user typed (ADR 0031), and nothing here rewrites that string.
@@ -78,13 +77,16 @@ export async function createManualJob(
   const found = await retryOnUniqueViolation(() =>
     prisma.$transaction(async (tx) => {
       // By its name first: a row stored while the token kept only Latin letters is the same company still (#798).
-      const company =
-        (await tx.company.findFirst({ where: { atsType: AtsType.MANUAL, name: f.companyName }, orderBy: { id: 'asc' } })) ??
-        (await tx.company.upsert({
+      let company = await tx.company.findFirst({ where: { atsType: AtsType.MANUAL, name: f.companyName }, orderBy: { id: 'asc' } });
+      if (!company) {
+        const holder = await tx.company.findUnique({ where: { atsType_atsToken: { atsType: AtsType.MANUAL, atsToken: pastedCompanyToken(f.companyName) } } });
+        const atsToken = freePastedToken(f.companyName, holder?.name ?? null);
+        company = await tx.company.upsert({
           where: { atsType_atsToken: { atsType: AtsType.MANUAL, atsToken } },
           update: {},
           create: { name: f.companyName, atsType: AtsType.MANUAL, atsToken, active: false },
-        }));
+        });
+      }
       const where = { companyId_externalId: { companyId: company.id, externalId } };
       const existing = await tx.job.findUnique({ where, include: jobInclude });
       if (existing) {

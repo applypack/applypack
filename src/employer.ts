@@ -7,6 +7,7 @@
  */
 
 import { t } from './i18n/t';
+import { hashShortId } from './text-utils';
 import { bringsRows, sourceFamily } from './web/source-groups';
 
 /** Longer than any company name a feed sends; a longer field is not a name. */
@@ -118,6 +119,17 @@ export function pastedCompanyToken(name: string): string {
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
   return [...(slug || name.trim() || 'company')].slice(0, MAX_TOKEN_CHARS).join('');
+}
+
+/**
+ * The token a pasted company is stored under when `holder` is the name on the
+ * row that has it already. A row from before #798 holds a token its own name
+ * no longer gives ("Нова Пошта" holds `company`): it keeps it, and the company
+ * whose token it is gets one of its own instead of that row.
+ */
+export function freePastedToken(name: string, holder: string | null): string {
+  const token = pastedCompanyToken(name);
+  return holder === null || pastedCompanyToken(holder) === token ? token : `${token}-${hashShortId(name.toLowerCase())}`;
 }
 
 /** Who hires, as a page names them: the aggregator's employer, else the source when it is the employer; null when nobody said. */

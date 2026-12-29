@@ -11,6 +11,7 @@ import {
   employerGate,
   employerKey,
   fetchedHiringName,
+  freePastedToken,
   hiringKey,
   hiringName,
   isReapplyChoice,
@@ -184,4 +185,15 @@ test("a pasted company's token keeps the alphabet its name is in (#798)", () => 
   assert.equal(pastedCompanyToken('株式会社メルカリ'), '株式会社メルカリ');
   assert.notEqual(pastedCompanyToken('!!!'), pastedCompanyToken('???'));
   assert.equal(pastedCompanyToken('я'.repeat(200)).length, 80);
+});
+
+test('a token held by a row of another name from before #798 is not shared with it', () => {
+  assert.equal(freePastedToken('Acme', null), 'acme');
+  assert.equal(freePastedToken('ACME!', 'Acme'), 'acme', 'one company in two spellings');
+  // "Нова Пошта" was stored under `company`, "Café" under `caf`.
+  for (const [name, holder] of [['Company', 'Нова Пошта'], ['Caf', 'Café']] as const) {
+    const token = freePastedToken(name, holder);
+    assert.match(token, new RegExp(`^${name.toLowerCase()}-.+`));
+    assert.equal(freePastedToken(name.toUpperCase(), holder), token);
+  }
 });
