@@ -650,6 +650,8 @@
   "profile.deleteConfirm.part.reviews": "{n, plural, one {# análise de força} many {# de análises de força} other {# análises de força}}",
   "profile.deleteConfirm.part.trackedApplications": "{n, plural, one {# candidatura acompanhada} many {# de candidaturas acompanhadas} other {# candidaturas acompanhadas}}",
   "profile.deleteConfirm.part.resumeComparisons": "{n, plural, one {# comparação de currículo} many {# de comparações de currículo} other {# comparações de currículo}}",
+  "profile.deleteConfirm.part.screenings": "{n, plural, one {# triagem} many {# de triagens} other {# triagens}}",
+  "profile.deleteConfirm.part.applicants": "{n, plural, one {# candidato} many {# de candidatos} other {# candidatos}}",
   "profile.deleteConfirm.part.searchesStop": "{n, plural, one {# busca deixa de usá-lo} many {# de buscas deixam de usá-lo} other {# buscas deixam de usá-lo}}",
   "profile.deleteConfirm.part.applicationsShow": "{n, plural, one {# candidatura mostrará “{label}” no lugar} many {# de candidaturas mostrarão “{label}” no lugar} other {# candidaturas mostrarão “{label}” no lugar}}",
   "profile.deleteConfirm.and": "{head} e {last}",

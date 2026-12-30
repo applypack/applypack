@@ -650,6 +650,8 @@
   "profile.deleteConfirm.part.reviews": "{n, plural, one {# оцінку якості} few {# оцінки якості} many {# оцінок якості} other {# оцінки якості}}",
   "profile.deleteConfirm.part.trackedApplications": "{n, plural, one {# відстежувану заявку} few {# відстежувані заявки} many {# відстежуваних заявок} other {# відстежуваної заявки}}",
   "profile.deleteConfirm.part.resumeComparisons": "{n, plural, one {# порівняння з резюме} few {# порівняння з резюме} many {# порівнянь з резюме} other {# порівняння з резюме}}",
+  "profile.deleteConfirm.part.screenings": "{n, plural, one {# скринінг} few {# скринінги} many {# скринінгів} other {# скринінгу}}",
+  "profile.deleteConfirm.part.applicants": "{n, plural, one {# кандидата} few {# кандидатів} many {# кандидатів} other {# кандидата}}",
   "profile.deleteConfirm.part.searchesStop": "{n, plural, one {# пошук більше не працюватиме з ним} few {# пошуки більше не працюватимуть із ним} many {# пошуків більше не працюватимуть із ним} other {# пошуку більше не працюватиме з ним}}",
   "profile.deleteConfirm.part.applicationsShow": "{n, plural, one {# заявка показуватиме натомість «{label}»} few {# заявки показуватимуть натомість «{label}»} many {# заявок показуватимуть натомість «{label}»} other {# заявки показуватиме натомість «{label}»}}",
   "profile.deleteConfirm.and": "{head} та {last}",

@@ -650,6 +650,8 @@
   "profile.deleteConfirm.part.reviews": "{n, plural, one {# strength review} other {# strength reviews}}",
   "profile.deleteConfirm.part.trackedApplications": "{n, plural, one {# tracked application} other {# tracked applications}}",
   "profile.deleteConfirm.part.resumeComparisons": "{n, plural, one {# resume comparison} other {# resume comparisons}}",
+  "profile.deleteConfirm.part.screenings": "{n, plural, one {# screening} other {# screenings}}",
+  "profile.deleteConfirm.part.applicants": "{n, plural, one {# applicant} other {# applicants}}",
   "profile.deleteConfirm.part.searchesStop": "{n, plural, one {# search stops hunting with it} other {# searches stop hunting with it}}",
   "profile.deleteConfirm.part.applicationsShow": "{n, plural, one {# application will show \"{label}\" instead} other {# applications will show \"{label}\" instead}}",
   "profile.deleteConfirm.and": "{head} and {last}",

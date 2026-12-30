@@ -85,6 +85,11 @@ interface CompanyTally {
   companyId: number;
   n: number;
 }
+interface ScreeningTally {
+  companyId: number;
+  screenings: number;
+  applicants: number;
+}
 
 companiesRoute.get('/companies', async (c) => {
   const companies = await prisma.company.findMany({
@@ -106,7 +111,8 @@ companiesRoute.get('/companies', async (c) => {
   }
 
   // What "Delete" would take beyond the jobs. A job cascades to the
-  // application tracked against it, its comparisons and its letters, and the
+  // application tracked against it, its comparisons, its letters and the
+  // screenings that stand on it with their applicants (#833), and the
   // confirm used to count the jobs only — on real data that hid six
   // applications behind "and all its 73 jobs?" (audit, TASKS §14).
   const applicationCounts = await prisma.job.groupBy({
@@ -118,16 +124,20 @@ companiesRoute.get('/companies', async (c) => {
   // Counted in SQL, one row per company: `groupBy` cannot group across a
   // relation, and loading every match and every letter to tally them in
   // memory would grow with the user's whole history for a confirm string.
-  const [matchCounts, letterCounts] = await Promise.all([
+  const [matchCounts, letterCounts, screeningCounts] = await Promise.all([
     prisma.$queryRaw<CompanyTally[]>`
       SELECT j."companyId" AS "companyId", count(*)::int AS n
       FROM resume_match m JOIN job j ON j.id = m."jobId" GROUP BY j."companyId"`,
     prisma.$queryRaw<CompanyTally[]>`
       SELECT j."companyId" AS "companyId", count(*)::int AS n
       FROM cover_letter l JOIN job j ON j.id = l."jobId" GROUP BY j."companyId"`,
+    prisma.$queryRaw<ScreeningTally[]>`
+      SELECT j."companyId" AS "companyId", count(DISTINCT s.id)::int AS screenings, count(a.id)::int AS applicants
+      FROM screening s JOIN job j ON j.id = s."jobId" LEFT JOIN applicant a ON a."screeningId" = s.id GROUP BY j."companyId"`,
   ]);
   const matchMap = new Map(matchCounts.map((r) => [r.companyId, r.n]));
   const letterMap = new Map(letterCounts.map((r) => [r.companyId, r.n]));
+  const screeningMap = new Map(screeningCounts.map((r) => [r.companyId, r]));
 
   const settings = await getSettings();
   const paused = pausedFamilies(settings);
@@ -148,6 +158,8 @@ companiesRoute.get('/companies', async (c) => {
       applications: applicationMap.get(c.id) ?? 0,
       comparisons: matchMap.get(c.id) ?? 0,
       letters: letterMap.get(c.id) ?? 0,
+      screenings: screeningMap.get(c.id)?.screenings ?? 0,
+      applicants: screeningMap.get(c.id)?.applicants ?? 0,
     },
     lastFetchedAt: c.lastFetchedAt,
     lastFetchStatus: c.lastFetchStatus,

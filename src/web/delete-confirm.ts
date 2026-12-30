@@ -9,7 +9,8 @@ import { t } from '../i18n/t';
  * Deleting a resume takes every comparison, every cover letter — including the
  * ones the user edited by hand — and every strength review. Deleting a company
  * takes every job it posted, and with each job the application tracked against
- * it. Both wordings used to name only the obvious half.
+ * it and the screenings that stand on it. Both wordings used to name only the
+ * obvious half.
  *
  * A resume also has two SetNull dependants that neither deletes nor survives
  * unchanged — the search that hunts with it and the applications it went out
@@ -60,12 +61,16 @@ export interface CompanyDeleteImpact {
   applications: number;
   comparisons: number;
   letters: number;
+  /** Employer mode: a screening goes with its posting, and its applicants' files and verdicts with it (#833). */
+  screenings: number;
+  applicants: number;
 }
 
 /**
  * The confirm text for "Delete this company". Deleting one cascades every job
  * it ever posted, and a job carries the application you tracked, the
- * comparisons you ran and the letters you wrote (schema `onDelete: Cascade`).
+ * comparisons you ran, the letters you wrote and the screenings you opened on
+ * it (schema `onDelete: Cascade`).
  * The old wording counted the jobs only, so on real data "Delete Reddit and
  * all its 73 jobs?" was hiding six applications and a cover letter.
  */
@@ -74,6 +79,8 @@ export function companyDeleteConfirm(name: string, impact: CompanyDeleteImpact):
     countOf(impact.applications, 'profile.deleteConfirm.part.trackedApplications'),
     countOf(impact.comparisons, 'profile.deleteConfirm.part.resumeComparisons'),
     countOf(impact.letters, 'profile.deleteConfirm.part.letters'),
+    countOf(impact.screenings, 'profile.deleteConfirm.part.screenings'),
+    countOf(impact.applicants, 'profile.deleteConfirm.part.applicants'),
   ]);
   if (rest === '') return t('profile.deleteConfirm.company.jobs', { name, jobs: impact.jobs });
   return t('profile.deleteConfirm.company.jobsAndMore', { name, jobs: impact.jobs, rest });

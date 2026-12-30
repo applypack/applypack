@@ -650,6 +650,8 @@
   "profile.deleteConfirm.part.reviews": "{n, plural, one {# ocenę siły} few {# oceny siły} many {# ocen siły} other {# oceny siły}}",
   "profile.deleteConfirm.part.trackedApplications": "{n, plural, one {# śledzoną aplikację} few {# śledzone aplikacje} many {# śledzonych aplikacji} other {# śledzonej aplikacji}}",
   "profile.deleteConfirm.part.resumeComparisons": "{n, plural, one {# porównanie CV} few {# porównania CV} many {# porównań CV} other {# porównania CV}}",
+  "profile.deleteConfirm.part.screenings": "{n, plural, one {# screening} few {# screeningi} many {# screeningów} other {# screeningu}}",
+  "profile.deleteConfirm.part.applicants": "{n, plural, one {# kandydata} few {# kandydatów} many {# kandydatów} other {# kandydata}}",
   "profile.deleteConfirm.part.searchesStop": "{n, plural, one {# wyszukiwanie przestaje z niego korzystać} few {# wyszukiwania przestają z niego korzystać} many {# wyszukiwań przestaje z niego korzystać} other {# wyszukiwania przestaje z niego korzystać}}",
   "profile.deleteConfirm.part.applicationsShow": "{n, plural, one {# aplikacja pokaże zamiast tego „{label}”} few {# aplikacje pokażą zamiast tego „{label}”} many {# aplikacji pokaże zamiast tego „{label}”} other {# aplikacji pokaże zamiast tego „{label}”}}",
   "profile.deleteConfirm.and": "{head} i {last}",
