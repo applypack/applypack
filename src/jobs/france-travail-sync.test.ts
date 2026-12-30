@@ -13,12 +13,12 @@ import {
 
 describe('planSync', () => {
   const stored = [
-    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null },
-    { id: 2, externalId: 'B', status: JobStatus.ALERTED, pipelineStage: null },
-    { id: 3, externalId: 'C', status: JobStatus.APPLIED, pipelineStage: null },
-    { id: 4, externalId: 'D', status: JobStatus.DISMISSED, pipelineStage: 'applied' },
-    { id: 5, externalId: 'E', status: JobStatus.SAVED, pipelineStage: null },
-    { id: 6, externalId: 'F', status: JobStatus.DISMISSED, pipelineStage: null },
+    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 2, externalId: 'B', status: JobStatus.ALERTED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 3, externalId: 'C', status: JobStatus.APPLIED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 4, externalId: 'D', status: JobStatus.DISMISSED, pipelineStage: 'applied', _count: { screenings: 0 } },
+    { id: 5, externalId: 'E', status: JobStatus.SAVED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 6, externalId: 'F', status: JobStatus.DISMISSED, pipelineStage: null, _count: { screenings: 0 } },
   ];
 
   it('deletes a withdrawn offer unless it is the user\'s own record, which it anonymises', () => {
@@ -33,6 +33,11 @@ describe('planSync', () => {
     ]);
   });
 
+  it('anonymises an offer a screening stands on, whatever its status (#833)', () => {
+    const screened = { id: 7, externalId: 'G', status: JobStatus.DISMISSED, pipelineStage: null, _count: { screenings: 1 } };
+    assert.deepEqual(planSync([screened], new Set(['G'])), [{ action: 'anonymise', id: 7 }]);
+  });
+
   it('keeps everything the board still lists', () => {
     assert.deepEqual(planSync(stored, new Set(['B'])).map((p) => p.action), ['keep', 'delete', 'keep', 'keep', 'keep', 'keep']);
   });
@@ -42,6 +47,8 @@ describe('anonymisedOffer', () => {
   it('leaves nothing art. 7 names: no employer, contact, description, offer URL or commune', () => {
     const data = anonymisedOffer(new Date('2026-09-05T03:00:00Z'));
     assert.match(String(data.description), /^This offer was withdrawn from France Travail on 2026-09-05\./);
+    // The offer's own text, kept aside when the description was refreshed from the company's page.
+    assert.equal(data.descriptionOriginal, null);
     assert.equal(data.location, 'France');
     assert.equal(data.url, 'https://www.francetravail.fr/');
     assert.equal(data.sourceUpdatedAt, null);
@@ -57,9 +64,9 @@ describe('anonymisedOffer', () => {
 
 describe('planExpiry', () => {
   const stored = [
-    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null },
-    { id: 2, externalId: 'B', status: JobStatus.APPLIED, pipelineStage: null },
-    { id: 3, externalId: 'C', status: JobStatus.DISMISSED, pipelineStage: 'screening' },
+    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 2, externalId: 'B', status: JobStatus.APPLIED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 3, externalId: 'C', status: JobStatus.DISMISSED, pipelineStage: 'screening', _count: { screenings: 0 } },
   ];
 
   it('withdraws every offer it is given — the deadline decided, not the board', () => {

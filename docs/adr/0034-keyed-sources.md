@@ -152,3 +152,14 @@ grace, never permission, and a unit test keeps it wider than the due window.
 - "the Telegram alert render it": the Discord alert carries the label too,
   as text ([0041](./0041-notification-channels.md),
   `src/notify/discord.ts`).
+
+## Addendum (2026-12-30): an offer with a screening on it
+
+- A withdrawn offer took its screening with it, applicants and decisions
+  included, when nobody had saved it or applied to it (#833). A screening now
+  makes the offer the user's own record: the row is anonymised, not deleted.
+- The licence asks for the text to go wherever it was copied. The screening's
+  `postingText` is emptied, and so is `Job.descriptionOriginal`, the text kept
+  aside when a description was refreshed from the company's page (ADR 0043).
+  It happens once, when the row still holds the offer, so a posting the person
+  pastes into the screening afterwards stays.

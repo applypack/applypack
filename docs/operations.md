@@ -229,7 +229,7 @@ the top of every hourly tick, above the pause switch, so pausing fetching,
 having no search running or switching the source's rows off does not stop
 it. It cannot run while the worker is stopped. An offer it could not
 re-check for two days is withdrawn on the next tick: deleted, or kept
-anonymised when it is your own application record
+anonymised when it is your own application record or a screening uses it
 ([ADR 0034](./adr/0034-keyed-sources.md) rule 5).
 
 **Be a good guest on the free ones.** The default sources are RSS feeds and

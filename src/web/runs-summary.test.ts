@@ -141,7 +141,7 @@ describe('summarizeRun', () => {
       '2 careers page changes reported',
       '40 France Travail offers checked again',
       '2 withdrawn France Travail offers deleted',
-      '1 withdrawn France Travail offer anonymised, kept for your applications',
+      '1 withdrawn France Travail offer anonymised, kept for your applications and screenings',
       '1 of them withdrawn because it could not be checked in time',
     ]);
     assert.deepEqual(summarizeRun('hn-hiring', { fetched: 90, persisted: 4, matched: 1, watchedKept: 1, skippedByPause: 3, abortedMidRun: 1 }), [

@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows
   cleanup removed the job a month after it was found, and the screening went
   with it: the resumes, the scores and your decisions. Now the job stays as
   long as a screening uses it, and the screening lives until its own date.
+- **A withdrawn France Travail offer no longer takes its screening with it.**
+  The resumes, scores and decisions stay. The offer's text goes from the
+  screening too, because the board's licence asks for that; the page says so
+  and has room for your own posting.
 - **Deleting a source says how many screenings and applicants go with it.**
   The question named the jobs, applications, comparisons and letters only.
 

@@ -24,9 +24,10 @@ import type { FetchContext } from '../fetchers/fetch-context';
  *      not to keep showing it and hope.
  *
  * A withdrawn offer is deleted, unless it is the user's own record (applied,
- * saved, or moved on the board), in which case it stays with its content
- * anonymised as art. 7 lists: employer, contact, description, offer URL,
- * commune.
+ * saved, moved on the board, or with a screening on it), in which case it
+ * stays with its content anonymised as art. 7 lists: employer, contact,
+ * description, offer URL, commune. A screening keeps its applicants, scores
+ * and decisions, and loses its copy of the offer's text (#833).
  *
  * Two things the mirror deliberately ignores. It does not read
  * `Company.active`: switching a France Travail row off stops new offers, it
@@ -52,6 +53,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * than the due window, or an offer would expire before anyone asked about it.
  */
 export const LICENCE_MAX_AGE_MS = 2 * DAY_MS;
+/** Where a withdrawn offer's link leads: the board's front page. It also marks the row as withdrawn already. */
+const WITHDRAWN_URL = 'https://www.francetravail.fr/';
 /** Ids per DELETE — Postgres takes 65 535 bind parameters, and one statement should not court the limit. */
 const DELETE_BATCH = 1_000;
 
@@ -60,6 +63,7 @@ export interface StoredOffer {
   externalId: string;
   status: JobStatus;
   pipelineStage: string | null;
+  _count: { screenings: number };
 }
 
 export type SyncPlan = { action: 'delete' | 'anonymise' | 'keep'; id: number }[];
@@ -77,8 +81,9 @@ export function planSync(stored: readonly StoredOffer[], gone: ReadonlySet<strin
   return stored.map((job) => {
     if (!gone.has(job.externalId)) return { action: 'keep', id: job.id };
     // The same line the cleanup job draws: an application's history is the
-    // user's, never garbage-collected — so it is anonymised, not deleted.
-    const own = job.pipelineStage !== null || job.status === JobStatus.APPLIED || job.status === JobStatus.SAVED;
+    // user's, never garbage-collected, and neither are a screening's
+    // applicants — so it is anonymised, not deleted.
+    const own = job.pipelineStage !== null || job.status === JobStatus.APPLIED || job.status === JobStatus.SAVED || job._count.screenings > 0;
     return { action: own ? 'anonymise' : 'delete', id: job.id };
   });
 }
@@ -92,10 +97,12 @@ export function planExpiry(stored: readonly StoredOffer[]): SyncPlan {
 export function anonymisedOffer(now: Date): Prisma.JobUpdateInput {
   return {
     description: `This offer was withdrawn from France Travail on ${now.toISOString().slice(0, 10)}. Its content was removed as the board's licence requires; your own notes and application record are kept.`,
+    descriptionOriginal: null,
+    descriptionRefreshedAt: null,
     location: 'France',
     countries: ['FR'],
     regions: [],
-    url: 'https://www.francetravail.fr/',
+    url: WITHDRAWN_URL,
     salaryMin: null,
     salaryMax: null,
     salaryCurrency: null,
@@ -125,7 +132,7 @@ export function unverifiedSince(before: Date): Prisma.JobWhereInput {
   return { OR: [{ sourceCheckedAt: { lt: before } }, { sourceCheckedAt: null, fetchedAt: { lt: before } }] };
 }
 
-const OFFER_COLUMNS = { id: true, externalId: true, status: true, pipelineStage: true } as const;
+const OFFER_COLUMNS = { id: true, externalId: true, status: true, pipelineStage: true, _count: { select: { screenings: true } } } as const;
 
 /**
  * The daily mirror. Runs on every tick and does the work that is due, so a
@@ -219,7 +226,9 @@ function credentials(context: FetchContext): { client_id: string; client_secret:
  * statements because phase 2's list has no ceiling — a fortnight without a
  * key expires everything at once, and that must not become a row-at-a-time
  * loop. Anonymising stays per row: it writes the same columns to each, and
- * only the offers the user applied to or saved ever reach it.
+ * only the user's own records ever reach it. A withdrawn offer is due again
+ * every day, so a screening's text goes once, while the job still holds the
+ * offer: what the person pastes there afterwards is theirs.
  */
 async function apply(plan: SyncPlan, now: Date, result: MirrorStats): Promise<void> {
   const deleting = plan.flatMap((step) => (step.action === 'delete' ? [step.id] : []));
@@ -229,7 +238,10 @@ async function apply(plan: SyncPlan, now: Date, result: MirrorStats): Promise<vo
   }
   for (const step of plan) {
     if (step.action !== 'anonymise') continue;
-    await prisma.job.update({ where: { id: step.id }, data: anonymisedOffer(now) });
+    await prisma.$transaction([
+      prisma.screening.updateMany({ where: { jobId: step.id, job: { url: { not: WITHDRAWN_URL } } }, data: { postingText: '' } }),
+      prisma.job.update({ where: { id: step.id }, data: anonymisedOffer(now) }),
+    ]);
     result.anonymised++;
   }
 }

@@ -218,6 +218,11 @@ async function startRubricDraft(
       updateRun(run.id, { stage: 'error', error: t('screenRoute.deletedMeanwhile') });
       return;
     }
+    // Nothing to read the criteria from: the stored ones stay.
+    if (screening.postingText === '') {
+      updateRun(run.id, { stage: 'done', resultUrl: `/screen/${screeningId}#position`, flashKind: 'warn', flash: t('screen.detail.postingGone') });
+      return;
+    }
     let reason = '';
     const briefed = await briefForPosting(postingOf(screening), { onError: (r) => (reason = r) });
     if (!briefed) {

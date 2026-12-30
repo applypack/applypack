@@ -103,4 +103,6 @@ such a job went with it, months before its own date, and the run counted
 one job (#833). The cleanup now passes over a job that has a screening; the
 job goes with a later cleanup, once the screening is gone. Deleting a source
 still takes its jobs and their screenings, because the person asked for it,
-and the question names both the screenings and the applicants.
+and the question names both the screenings and the applicants. The France
+Travail mirror keeps the screening too and empties its posting text, as that
+board's licence asks (ADR 0034, addendum 2026-12-30).

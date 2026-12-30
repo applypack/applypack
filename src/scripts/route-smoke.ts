@@ -23,7 +23,9 @@ import { app } from '../web/app';
 import { DEFAULT_BODY_BYTES } from '../web/body-limits';
 import { prisma } from '../db';
 import { runCleanupJob } from '../jobs/cleanup-job';
+import { syncFranceTravail } from '../jobs/france-travail-sync';
 import { createManualJob } from '../jobs/manual-job';
+import { EMPTY_CONTEXT } from '../fetchers/fetch-context';
 import { createMatch, createResume } from '../resume/store';
 import { parseMatchResponse, PROMPT_VERSION } from '../resume/prompts';
 import { scoreMatch } from '../resume/score';
@@ -915,6 +917,7 @@ async function main(): Promise<void> {
   rows.push(...(await importChecks()));
   rows.push(...(await folderChecks()));
   rows.push(...(await screenedJobChecks()));
+  rows.push(...(await withdrawnOfferChecks()));
   rows.push(await packAgainCheck(f.jobId));
   rows.push(await packCancelCheck(f.jobId));
   rows.push(...(await engineTroubleChecks()));
@@ -1179,6 +1182,52 @@ async function screenedJobChecks(): Promise<Check[]> {
   return [
     { route: 'cleanup leaves a dismissed job a screening stands on, and takes it once the screening is gone', url: '-', status: 200, ok: kept === '1,1' && swept === '0,0' },
     { route: 'GET /companies (Delete names the screening and its applicant)', url, status: page.status, ok: page.status === 200 && names },
+  ];
+}
+
+/**
+ * #833: a France Travail offer with a screening on it, unverified past the
+ * licence's two days (no key here, so no request). The mirror takes the
+ * offer's text from the job and from the screening and keeps the applicant;
+ * a posting the person pastes there afterwards outlives the next withdrawal.
+ */
+async function withdrawnOfferChecks(): Promise<Check[]> {
+  const old = new Date(Date.now() - 5 * DAY_MS);
+  const company = await prisma.company.create({
+    data: {
+      name: 'Smoke Offres',
+      atsType: 'FRANCETRAVAIL',
+      atsToken: 'smoke-withdrawn',
+      active: false,
+      jobs: {
+        create: { externalId: 'withdrawn', title: 'Withdrawn Engineer', location: 'Lyon', url: 'https://offers.example/1', description: POSTING, descriptionOriginal: POSTING, postedAt: old, fetchedAt: old },
+      },
+    },
+    include: { jobs: { select: { id: true } } },
+  });
+  const jobId = company.jobs[0]!.id;
+  const screening = await createScreening({ jobId, title: 'Smoke withdrawn hire', postingText: POSTING, rubric: draftRubric(null), retainUntil: new Date(Date.now() + 7 * DAY_MS) });
+  await addApplicant(screening.id);
+  const stored = () => prisma.screening.findUnique({ where: { id: screening.id }, select: { postingText: true, _count: { select: { applicants: true } }, job: { select: { description: true, descriptionOriginal: true } } } });
+
+  await syncFranceTravail(EMPTY_CONTEXT);
+  const after = await stored();
+  const url = `/screen/${screening.id}`;
+  const page = await app.request(url, { headers: ORIGIN });
+  const says = (await page.text()).includes('This screening has no posting text.');
+  await app.request(`${url}/posting`, form({ postingText: `Our own words. ${POSTING}` }));
+  await syncFranceTravail({ ...EMPTY_CONTEXT, now: new Date(Date.now() + 5 * DAY_MS) });
+  const later = await stored();
+  await prisma.company.delete({ where: { id: company.id } });
+  return [
+    {
+      route: 'the France Travail mirror keeps a screening and its applicant, without the offer\'s text',
+      url: '-',
+      status: 200,
+      ok: after?._count.applicants === 1 && after.postingText === '' && !after.job.description.includes(POSTING) && after.job.descriptionOriginal === null,
+    },
+    { route: 'GET /screen/:id with its posting text gone (says so)', url, status: page.status, ok: page.status === 200 && says },
+    { route: 'a posting pasted after the withdrawal stays', url: '-', status: 200, ok: later?.postingText.startsWith('Our own words.') === true && later._count.applicants === 1 },
   ];
 }
 
