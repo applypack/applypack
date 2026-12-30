@@ -94,3 +94,15 @@ no protected-group data by design).
   a model, so it needs no redaction. It is deleted with its applicant, and so
   with the screening's retention. A letter whose writer's resume did not come
   with it is not kept.
+
+## Addendum (2026-12-30): the cleanup keeps a posting a screening stands on
+
+A screening hangs off its `Job` with a cascade, and the weekly cleanup
+deletes a Dismissed job a month after it was found. A screening opened on
+such a job went with it, months before its own date, and the run counted
+one job (#833). The cleanup now passes over a job that has a screening; the
+job goes with a later cleanup, once the screening is gone. Deleting a source
+still takes its jobs and their screenings, because the person asked for it,
+and the question names both the screenings and the applicants. The France
+Travail mirror keeps the screening too and empties its posting text, as that
+board's licence asks (ADR 0034, addendum 2026-12-30).

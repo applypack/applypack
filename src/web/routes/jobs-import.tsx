@@ -72,7 +72,7 @@ function sourceSlug(name: string): string {
   return name.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, MAX_SOURCE_NAME_CHARS) || 'import';
 }
 
-/** The import sources with what a delete would take: a job cascades to its application, its comparisons and its letters. */
+/** The import sources with what a delete would take: a job cascades to its application, its comparisons, its letters and its screenings. */
 async function importSources(): Promise<ImportSourceRow[]> {
   const sources = await prisma.company.findMany({
     where: { atsType: AtsType.IMPORT },
@@ -81,12 +81,14 @@ async function importSources(): Promise<ImportSourceRow[]> {
   });
   return Promise.all(
     sources.map(async (s) => {
-      const [applications, comparisons, letters] = await Promise.all([
+      const [applications, comparisons, letters, screenings, applicants] = await Promise.all([
         prisma.job.count({ where: { companyId: s.id, OR: [{ pipelineStage: { not: null } }, { status: JobStatus.APPLIED }] } }),
         prisma.resumeMatch.count({ where: { job: { companyId: s.id } } }),
         prisma.coverLetter.count({ where: { job: { companyId: s.id } } }),
+        prisma.screening.count({ where: { job: { companyId: s.id } } }),
+        prisma.applicant.count({ where: { screening: { job: { companyId: s.id } } } }),
       ]);
-      return { id: s.id, name: s.name, lastImportAt: s.jobs[0]?.fetchedAt ?? null, impact: { jobs: s._count.jobs, applications, comparisons, letters } };
+      return { id: s.id, name: s.name, lastImportAt: s.jobs[0]?.fetchedAt ?? null, impact: { jobs: s._count.jobs, applications, comparisons, letters, screenings, applicants } };
     }),
   );
 }

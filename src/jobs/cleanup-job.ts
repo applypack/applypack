@@ -27,7 +27,8 @@ export async function runCleanupJob() {
   logger.info({ cutoff: cutoff.toISOString() }, 'cleanup-job: start');
 
   // An application's funnel history (and its F5 ledger, which cascades with
-  // the job) is never garbage-collected. What goes leaves its key behind, so
+  // the job) is never garbage-collected, and neither is a posting a screening
+  // stands on (#833). What goes leaves its key behind, so
   // a source that still lists it does not bring it back to be scored (#474).
   const deleted = await deleteDismissed(cutoff);
   const dismissalsForgotten = await forgetOldDismissals(new Date());

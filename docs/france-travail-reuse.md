@@ -44,7 +44,9 @@ decisions behind it.
   it, saved it, or moved it on their application board, the row stays as
   the user's own record with the offer's content removed as art. 7 lists:
   the employer, the contact, the description, the offer's URL and the
-  commune are gone; the title and the user's notes remain.
+  commune are gone; the title and the user's notes remain. A screening
+  (employer mode) keeps its offer's row the same way: its applicants, scores
+  and decisions stay, and its own copy of the offer's text is removed too.
 
 ## Who sees it
 

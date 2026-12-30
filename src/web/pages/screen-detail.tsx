@@ -69,7 +69,7 @@ export interface ScreenDetailProps {
     retainUntil: Date;
     createdAt: Date;
     job: { id: number; title: string; companyName: string; location: string };
-    /** The posting as this screening reads it — a snapshot, edited here, never on the Job (plan §4). */
+    /** The posting as this screening reads it — a snapshot, edited here, never on the Job (plan §4). Empty once its source's licence took the text back. */
     postingText: string;
     postingUpdatedAt: Date | null;
     /** Current verdicts written before the last posting edit. */
@@ -100,6 +100,7 @@ export const ScreenDetailPage: FC<ScreenDetailProps> = ({ screening, rubric, row
   const gateCriteria = rubric.criteria.filter((c) => c.mode === 'gate');
   const drafted = new Set(rubric.criteria.filter(modelWorded).map((c) => c.id));
   const scoredAny = groups.scored.length > 0;
+  const postingGone = screening.postingText === '';
   return (
     <Layout title={screening.title} titleIsData active="screen">
       <PageHeader
@@ -141,10 +142,14 @@ export const ScreenDetailPage: FC<ScreenDetailProps> = ({ screening, rubric, row
             {t('screen.detail.position')}
           </SectionTitle>
           <span class="text-note text-ink-faint">
-            {screening.postingUpdatedAt
-              ? t('screen.detail.postingEdited', { when: formatRelative(screening.postingUpdatedAt) })
-              : t('screen.detail.postingAsStored')}{' '}
-            ·{' '}
+            {!postingGone && (
+              <>
+                {screening.postingUpdatedAt
+                  ? t('screen.detail.postingEdited', { when: formatRelative(screening.postingUpdatedAt) })
+                  : t('screen.detail.postingAsStored')}{' '}
+                ·{' '}
+              </>
+            )}
             <a href={`/jobs/${screening.job.id}`} class="hover:underline">
               {t('screen.detail.jobPage')}
             </a>
@@ -154,7 +159,12 @@ export const ScreenDetailPage: FC<ScreenDetailProps> = ({ screening, rubric, row
           <span class="font-medium">{screening.job.title}</span> · {screening.job.companyName}
           {screening.job.location ? ` · ${screening.job.location}` : ''}
         </p>
-        {screening.scoredBeforePosting > 0 && (
+        {postingGone && (
+          <Notice tone="warn" class="mt-3">
+            {t('screen.detail.postingGone')}
+          </Notice>
+        )}
+        {!postingGone && screening.scoredBeforePosting > 0 && (
           <Notice tone="warn" role="status" class="mt-3 flex flex-wrap items-center gap-3">
             <span>{t('screen.detail.postingChanged', { n: screening.scoredBeforePosting })}</span>
             <ActionForm action={`/screen/${screening.id}/rubric/redraft`} once>
@@ -169,15 +179,17 @@ export const ScreenDetailPage: FC<ScreenDetailProps> = ({ screening, rubric, row
             </ActionForm>
           </Notice>
         )}
-        <details class="mt-3">
-          <summary class={DISCLOSURE}>
-            <span class="when-closed">{t('screen.detail.showPosting')}</span>
-            <span class="when-open">{t('screen.detail.hidePosting')}</span>
-            <Chevron />
-          </summary>
-          <pre translate="no" class="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-md bg-surface-overlay p-3 font-sans text-note leading-5 text-ink">{screening.postingText}</pre>
-        </details>
-        <details class="mt-2">
+        {!postingGone && (
+          <details class="mt-3">
+            <summary class={DISCLOSURE}>
+              <span class="when-closed">{t('screen.detail.showPosting')}</span>
+              <span class="when-open">{t('screen.detail.hidePosting')}</span>
+              <Chevron />
+            </summary>
+            <pre translate="no" class="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-md bg-surface-overlay p-3 font-sans text-note leading-5 text-ink">{screening.postingText}</pre>
+          </details>
+        )}
+        <details class="mt-2" open={postingGone}>
           <summary class={DISCLOSURE}>
             <span class="when-closed">{t('screen.detail.editPosting')}</span>
             <span class="when-open">{t('screen.detail.closeEditor')}</span>

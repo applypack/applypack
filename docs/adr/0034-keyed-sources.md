@@ -152,3 +152,24 @@ grace, never permission, and a unit test keeps it wider than the due window.
 - "the Telegram alert render it": the Discord alert carries the label too,
   as text ([0041](./0041-notification-channels.md),
   `src/notify/discord.ts`).
+
+## Addendum (2026-12-30): a screening on an offer, and the employer's name
+
+- A withdrawn offer took its screening with it, applicants and decisions
+  included, when nobody had saved it or applied to it (#833). A screening now
+  makes the offer the user's own record: the row is anonymised, not deleted.
+- The licence asks for the text to go wherever it was copied. The screening's
+  `postingText` is emptied, and so is `Job.descriptionOriginal`, the text kept
+  aside when a description was refreshed from the company's page (ADR 0043).
+  A text the person edited goes too while it holds half or more of the offer's
+  runs of three words. A posting they wrote or pasted themselves stays, also
+  when the offer comes back and is withdrawn again.
+- The delete asks for the user's own record once more in its `where`: the plan
+  is made before a minute or more of calls to the board, and an offer saved,
+  applied to or screened meanwhile has to outlive it.
+- `Job.employer` and its key came with ADR 0056, after the art. 7 list was
+  coded, and outlived the withdrawal. Both are cleared now, so the
+  applications board shows "Company not named" for such a row, and the company
+  no longer counts for a mute or the re-apply window through it. Rows
+  withdrawn earlier are cleared at their next check. An offer the board lists
+  again gets its employer back with its text.

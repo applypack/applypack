@@ -92,29 +92,36 @@ describe('companyDeleteConfirm', () => {
     // Measured on the live database: "Delete Reddit and all its 73 jobs?" was
     // hiding six applications and a cover letter.
     assert.equal(
-      companyDeleteConfirm('Reddit', { jobs: 73, applications: 6, comparisons: 0, letters: 1 }),
+      companyDeleteConfirm('Reddit', { jobs: 73, applications: 6, comparisons: 0, letters: 1, screenings: 0, applicants: 0 }),
       'Delete "Reddit", 73 jobs, and with them 6 tracked applications and 1 cover letter? This cannot be undone.',
     );
   });
 
   it('stays short when only the jobs would go', () => {
     assert.equal(
-      companyDeleteConfirm('Acme', { jobs: 12, applications: 0, comparisons: 0, letters: 0 }),
+      companyDeleteConfirm('Acme', { jobs: 12, applications: 0, comparisons: 0, letters: 0, screenings: 0, applicants: 0 }),
       'Delete "Acme" and 12 jobs? This cannot be undone.',
     );
   });
 
   it('handles a company that never posted anything', () => {
     assert.match(
-      companyDeleteConfirm('Acme', { jobs: 0, applications: 0, comparisons: 0, letters: 0 }),
+      companyDeleteConfirm('Acme', { jobs: 0, applications: 0, comparisons: 0, letters: 0, screenings: 0, applicants: 0 }),
       /and no jobs\?/,
     );
   });
 
   it('uses the singular for one of each', () => {
     assert.match(
-      companyDeleteConfirm('Acme', { jobs: 1, applications: 1, comparisons: 1, letters: 1 }),
+      companyDeleteConfirm('Acme', { jobs: 1, applications: 1, comparisons: 1, letters: 1, screenings: 0, applicants: 0 }),
       /1 job, and with them 1 tracked application, 1 resume comparison and 1 cover letter/,
+    );
+  });
+
+  it('names the screenings and the applicants that go with them (#833)', () => {
+    assert.equal(
+      companyDeleteConfirm('QA file', { jobs: 2, applications: 1, comparisons: 2, letters: 0, screenings: 1, applicants: 3 }),
+      'Delete "QA file", 2 jobs, and with them 1 tracked application, 2 resume comparisons, 1 screening and 3 applicants? This cannot be undone.',
     );
   });
 });

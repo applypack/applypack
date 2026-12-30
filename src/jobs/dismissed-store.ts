@@ -16,8 +16,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Deletes the Dismissed postings first seen before `cutoff` that carry no
- * application stage (an application's history is never swept), keeping each
- * one's key. One statement, so no posting is ever gone without its key. A key
+ * application stage (an application's history is never swept) and that no
+ * screening stands on, keeping each one's key. The delete would cascade to the
+ * screening, its applicants and the person's decisions, and those live until
+ * the screening's own date (ADR 0048, #833); the posting goes with a later
+ * cleanup. One statement, so no posting is ever gone without its key. A key
  * kept already — a paste stored again and dismissed again — takes the later
  * day. Returns how many postings were deleted.
  */
@@ -27,6 +30,7 @@ export async function deleteDismissed(cutoff: Date): Promise<number> {
     WITH gone AS (
       DELETE FROM "job"
       WHERE "status" = 'DISMISSED' AND "pipelineStage" IS NULL AND "fetchedAt" < (${cutoff}::timestamptz AT TIME ZONE 'UTC')
+        AND NOT EXISTS (SELECT 1 FROM "screening" WHERE "screening"."jobId" = "job"."id")
       RETURNING "companyId", "externalId", "fetchedAt"
     )
     INSERT INTO "dismissed_posting" ("companyId", "externalId", "seenAt")

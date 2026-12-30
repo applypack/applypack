@@ -22,7 +22,10 @@ import path from 'node:path';
 import { app } from '../web/app';
 import { DEFAULT_BODY_BYTES } from '../web/body-limits';
 import { prisma } from '../db';
+import { runCleanupJob } from '../jobs/cleanup-job';
+import { syncFranceTravail } from '../jobs/france-travail-sync';
 import { createManualJob } from '../jobs/manual-job';
+import { EMPTY_CONTEXT } from '../fetchers/fetch-context';
 import { createMatch, createResume } from '../resume/store';
 import { parseMatchResponse, PROMPT_VERSION } from '../resume/prompts';
 import { scoreMatch } from '../resume/score';
@@ -30,7 +33,7 @@ import { getPackSettings, getSettings, setAiBudgetCents, setEmployerMode, setFet
 import { blankProfileInput, listActiveProfiles } from '../profiles';
 import { attributeCalls, markUnparsed, recordAiCall } from '../ai-ledger';
 import { NO_USAGE } from '../ai-usage';
-import { createApplicants, createScreening } from '../screening/store';
+import { createApplicants, createScreening, deleteScreening } from '../screening/store';
 import { draftRubric } from '../screening/rubric';
 import { fingerprintText } from '../screening/intake';
 import { tryFetchLock } from '../jobs/fetch-lock';
@@ -159,6 +162,33 @@ interface Fixtures {
   browserPageId: number;
 }
 
+/** The smoke resume as the one applicant of a screening, through the intake's own write path. */
+async function addApplicant(screeningId: number): Promise<{ id: number }> {
+  const print = fingerprintText(RESUME);
+  const {
+    created: [applicant],
+  } = await createApplicants(screeningId, [
+    {
+      name: null,
+      email: null,
+      phone: null,
+      sourceFilename: 'smoke.txt',
+      mimeType: 'text/plain',
+      original: Buffer.from(RESUME),
+      text: RESUME,
+      redactedTextFor: (n) => RESUME.replace('Jane Example', `Applicant №${n}`),
+      redactions: [],
+      parseStatus: 'ok',
+      parseNote: null,
+      sameAs: null,
+      textHash: print.hash,
+      simhash: print.simhash,
+    },
+  ]);
+  if (!applicant) throw new Error('smoke fixture: the applicant was not written');
+  return applicant;
+}
+
 async function fixtures(): Promise<Fixtures> {
   const job = await createManualJob(
     { companyName: 'Smoke Co', title: 'Backend Engineer', url: '', location: 'Remote', description: POSTING },
@@ -179,28 +209,7 @@ async function fixtures(): Promise<Fixtures> {
     rubric: draftRubric(null),
     retainUntil: new Date(Date.now() + 7 * 86_400_000),
   });
-  const print = fingerprintText(RESUME);
-  const {
-    created: [applicant],
-  } = await createApplicants(screening.id, [
-    {
-      name: null,
-      email: null,
-      phone: null,
-      sourceFilename: 'smoke.txt',
-      mimeType: 'text/plain',
-      original: Buffer.from(RESUME),
-      text: RESUME,
-      redactedTextFor: (n) => RESUME.replace('Jane Example', `Applicant №${n}`),
-      redactions: [],
-      parseStatus: 'ok',
-      parseNote: null,
-      sameAs: null,
-      textHash: print.hash,
-      simhash: print.simhash,
-    },
-  ]);
-  if (!applicant) throw new Error('smoke fixture: the applicant was not written');
+  const applicant = await addApplicant(screening.id);
   // The ledger through its own write path: each kind of money, a timeout with
   // no usage, a model the price table does not know — and a one-cent budget,
   // so the billed row crosses it and the warning path runs (no chat here, so
@@ -907,6 +916,8 @@ async function main(): Promise<void> {
 
   rows.push(...(await importChecks()));
   rows.push(...(await folderChecks()));
+  rows.push(...(await screenedJobChecks()));
+  rows.push(...(await withdrawnOfferChecks()));
   rows.push(await packAgainCheck(f.jobId));
   rows.push(await packCancelCheck(f.jobId));
   rows.push(...(await engineTroubleChecks()));
@@ -1136,6 +1147,120 @@ async function packAgainCheck(jobId: number): Promise<Check> {
 }
 
 /**
+ * #833: a dismissed posting old enough for the cleanup, with a screening on
+ * it. The cleanup leaves both and takes the posting once the screening is
+ * gone; until then Delete on its company names the screening and its applicant.
+ */
+async function screenedJobChecks(): Promise<Check[]> {
+  const company = await prisma.company.create({
+    data: {
+      name: 'Smoke Board',
+      atsType: 'GREENHOUSE',
+      atsToken: 'smoke-screened',
+      active: false,
+      jobs: {
+        create: { externalId: 'screened', title: 'Screened Engineer', location: 'Remote', url: '', description: POSTING, postedAt: new Date(0), fetchedAt: new Date(0), status: 'DISMISSED' },
+      },
+    },
+    include: { jobs: { select: { id: true } } },
+  });
+  const jobId = company.jobs[0]!.id;
+  const screening = await createScreening({ jobId, title: 'Smoke hire', postingText: POSTING, rubric: draftRubric(null), retainUntil: new Date(Date.now() + 7 * DAY_MS) });
+  await addApplicant(screening.id);
+  const left = async () => [await prisma.job.count({ where: { id: jobId } }), await prisma.applicant.count({ where: { screeningId: screening.id } })].join();
+
+  await runCleanupJob();
+  const kept = await left();
+  const url = '/companies';
+  const page = await app.request(url, { headers: ORIGIN });
+  const names = (await page.text()).includes('1 job, and with them 1 screening and 1 applicant?');
+  // Gone already is the bug itself: the check below says so instead of a crash here.
+  if (kept === '1,1') await deleteScreening(screening.id);
+  await runCleanupJob();
+  const swept = await left();
+  await prisma.company.delete({ where: { id: company.id } });
+  return [
+    { route: 'cleanup leaves a dismissed job a screening stands on, and takes it once the screening is gone', url: '-', status: 200, ok: kept === '1,1' && swept === '0,0' },
+    { route: 'GET /companies (Delete names the screening and its applicant)', url, status: page.status, ok: page.status === 200 && names },
+  ];
+}
+
+/**
+ * #833: France Travail offers unverified past the licence's two days (no key
+ * here, so no request). One nobody touched but for a screening, one applied
+ * to, one an older version had withdrawn with its text left in the screening.
+ * The mirror takes the text and the employer and keeps the applicant; a
+ * posting the person pastes afterwards outlives the offer coming back and
+ * being withdrawn again.
+ */
+async function withdrawnOfferChecks(): Promise<Check[]> {
+  const now = new Date();
+  const old = new Date(now.getTime() - 5 * DAY_MS);
+  const offer = { title: 'Withdrawn Engineer', location: 'Lyon', postedAt: old, fetchedAt: old };
+  const live = { url: 'https://offers.example/1', description: POSTING, employer: 'Smoke Employeur', employerKey: 'smoke employeur' };
+  const company = await prisma.company.create({
+    data: {
+      name: 'Smoke Offres',
+      atsType: 'FRANCETRAVAIL',
+      atsToken: 'smoke-withdrawn',
+      active: false,
+      jobs: {
+        create: [
+          { ...offer, ...live, externalId: 'screened', descriptionOriginal: POSTING, alertHeldAt: old },
+          { ...offer, ...live, externalId: 'applied', status: 'APPLIED', appliedAt: old, pipelineStage: 'applied' },
+          { ...offer, externalId: 'earlier', status: 'SAVED', url: 'https://www.francetravail.fr/', description: 'This offer was withdrawn from France Travail on 2026-12-01.' },
+        ],
+      },
+    },
+    include: { jobs: { select: { id: true, externalId: true } } },
+  });
+  const screen = async (externalId: string) => {
+    const jobId = company.jobs.find((j) => j.externalId === externalId)!.id;
+    const { id } = await createScreening({ jobId, title: 'Smoke withdrawn hire', postingText: POSTING, rubric: draftRubric(null), retainUntil: new Date(now.getTime() + 7 * DAY_MS) });
+    await addApplicant(id);
+    return id;
+  };
+  const id = await screen('screened');
+  const earlier = await screen('earlier');
+  const stored = (screeningId: number) =>
+    prisma.screening.findUnique({
+      where: { id: screeningId },
+      select: { postingText: true, _count: { select: { applicants: true } }, job: { select: { employer: true, employerKey: true, description: true, descriptionOriginal: true, alertHeldAt: true } } },
+    });
+
+  await syncFranceTravail(EMPTY_CONTEXT);
+  const after = await stored(id);
+  const before = await stored(earlier);
+  const url = `/screen/${id}`;
+  const page = await app.request(url, { headers: ORIGIN });
+  const says = (await page.text()).includes('This screening has no posting text.');
+  const board = await app.request('/applications', { headers: ORIGIN });
+  const boardText = await board.text();
+  const own = [
+    'We hire a backend engineer in Lyon. Three years with Node.js, French and English, two days a week in the office.',
+    'You will look after the billing API with one colleague and talk to the accounting team yourself. Salary from 48 000 euros.',
+  ].join(' ');
+  await app.request(`${url}/posting`, form({ postingText: own }));
+  await prisma.company.update({ where: { id: company.id }, data: { jobs: { updateMany: { where: { externalId: 'screened' }, data: live } } } });
+  await syncFranceTravail({ ...EMPTY_CONTEXT, now: new Date(now.getTime() + 5 * DAY_MS) });
+  const later = await stored(id);
+  await prisma.company.delete({ where: { id: company.id } });
+  const job = after?.job;
+  return [
+    {
+      route: "the France Travail mirror keeps a screening and its applicant, without the offer's text and employer",
+      url: '-',
+      status: 200,
+      ok: after?._count.applicants === 1 && after.postingText === '' && !job?.description.includes(POSTING) && [job?.descriptionOriginal, job?.employer, job?.employerKey, job?.alertHeldAt].every((v) => v === null),
+    },
+    { route: 'an offer withdrawn by an older version loses the copy in its screening', url: '-', status: 200, ok: before?.postingText === '' && before._count.applicants === 1 },
+    { route: 'GET /screen/:id with its posting text gone (says so)', url, status: page.status, ok: page.status === 200 && says },
+    { route: 'GET /applications (a withdrawn offer stays on the board and names nobody)', url: '/applications', status: board.status, ok: board.status === 200 && boardText.includes('Withdrawn Engineer') && !boardText.includes('Smoke Employeur') },
+    { route: 'a posting pasted after the withdrawal outlives a second one', url: '-', status: 200, ok: later?.postingText === own && later._count.applicants === 1 && later.job.employer === null },
+  ];
+}
+
+/**
  * ADR 0062: a file of rows through its preview and its import, with fetching
  * paused so no engine is asked. While a fetch holds the lock the first press
  * stores nothing and keeps the rows; the second stores them unscored under an
@@ -1248,8 +1373,18 @@ async function importChecks(): Promise<Check[]> {
     second.res,
     second.res.status === 303 && second.res.headers.get('location') === againPreview && (second.res.headers.get('set-cookie') ?? '').includes('flash=') && (await imported()) === 3,
   );
+  // A screening on one of its jobs goes with the source, so Delete names it (#833).
+  const screened = await prisma.job.findFirstOrThrow({ where: { companyId: source?.id ?? 0 }, select: { id: true } });
+  const screening = await createScreening({ jobId: screened.id, title: 'Smoke import hire', postingText: POSTING, rubric: draftRubric(null), retainUntil: new Date(Date.now() + 7 * DAY_MS) });
+  await addApplicant(screening.id);
   const list = await app.request('/jobs/import', { headers: ORIGIN });
-  check('GET /jobs/import with a source imported', '/jobs/import', list, list.status === 200 && (await list.text()).includes('Smoke export'));
+  const listed = await list.text();
+  check(
+    'GET /jobs/import with a source imported (Delete names its screening and applicant)',
+    '/jobs/import',
+    list,
+    list.status === 200 && listed.includes('Smoke export') && listed.includes('3 jobs, and with them 1 screening and 1 applicant?'),
+  );
   const removed = await app.request(`/jobs/import/sources/${source?.id ?? 0}/delete`, form({}));
   check('POST /jobs/import/sources/:id/delete (the source and its jobs)', '/jobs/import/sources/:id/delete', removed, removed.status === 303 && (await imported()) === 0);
 

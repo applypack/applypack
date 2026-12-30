@@ -1,24 +1,28 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { JobStatus } from '@prisma/client';
+import { employerKey } from '../employer';
+import { mapFranceTravailOffer } from '../fetchers/francetravail';
 import {
   LICENCE_MAX_AGE_MS,
   anonymisedOffer,
   dueBefore,
   expiredBefore,
+  holdsOfferText,
   planExpiry,
   planSync,
+  refreshedOffer,
   unverifiedSince,
 } from './france-travail-sync';
 
 describe('planSync', () => {
   const stored = [
-    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null },
-    { id: 2, externalId: 'B', status: JobStatus.ALERTED, pipelineStage: null },
-    { id: 3, externalId: 'C', status: JobStatus.APPLIED, pipelineStage: null },
-    { id: 4, externalId: 'D', status: JobStatus.DISMISSED, pipelineStage: 'applied' },
-    { id: 5, externalId: 'E', status: JobStatus.SAVED, pipelineStage: null },
-    { id: 6, externalId: 'F', status: JobStatus.DISMISSED, pipelineStage: null },
+    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 2, externalId: 'B', status: JobStatus.ALERTED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 3, externalId: 'C', status: JobStatus.APPLIED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 4, externalId: 'D', status: JobStatus.DISMISSED, pipelineStage: 'applied', _count: { screenings: 0 } },
+    { id: 5, externalId: 'E', status: JobStatus.SAVED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 6, externalId: 'F', status: JobStatus.DISMISSED, pipelineStage: null, _count: { screenings: 0 } },
   ];
 
   it('deletes a withdrawn offer unless it is the user\'s own record, which it anonymises', () => {
@@ -33,6 +37,11 @@ describe('planSync', () => {
     ]);
   });
 
+  it('anonymises an offer a screening stands on, whatever its status (#833)', () => {
+    const screened = { id: 7, externalId: 'G', status: JobStatus.DISMISSED, pipelineStage: null, _count: { screenings: 1 } };
+    assert.deepEqual(planSync([screened], new Set(['G'])), [{ action: 'anonymise', id: 7 }]);
+  });
+
   it('keeps everything the board still lists', () => {
     assert.deepEqual(planSync(stored, new Set(['B'])).map((p) => p.action), ['keep', 'delete', 'keep', 'keep', 'keep', 'keep']);
   });
@@ -42,6 +51,11 @@ describe('anonymisedOffer', () => {
   it('leaves nothing art. 7 names: no employer, contact, description, offer URL or commune', () => {
     const data = anonymisedOffer(new Date('2026-09-05T03:00:00Z'));
     assert.match(String(data.description), /^This offer was withdrawn from France Travail on 2026-09-05\./);
+    // The offer's own text, kept aside when the description was refreshed from the company's page.
+    assert.equal(data.descriptionOriginal, null);
+    assert.equal(data.employer, null);
+    assert.equal(data.employerKey, null);
+    assert.equal(data.alertHeldAt, null);
     assert.equal(data.location, 'France');
     assert.equal(data.url, 'https://www.francetravail.fr/');
     assert.equal(data.sourceUpdatedAt, null);
@@ -55,11 +69,45 @@ describe('anonymisedOffer', () => {
   });
 });
 
+describe('holdsOfferText', () => {
+  const offer = 'Hiring company: Exemple SAS\n\nVous concevez des services Node.js et PostgreSQL pour nos clients. Vous travaillez avec une équipe de six personnes à Lyon.';
+  const edited = new Date('2026-12-01T10:00:00Z');
+
+  it('is the offer\'s while nobody touched it, whatever the job holds now', () => {
+    assert.equal(holdsOfferText({ postingText: offer, postingUpdatedAt: null }, 'This offer was withdrawn from France Travail on 2026-09-05.'), true);
+  });
+
+  it('is still the offer\'s after a small edit', () => {
+    assert.equal(holdsOfferText({ postingText: `${offer.replace('six', 'huit')}\nTélétravail possible deux jours.`, postingUpdatedAt: edited }, offer), true);
+  });
+
+  it('is the person\'s own when they wrote it, for the same role too', () => {
+    const own = 'Nous cherchons un développeur Node.js et PostgreSQL à Lyon. Trois ans d\'expérience, français courant, astreinte une semaine sur six.';
+    assert.equal(holdsOfferText({ postingText: own, postingUpdatedAt: edited }, offer), false);
+    assert.equal(holdsOfferText({ postingText: own, postingUpdatedAt: edited }, ''), false);
+  });
+});
+
+describe('refreshedOffer', () => {
+  it('brings the employer back with the text, for an offer the board lists again', () => {
+    const offer = mapFranceTravailOffer({ id: 'A', intitule: 'Développeur', entreprise: { nom: 'Société Exemple SAS' } }, 1);
+    const data = refreshedOffer(offer);
+    assert.equal(data.employer, 'Société Exemple SAS');
+    assert.equal(data.employerKey, employerKey('Société Exemple SAS'));
+  });
+
+  it('names nobody when the offer does not', () => {
+    const data = refreshedOffer(mapFranceTravailOffer({ id: 'A', intitule: 'Développeur' }, 1));
+    assert.equal(data.employer, null);
+    assert.equal(data.employerKey, null);
+  });
+});
+
 describe('planExpiry', () => {
   const stored = [
-    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null },
-    { id: 2, externalId: 'B', status: JobStatus.APPLIED, pipelineStage: null },
-    { id: 3, externalId: 'C', status: JobStatus.DISMISSED, pipelineStage: 'screening' },
+    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 2, externalId: 'B', status: JobStatus.APPLIED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 3, externalId: 'C', status: JobStatus.DISMISSED, pipelineStage: 'screening', _count: { screenings: 0 } },
   ];
 
   it('withdraws every offer it is given — the deadline decided, not the board', () => {
