@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.76.11] — 2026-12-30
+
+### Fixed
+- **The weekly cleanup no longer deletes a screening.** When you opened a
+  screening on a job the search had found and later dismissed that job, the
+  cleanup removed the job a month after it was found, and the screening went
+  with it: the resumes, the scores and your decisions. Now the job stays as
+  long as a screening uses it, and the screening lives until its own date.
+- **Deleting a source says how many screenings and applicants go with it.**
+  The question named the jobs, applications, comparisons and letters only.
+
 ## [2.76.10] — 2026-12-29
 
 ### Changed
@@ -7683,6 +7694,7 @@ commit history.
 | 2026-08-30 | AI engine chain, settings tabs, profile fill — **v0.2.0**; readable descriptions + full-width dashboard — **v0.2.1** |
 | 2026-08-31 | Liveness ladder — **v0.3.0**; fetchers wave 1 — **v0.4.0**; starter packs — **v0.5.0**; cross-source dedup — **v0.6.0**; source health — **v0.7.0**; cover letters + fact gate — **v0.8.0**; untrusted-content fences — **v0.9.0**; safe local defaults — **v0.10.0** |
 
+[2.76.11]: https://github.com/applypack/applypack/compare/v2.76.10...v2.76.11
 [2.76.10]: https://github.com/applypack/applypack/compare/v2.76.9...v2.76.10
 [2.76.9]: https://github.com/applypack/applypack/compare/v2.76.8...v2.76.9
 [2.76.8]: https://github.com/applypack/applypack/compare/v2.76.7...v2.76.8
