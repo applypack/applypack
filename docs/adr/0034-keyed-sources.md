@@ -153,7 +153,7 @@ grace, never permission, and a unit test keeps it wider than the due window.
   as text ([0041](./0041-notification-channels.md),
   `src/notify/discord.ts`).
 
-## Addendum (2026-12-30): an offer with a screening on it
+## Addendum (2026-12-30): a screening on an offer, and the employer's name
 
 - A withdrawn offer took its screening with it, applicants and decisions
   included, when nobody had saved it or applied to it (#833). A screening now
@@ -163,3 +163,9 @@ grace, never permission, and a unit test keeps it wider than the due window.
   aside when a description was refreshed from the company's page (ADR 0043).
   It happens once, when the row still holds the offer, so a posting the person
   pastes into the screening afterwards stays.
+- `Job.employer` and its key came with ADR 0056, after the art. 7 list was
+  coded, and outlived the withdrawal. Both are cleared now, so the
+  applications board shows "Company not named" for such a row, and the company
+  no longer counts for a mute or the re-apply window through it. Rows
+  withdrawn earlier are cleared at their next check. An offer the board lists
+  again gets its employer back with its text.

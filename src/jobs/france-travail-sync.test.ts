@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { JobStatus } from '@prisma/client';
+import { employerKey } from '../employer';
+import { mapFranceTravailOffer } from '../fetchers/francetravail';
 import {
   LICENCE_MAX_AGE_MS,
   anonymisedOffer,
@@ -8,6 +10,7 @@ import {
   expiredBefore,
   planExpiry,
   planSync,
+  refreshedOffer,
   unverifiedSince,
 } from './france-travail-sync';
 
@@ -49,6 +52,8 @@ describe('anonymisedOffer', () => {
     assert.match(String(data.description), /^This offer was withdrawn from France Travail on 2026-09-05\./);
     // The offer's own text, kept aside when the description was refreshed from the company's page.
     assert.equal(data.descriptionOriginal, null);
+    assert.equal(data.employer, null);
+    assert.equal(data.employerKey, null);
     assert.equal(data.location, 'France');
     assert.equal(data.url, 'https://www.francetravail.fr/');
     assert.equal(data.sourceUpdatedAt, null);
@@ -59,6 +64,21 @@ describe('anonymisedOffer', () => {
 
   it('is due after a day', () => {
     assert.equal(dueBefore(new Date('2026-09-05T03:00:00Z')).toISOString(), '2026-09-04T03:00:00.000Z');
+  });
+});
+
+describe('refreshedOffer', () => {
+  it('brings the employer back with the text, for an offer the board lists again', () => {
+    const offer = mapFranceTravailOffer({ id: 'A', intitule: 'Développeur', entreprise: { nom: 'Société Exemple SAS' } }, 1);
+    const data = refreshedOffer(offer);
+    assert.equal(data.employer, 'Société Exemple SAS');
+    assert.equal(data.employerKey, employerKey('Société Exemple SAS'));
+  });
+
+  it('names nobody when the offer does not', () => {
+    const data = refreshedOffer(mapFranceTravailOffer({ id: 'A', intitule: 'Développeur' }, 1));
+    assert.equal(data.employer, null);
+    assert.equal(data.employerKey, null);
   });
 });
 

@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows
   The resumes, scores and decisions stay. The offer's text goes from the
   screening too, because the board's licence asks for that; the page says so
   and has room for your own posting.
+- **A withdrawn France Travail offer loses its employer's name.** The licence
+  asks for that and the documentation promised it, but a job you had applied
+  to or saved kept the name. It stays on your applications board as "Company
+  not named"; the title, your notes and dates are kept.
 - **Deleting a source says how many screenings and applicants go with it.**
   The question named the jobs, applications, comparisons and letters only.
 

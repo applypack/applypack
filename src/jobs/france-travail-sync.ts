@@ -1,10 +1,12 @@
 import { AtsType, JobStatus, Prisma } from '@prisma/client';
 import { prisma } from '../db';
+import { employerKey } from '../employer';
 import { sleep } from '../http';
 import { logger } from '../logger';
 import { CALL_GAP_MS, credentialsFrom, licenceLine, mapFranceTravailOffer, offerStillListed } from '../fetchers/francetravail';
 import { redactSecrets } from '../source-keys';
 import type { FetchContext } from '../fetchers/fetch-context';
+import type { NormalizedJob } from '../types';
 
 /*
  * The licence's freshness rule as code (ADR 0034; licence art. 5.2 and 7):
@@ -93,9 +95,25 @@ export function planExpiry(stored: readonly StoredOffer[]): SyncPlan {
   return planSync(stored, new Set(stored.map((job) => job.externalId)));
 }
 
+/** The board's newer version of a stored offer (art. 5.2). Who hires comes with it: a withdrawal may have cleared the name. */
+export function refreshedOffer(fresh: NormalizedJob): Prisma.JobUpdateInput {
+  return {
+    title: fresh.title,
+    employer: fresh.employer ?? null,
+    employerKey: fresh.employer ? employerKey(fresh.employer) : null,
+    description: fresh.description,
+    location: fresh.location,
+    url: fresh.url,
+    sourcePayload: fresh.sourcePayload as Prisma.InputJsonValue,
+    sourceUpdatedAt: fresh.sourceUpdatedAt,
+  };
+}
+
 /** The columns a withdrawn offer keeps nothing identifying in (licence art. 7). */
 export function anonymisedOffer(now: Date): Prisma.JobUpdateInput {
   return {
+    employer: null,
+    employerKey: null,
     description: `This offer was withdrawn from France Travail on ${now.toISOString().slice(0, 10)}. Its content was removed as the board's licence requires; your own notes and application record are kept.`,
     descriptionOriginal: null,
     descriptionRefreshedAt: null,
@@ -169,12 +187,7 @@ export async function syncFranceTravail(context: FetchContext): Promise<MirrorSt
         const changed = fresh?.sourceUpdatedAt && (!job.sourceUpdatedAt || fresh.sourceUpdatedAt.getTime() !== job.sourceUpdatedAt.getTime());
         await prisma.job.update({
           where: { id: job.id },
-          data: {
-            sourceCheckedAt: now,
-            ...(changed && fresh
-              ? { title: fresh.title, description: fresh.description, location: fresh.location, url: fresh.url, sourcePayload: fresh.sourcePayload as Prisma.InputJsonValue, sourceUpdatedAt: fresh.sourceUpdatedAt }
-              : {}),
-          },
+          data: { sourceCheckedAt: now, ...(changed && fresh ? refreshedOffer(fresh) : {}) },
         });
       } catch (err) {
         logger.warn({ err: redactSecrets(err instanceof Error ? err.message : String(err), [creds.client_secret]), jobId: job.id }, 'france-travail-sync: check failed');
