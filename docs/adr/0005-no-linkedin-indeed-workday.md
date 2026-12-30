@@ -131,6 +131,8 @@ original decision (from the feature-expansion-plan ground rules):
 | Talent.com / Otta / XING / StepStone / Honeypot | rejected | no public API (2026-09-03) |
 | Adzuna | adopted (v1.42.0) under rule 3 | API terms (read 2026-09-04) permit personal research and publishing listings with the "Jobs by Adzuna" label, 25/min, 250/day, 1 000/week, 2 500/month; the label, the four-a-day cadence, the ten-row ceiling, the snippet note and key redaction are code (ADR 0034) |
 | France Travail (Offres d'emploi v2) | adopted (v1.43.0) under rule 3 | not Etalab: its own "Licence de réutilisation de la base de données des offres d'emploi" — source + date + licence link on every offer (art. 4), poll at least every 24 h and mirror deletions (5.2), show the whole offer (5.3), anonymise withdrawn offers (7); 4 calls/s per application |
+| Hireology | not used | no feed or JSON listing found for a board: `careers.hireology.com/<slug>` is HTML, and `.json`, `/jobs.json`, `/feed`, `.rss`, `/rss` and `/api/jobs` under it answer 404. `robots.txt` allows everything and each posting page carries a `JobPosting` block, so a fetcher would parse HTML and make one request per posting. The partner API was not read (2026-12-30, #821) |
+| The Jobs API | rejected | a paid service that collects postings from many boards and serves them on, Workday rows included; the key is a 14-day trial and then a subscription, while a keyed source is a free account of the user's own (ADR 0034) (2026-12-26, #821) |
 
 Sources verified usable on 2026-09-03 (DOU.ua, Djinni, solid.jobs, the
 GermanTechJobs / DevITjobs feeds, Landing.jobs Atom, JobTech Sweden,
