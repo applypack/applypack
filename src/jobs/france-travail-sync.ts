@@ -1,6 +1,7 @@
 import { AtsType, JobStatus, Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { employerKey } from '../employer';
+import { normalizeJdText } from '../fingerprint';
 import { sleep } from '../http';
 import { logger } from '../logger';
 import { CALL_GAP_MS, credentialsFrom, licenceLine, mapFranceTravailOffer, offerStillListed } from '../fetchers/francetravail';
@@ -55,8 +56,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * than the due window, or an offer would expire before anyone asked about it.
  */
 export const LICENCE_MAX_AGE_MS = 2 * DAY_MS;
-/** Where a withdrawn offer's link leads: the board's front page. It also marks the row as withdrawn already. */
-const WITHDRAWN_URL = 'https://www.francetravail.fr/';
+/** An edited text is still the offer's while it holds this share of the offer's runs of words. */
+const OFFER_SHARE = 0.5;
+const RUN_WORDS = 3;
 /** Ids per DELETE — Postgres takes 65 535 bind parameters, and one statement should not court the limit. */
 const DELETE_BATCH = 1_000;
 
@@ -109,6 +111,23 @@ export function refreshedOffer(fresh: NormalizedJob): Prisma.JobUpdateInput {
   };
 }
 
+const runsOf = (text: string): Set<string> => {
+  const words = normalizeJdText(text);
+  return new Set(words.slice(RUN_WORDS - 1).map((_, i) => words.slice(i, i + RUN_WORDS).join(' ')));
+};
+
+/**
+ * Whether a screening's posting text is the offer's: the copy nobody touched,
+ * or an edit that still holds most of it. A posting the person wrote or
+ * pasted themselves is not, and a withdrawal leaves it alone.
+ */
+export function holdsOfferText(screening: { postingText: string; postingUpdatedAt: Date | null }, offer: string): boolean {
+  if (screening.postingUpdatedAt === null) return true;
+  const runs = [...runsOf(offer)];
+  const kept = runsOf(screening.postingText);
+  return runs.length > 0 && runs.filter((run) => kept.has(run)).length / runs.length >= OFFER_SHARE;
+}
+
 /** The columns a withdrawn offer keeps nothing identifying in (licence art. 7). */
 export function anonymisedOffer(now: Date): Prisma.JobUpdateInput {
   return {
@@ -117,10 +136,12 @@ export function anonymisedOffer(now: Date): Prisma.JobUpdateInput {
     description: `This offer was withdrawn from France Travail on ${now.toISOString().slice(0, 10)}. Its content was removed as the board's licence requires; your own notes and application record are kept.`,
     descriptionOriginal: null,
     descriptionRefreshedAt: null,
+    // A match still waiting for its message: there is nothing left to open.
+    alertHeldAt: null,
     location: 'France',
     countries: ['FR'],
     regions: [],
-    url: WITHDRAWN_URL,
+    url: 'https://www.francetravail.fr/',
     salaryMin: null,
     salaryMax: null,
     salaryCurrency: null,
@@ -149,6 +170,13 @@ export function expiredBefore(now: Date): Date {
 export function unverifiedSince(before: Date): Prisma.JobWhereInput {
   return { OR: [{ sourceCheckedAt: { lt: before } }, { sourceCheckedAt: null, fetchedAt: { lt: before } }] };
 }
+
+/**
+ * `planSync`'s rule again, asked of the row as it is deleted: the plan was
+ * made before a minute or more of calls to the board, and an offer saved,
+ * applied to or screened meanwhile waits for the next tick, which keeps it.
+ */
+const NOT_OWN = { pipelineStage: null, status: { notIn: [JobStatus.APPLIED, JobStatus.SAVED] }, screenings: { none: {} } } satisfies Prisma.JobWhereInput;
 
 const OFFER_COLUMNS = { id: true, externalId: true, status: true, pipelineStage: true, _count: { select: { screenings: true } } } as const;
 
@@ -239,20 +267,23 @@ function credentials(context: FetchContext): { client_id: string; client_secret:
  * statements because phase 2's list has no ceiling — a fortnight without a
  * key expires everything at once, and that must not become a row-at-a-time
  * loop. Anonymising stays per row: it writes the same columns to each, and
- * only the user's own records ever reach it. A withdrawn offer is due again
- * every day, so a screening's text goes once, while the job still holds the
- * offer: what the person pastes there afterwards is theirs.
+ * only the user's own records ever reach it.
  */
 async function apply(plan: SyncPlan, now: Date, result: MirrorStats): Promise<void> {
   const deleting = plan.flatMap((step) => (step.action === 'delete' ? [step.id] : []));
   for (let i = 0; i < deleting.length; i += DELETE_BATCH) {
-    const { count } = await prisma.job.deleteMany({ where: { id: { in: deleting.slice(i, i + DELETE_BATCH) } } });
+    const { count } = await prisma.job.deleteMany({ where: { id: { in: deleting.slice(i, i + DELETE_BATCH) }, ...NOT_OWN } });
     result.deleted += count;
   }
   for (const step of plan) {
     if (step.action !== 'anonymise') continue;
+    const screenings = await prisma.screening.findMany({
+      where: { jobId: step.id, postingText: { not: '' } },
+      select: { id: true, postingText: true, postingUpdatedAt: true, job: { select: { description: true, descriptionOriginal: true } } },
+    });
+    const copies = screenings.filter((s) => holdsOfferText(s, s.job.descriptionOriginal ?? s.job.description)).map((s) => s.id);
     await prisma.$transaction([
-      prisma.screening.updateMany({ where: { jobId: step.id, job: { url: { not: WITHDRAWN_URL } } }, data: { postingText: '' } }),
+      prisma.screening.updateMany({ where: { id: { in: copies } }, data: { postingText: '' } }),
       prisma.job.update({ where: { id: step.id }, data: anonymisedOffer(now) }),
     ]);
     result.anonymised++;

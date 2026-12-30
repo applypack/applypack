@@ -8,6 +8,7 @@ import {
   anonymisedOffer,
   dueBefore,
   expiredBefore,
+  holdsOfferText,
   planExpiry,
   planSync,
   refreshedOffer,
@@ -54,6 +55,7 @@ describe('anonymisedOffer', () => {
     assert.equal(data.descriptionOriginal, null);
     assert.equal(data.employer, null);
     assert.equal(data.employerKey, null);
+    assert.equal(data.alertHeldAt, null);
     assert.equal(data.location, 'France');
     assert.equal(data.url, 'https://www.francetravail.fr/');
     assert.equal(data.sourceUpdatedAt, null);
@@ -64,6 +66,25 @@ describe('anonymisedOffer', () => {
 
   it('is due after a day', () => {
     assert.equal(dueBefore(new Date('2026-09-05T03:00:00Z')).toISOString(), '2026-09-04T03:00:00.000Z');
+  });
+});
+
+describe('holdsOfferText', () => {
+  const offer = 'Hiring company: Exemple SAS\n\nVous concevez des services Node.js et PostgreSQL pour nos clients. Vous travaillez avec une équipe de six personnes à Lyon.';
+  const edited = new Date('2026-12-01T10:00:00Z');
+
+  it('is the offer\'s while nobody touched it, whatever the job holds now', () => {
+    assert.equal(holdsOfferText({ postingText: offer, postingUpdatedAt: null }, 'This offer was withdrawn from France Travail on 2026-09-05.'), true);
+  });
+
+  it('is still the offer\'s after a small edit', () => {
+    assert.equal(holdsOfferText({ postingText: `${offer.replace('six', 'huit')}\nTélétravail possible deux jours.`, postingUpdatedAt: edited }, offer), true);
+  });
+
+  it('is the person\'s own when they wrote it, for the same role too', () => {
+    const own = 'Nous cherchons un développeur Node.js et PostgreSQL à Lyon. Trois ans d\'expérience, français courant, astreinte une semaine sur six.';
+    assert.equal(holdsOfferText({ postingText: own, postingUpdatedAt: edited }, offer), false);
+    assert.equal(holdsOfferText({ postingText: own, postingUpdatedAt: edited }, ''), false);
   });
 });
 

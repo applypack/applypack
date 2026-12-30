@@ -19,9 +19,15 @@ All notable changes to this project are documented here. The format follows
 - **A withdrawn France Travail offer loses its employer's name.** The licence
   asks for that and the documentation promised it, but a job you had applied
   to or saved kept the name. It stays on your applications board as "Company
-  not named"; the title, your notes and dates are kept.
+  not named"; the title, your notes and dates are kept. Without the name,
+  that application no longer holds back new postings from the same company,
+  and muting the company does not reach it.
 - **Deleting a source says how many screenings and applicants go with it.**
   The question named the jobs, applications, comparisons and letters only.
+
+### Changed
+- Dependencies: @anthropic-ai/sdk 1.25.0, docx 9.21.0, @hono/node-server
+  2.2.0, node-cron 4.6.2.
 
 ## [2.76.10] — 2026-12-29
 
