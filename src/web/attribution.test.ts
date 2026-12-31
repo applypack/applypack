@@ -17,3 +17,15 @@ test('a posting with no file says what its vendor asks for, or nothing', () => {
   // A pasted job reaches the alert with no source at all.
   assert.equal(sourceLine(undefined, 'Acme', undefined), null);
 });
+
+test('a board whose terms ask to be named is named in the message', () => {
+  const line = (atsType: string) => sourceLine(null, 'A row the user renamed', { atsType, atsToken: 'x' });
+  assert.deepEqual(['REMOTEOK', 'REMOTIVE', 'JOBICY', 'HIMALAYAS', 'ARBEITNOW', 'FOURDAYWEEK'].map(line), [
+    'Source: Remote OK',
+    'Source: Remotive',
+    'Source: Jobicy',
+    'Source: Himalayas',
+    'Source: Arbeitnow',
+    'Source: 4 Day Week',
+  ]);
+});

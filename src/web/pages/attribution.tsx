@@ -107,9 +107,25 @@ export function sourceLine(
   return source ? attributionLine(source.atsType, source.atsToken) : null;
 }
 
-/** The plain-text form for a Telegram line, where an image cannot go. */
+/**
+ * The boards whose API terms ask to be named as the source wherever a listing
+ * is shown, by the name each gives itself (read 2026-12-31). The other half of
+ * what they ask, a link back, is the posting's own link: each gives its own page.
+ */
+const CREDITED_BOARDS: Readonly<Record<string, string>> = {
+  ARBEITNOW: 'Arbeitnow',
+  CERULEAN: 'Cerulean',
+  FOURDAYWEEK: '4 Day Week',
+  HIMALAYAS: 'Himalayas',
+  JOBICY: 'Jobicy',
+  REMOTEOK: 'Remote OK',
+  REMOTIVE: 'Remotive',
+};
+
+/** The plain-text form for a Telegram or Discord line, where an image cannot go. */
 function attributionLine(atsType: string, atsToken: string): string | null {
-  if (atsType === 'CERULEAN') return 'Source: Cerulean';
+  const board = CREDITED_BOARDS[atsType];
+  if (board) return `Source: ${board}`;
   if (atsType === 'FRANCETRAVAIL') return `Source: France Travail — licence: ${FRANCE_TRAVAIL_LICENCE_URL}`;
   if (atsType !== 'ADZUNA') return null;
   try {
