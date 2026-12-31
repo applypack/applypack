@@ -4,7 +4,7 @@
 
 **Free, open-source AI job search that runs on your own computer.**
 
-It watches 34 kinds of job board around the clock, drops the wrong-fit
+It watches 35 kinds of job board around the clock, drops the wrong-fit
 postings and checks whether one is real, shows which keywords your resume
 lacks and fixes them with you, writes a cover letter that cannot invent,
 and tracks the application. Built for software engineers. Bring the AI
@@ -50,10 +50,10 @@ install, unchanged.
 
 **Find real jobs**
 
-- **🔭 34 kinds of job source, most of them checked every hour.** Twelve ATS vendors
+- **🔭 35 kinds of job source, most of them checked every hour.** Twelve ATS vendors
   (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Breezy,
   BambooHR, Pinpoint, Rippling, Personio, Teamtailor) on the companies you
-  pick; twenty-one aggregators, from RemoteOK to the monthly HN "Who is hiring"
+  pick; twenty-two aggregators, from RemoteOK to the monthly HN "Who is hiring"
   thread; country boards for Ukraine, Poland, Germany, the UK, the
   Netherlands, Portugal, Sweden and France; any RSS feed you paste. Starter
   packs add a whole segment of companies in one go.
@@ -233,7 +233,7 @@ yours before making a subscription your primary engine.
 ## How it works
 
 ```
- 34 kinds of source ──▶ normalize ──▶ base filter ──▶ AI classifier ──▶ Postgres ──▶ Telegram
+ 35 kinds of source ──▶ normalize ──▶ base filter ──▶ AI classifier ──▶ Postgres ──▶ Telegram
    mostly hourly          + dedupe      pure code,      one call, a       dashboard    or Discord,
    fetch                                zero cost       score per search               fit ≥ threshold
 ```

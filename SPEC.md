@@ -6,7 +6,7 @@
 ## Goal
 
 Single-user, locally hosted job-search assistant. Pulls listings from
-34 kinds of public source (twelve ATS vendors, twenty-one aggregators, any
+35 kinds of public source (twelve ATS vendors, twenty-two aggregators, any
 RSS/Atom feed), classifies each through the AI engine chain (seven
 backends, ADR 0013/0014) against every running **search profile** the
 user edits in a small dashboard, and
@@ -29,7 +29,7 @@ port.
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for diagrams.
 
-## Sources (34 kinds of source, the change watch, the rows you bring, and MANUAL)
+## Sources (35 kinds of source, the change watch, the rows you bring, and MANUAL)
 
 | AtsType            | Shape         | Auth      | Notes                                           |
 | ------------------ | ------------- | --------- | ----------------------------------------------- |
@@ -67,6 +67,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for diagrams.
 | FOURDAYWEEK        | aggregator    | none      | `4dayweek.io/api/v2/jobs?page=N` (the robots-allowed versioned API), 25/page, cap 3 pages; salary arrives in minor units (÷100) |
 | JOBTECH            | aggregator    | none      | `jobsearch.api.jobtechdev.se/search?<token>&published-after=<24 h, or back to the last good read + 1 h>&sort=pubdate-desc&limit=100` + offset pages (cap 10); the token is the filter string (seed: `occupation-field=apaJ_2ja_LuF` = Data/IT); `workplace_address` municipality + country, SE hint from the taxonomy country code, `text` description, deadline in the head; CC0 ads; seeded off |
 | ADZUNA             | aggregator    | **your key** | `api.adzuna.com/v1/api/jobs/<cc>/search/1` with the user's app_id + app_key (Settings → Sources; ADR 0034), one row per market (`de`, `gb`, `pl` …), IT category, last day, 50 newest; polled four times a day (00/06/12/18 UTC) and at most ten rows — the 2 500/month limit; descriptions are snippets and say so; every displayed listing carries "Jobs by Adzuna"; errors redacted of the keys |
+| JOBNC              | aggregator    | none      | `www.job.nc/offres`, the first page of the listing (the newest ten offers; a server-rendered Drupal table). The poster ("Posté par"), the place and the time come off the row, the teaser is the description. One request an hour; robots.txt allows `/offres`, and its Crawl-delay is met by not reading the offer pages. |
 | FRANCETRAVAIL      | aggregator    | **your key** | `api.francetravail.io/partenaire/offresdemploi/v2/offres/search` with an OAuth client-credentials token (Settings → Sources; ADR 0034); the token is the filter (`codeROME=M1805`, `motsCles=…`), the fetcher adds `publieeDepuis=1`, `sort=1`, pages of 150 (cap 3); the offer is stored whole (`Job.sourcePayload`) and shown whole; the daily mirror (`jobs/france-travail-sync.ts`) re-checks every stored offer, deletes withdrawn ones or anonymises the user's own records; source + update date + licence link on every display; 4 calls/s |
 | LANDINGJOBS        | aggregator    | none      | Atom `https://landing.jobs/feed` (~55 newest; the JSON API is robots-disallowed); `lj:city` / `lj:country` / `lj:remote_policy` (Full remote → REMOTE, Partial remote → HYBRID) as hints, company from `<author>`, the full HTML posting as the description; seeded off |
 | DEVITJOBS          | aggregator    | none      | `https://<host>/rss` for germantechjobs.de / devitjobs.uk / devitjobs.nl (the token is the host, one row each); title `Role @ Company [salary]`; `content:encoded` sections Salary / Requirements / Responsibilities / Technologies; no city, no arrangement — the country hint is the site's; items older than 90 days skipped; both validators (ETag / Last-Modified) answer 304, which the shared conditional cache (`src/fetchers/conditional.ts`, ADR 0035) reads as "no change": no jobs that tick; seeded off |
