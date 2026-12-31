@@ -42,6 +42,8 @@ enum AtsType {
   TEAMTAILOR
   ADZUNA
   FRANCETRAVAIL
+  // job.nc (New Caledonia): one listing page, many employers, read as one source.
+  JOBNC
   // §17 stage A: a generic RSS/Atom job feed, atsToken = the feed URL. The
   // vendor-shaped types above are preferred whenever one of them resolves;
   // this is the rung below them (ADR 0036).

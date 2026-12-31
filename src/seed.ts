@@ -129,6 +129,15 @@ const SEED_COMPANIES: SeedCompany[] = [
     active: false,
   },
 
+  // job.nc, the New Caledonian board: the newest offers on its listing page.
+  {
+    name: 'Job.nc (Nouvelle-Calédonie)',
+    atsType: AtsType.JOBNC,
+    atsToken: 'offres',
+    careerUrl: 'https://www.job.nc/offres',
+    active: false,
+  },
+
   // Public aggregator feeds (Phase 3.1). Each is one synthetic Company row;
   // each source publishes hundreds of jobs across many real companies.
   {

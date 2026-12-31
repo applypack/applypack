@@ -50,6 +50,7 @@ import { fetchTeamtailor } from './teamtailor';
 import { MAX_ADZUNA_ROWS, adzunaOverflowIds, fetchAdzuna } from './adzuna';
 import { fetchFranceTravail } from './francetravail';
 import { fetchFeed } from './feed';
+import { fetchJobNc } from './jobnc';
 import { fetchCareerPage } from './career-page';
 import { fetchFolder } from './folder';
 import { alertsOff } from '../datasets/map';
@@ -441,6 +442,8 @@ export async function fetchOne(
       return fetchAdzuna({ id: company.id, atsToken: company.atsToken }, context);
     case AtsType.FRANCETRAVAIL:
       return fetchFranceTravail({ id: company.id, atsToken: company.atsToken }, context);
+    case AtsType.JOBNC:
+      return fetchJobNc(company.id);
     case AtsType.FEED:
       return fetchFeed({ id: company.id, atsToken: company.atsToken });
     case AtsType.CAREER_PAGE:

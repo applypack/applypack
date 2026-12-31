@@ -44,6 +44,7 @@ const SOURCE_NAMES: Record<string, string> = {
   ADZUNA: 'Adzuna',
   FRANCETRAVAIL: 'France Travail',
   DOU: 'DOU',
+  JOBNC: 'Job.nc',
   DJINNI: 'Djinni',
 };
 
