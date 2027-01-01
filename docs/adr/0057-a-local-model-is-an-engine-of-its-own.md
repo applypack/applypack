@@ -114,3 +114,15 @@ stays in `num_predict`. It is a ceiling, never counted in the window guard,
 and the issue's own run had a `think: false` answer of 591 tokens against the
 classifier's 580. There is no switch to let the model think: nothing measured
 asked for one.
+
+## Addendum (2027-01-01): a model that cannot chat is not listed
+
+Ollama 0.40 runs speech models too, and `/api/tags` listed `phonon:latest`
+(`capabilities: ["speech"]`) beside the chat models: it stood in the wizard's
+select and the model fields' suggestions, and every `/api/chat` call to it
+answers HTTP 400 "does not support chat". The same list carries each model's
+`capabilities`, so `server-models.ts:parseOllamaTags` leaves out a model whose
+capabilities are stated and lack `completion`, at no extra request. A list
+that does not state them (an older Ollama, an OpenAI-compatible `/models`)
+keeps every model, and `preferredModel`'s name pattern stays the one thing
+that keeps an embedding or speech model from being offered first there.

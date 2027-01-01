@@ -8,7 +8,9 @@ import { t } from './i18n/t';
  * asked by the engine's Test, by the engine probe when the server is on this
  * machine (ai-runtime.ts) and by the wizard's local-model card. What it
  * answered is kept in memory for the model fields' suggestions; a restart
- * forgets it until the next ask. Nothing here spends AI.
+ * forgets it until the next ask. Ollama's list says what each model is for,
+ * and one that cannot chat (speech, embeddings) is not in the list at all.
+ * Nothing here spends AI.
  */
 
 const LIST_TIMEOUT_MS = 5_000;
@@ -32,11 +34,18 @@ const LOCAL_SERVERS = [
 ] as const;
 const LOCAL_HOSTS = ['127.0.0.1', 'host.docker.internal'] as const;
 
-/** Names that serve embeddings, speech or ranking, not chat — never picked for the user. */
-const NOT_A_CHAT_MODEL = /embed|minilm|rerank|whisper|\bbge\b|\btts\b/i;
+/**
+ * Names that serve embeddings, speech or ranking, not chat — never picked for
+ * the user. The fallback for a list that does not say what a model is for (an
+ * OpenAI-compatible /models, an older Ollama); Ollama's own list is read by
+ * capability first (`canChat`).
+ */
+const NOT_A_CHAT_MODEL = /embed|minilm|rerank|whisper|phonon|\bbge\b|\btts\b/i;
 
 const ModelListSchema = z.object({ data: z.array(z.object({ id: z.string() }).passthrough()) }).passthrough();
-const OllamaTagsSchema = z.object({ models: z.array(z.object({ name: z.string() }).passthrough()) }).passthrough();
+const OllamaTagsSchema = z
+  .object({ models: z.array(z.object({ name: z.string(), capabilities: z.unknown().optional() }).passthrough()) })
+  .passthrough();
 
 /** `{ data: [{ id }] }` → the ids, sorted, at most MAX_MODELS; anything else → null. */
 export function parseModelList(raw: unknown): string[] | null {
@@ -52,11 +61,24 @@ export function knownModels(base: string): string[] {
   return known.get(base) ?? [];
 }
 
-/** `{ models: [{ name }] }` from Ollama's /api/tags → the names, as parseModelList reads a /models answer. */
+/**
+ * Whether a model can answer a chat call, by what Ollama's list says it is for:
+ * every call here is /api/chat, which a model without `completion` refuses
+ * with HTTP 400 (a speech model lists `speech`, an embedding one `embedding`).
+ * A list that does not say (an older Ollama) rules nothing out.
+ */
+function canChat(capabilities: unknown): boolean {
+  return !Array.isArray(capabilities) || capabilities.length === 0 || capabilities.includes('completion');
+}
+
+/**
+ * `{ models: [{ name }] }` from Ollama's /api/tags → the names of the models
+ * that can chat, as parseModelList reads a /models answer.
+ */
 export function parseOllamaTags(raw: unknown): string[] | null {
   const parsed = OllamaTagsSchema.safeParse(raw);
   if (!parsed.success) return null;
-  return parseModelList({ data: parsed.data.models.map((m) => ({ id: m.name })) });
+  return parseModelList({ data: parsed.data.models.filter((m) => canChat(m.capabilities)).map((m) => ({ id: m.name })) });
 }
 
 /**

@@ -263,7 +263,8 @@ network — ADR 0057. No key, no bill, and the text never leaves.
   `/settings` → AI & costs → **Local model (Ollama)**: the **Ollama address**
   (default `http://127.0.0.1:11434`, `OLLAMA_URL` in `.env`), Enable, a model
   in each field (**Test** lists what Ollama has pulled; `LOCAL_MODEL` in
-  `.env` fills an empty field).
+  `.env` fills an empty field). A model Ollama says is for speech or
+  embeddings, not text, is left out of that list and of the suggestions.
 - **What Use it gives the model:** first place in the list, its name in
   every model field, and **Scoring postings** (which includes reading a
   posting you paste) as its one task. Measured on `gemma4:e4b` (#411), a
