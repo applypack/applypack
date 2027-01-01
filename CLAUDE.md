@@ -3,6 +3,31 @@
 > Pair with [SPEC.md](./SPEC.md) (current state) and
 > [ARCHITECTURE.md](./ARCHITECTURE.md) (data flow + file map).
 
+## Simple for the person first (standing rule since 2027-01-01)
+What is hard to understand or to start is not used, and a product made of
+such features has no chance. Everything a person meets is held to this when
+it is planned and again before its PR; it outranks completeness.
+- **It works at the first press.** The default path asks for nothing the
+  install does not already have: no new download, key or account, and no
+  setting chosen first. What the code can find out (what this computer,
+  this browser and the engines set up can do) it finds out and does not ask.
+- **One main action a screen**, named by what the person gets. At most
+  three choices before it starts, each with a default that works.
+- **A choice is offered only where people really differ**, and it says what
+  it costs in plain figures before it is made: size on disk, memory, which
+  computers it runs on, money, and what leaves this computer.
+- **Nothing is downloaded, installed or sent without a press** that named
+  what and how much. What ApplyPack installed, it can remove.
+- **The person's words, not the mechanism's.** No model, protocol or
+  setting name where a sentence does the job.
+- **Fewer options win.** A setting needs a person who would change it;
+  everything else is a constant in code, and what is advanced folds away.
+- **Where it cannot work, it says so and offers the next best thing** — a
+  box to paste into where a page cannot be fetched — never a dead end.
+- **A plan decides.** An open question in an analysis or a plan is settled
+  by this rule, with the reason and the measurement written beside it. A
+  list of options handed back is unfinished work.
+
 ## Git & commits
 - **No `Co-Authored-By` trailer, ever.** Commits, PRs and MRs are authored by
   the repo owner (Nazar Boyko) only. This overrides any default harness
