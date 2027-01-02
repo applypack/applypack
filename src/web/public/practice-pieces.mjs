@@ -20,6 +20,8 @@ const LOOK_BACK = 2 * SECOND;
 const PAUSE = 0.4 * SECOND;
 /** Less speech than this is a cough or a click: a model asked about it makes words up. */
 const MIN_SPEECH = 0.5 * SECOND;
+/** A sound shorter than this is a key or a cup, not the person going on. */
+const MIN_VOICE = 0.1 * SECOND;
 
 /**
  * Quiet is measured against the room: three times its own noise, never less
@@ -71,6 +73,10 @@ export function createCutter() {
   let frames = [];
   let quiet = QUIET_FLOOR;
   let pause = 0;
+  /** Frames of speech so far, how many of them run up to now, and where the last phrase ended. */
+  let spoken = 0;
+  let running = 0;
+  let lastSpoken = 0;
 
   /** Ends the piece after `count` of its frames; the rest opens the next one. */
   function cut(count) {
@@ -78,8 +84,7 @@ export function createCutter() {
     const from = levels.length - frames.length;
     frames = frames.slice(count);
     pause = 0;
-    const spoken = levels.slice(from, from + count).filter((level) => level > quiet).length;
-    return spoken < MIN_SPEECH ? null : joined(piece);
+    return levels.slice(from, from + count).filter((level) => level > quiet).length < MIN_SPEECH ? null : joined(piece);
   }
 
   return {
@@ -89,6 +94,9 @@ export function createCutter() {
       frames.push(frame);
       if (levels.length % MEASURE_EVERY === 0) quiet = quietLevel(levels);
       pause = level <= quiet ? pause + 1 : 0;
+      running = level > quiet ? running + 1 : 0;
+      if (running > 0) spoken++;
+      if (running >= MIN_VOICE) lastSpoken = levels.length;
       if (frames.length >= MIN_PIECE && pause >= PAUSE) return cut(frames.length - Math.floor(pause / 2));
       if (frames.length < MAX_PIECE) return null;
       const tail = levels.slice(-LOOK_BACK);
@@ -101,5 +109,7 @@ export function createCutter() {
     /** The last frame's level, for the meter. */
     level: () => levels[levels.length - 1] ?? 0,
     seconds: () => levels.length / SECOND,
+    /** How long it has been quiet since the person last spoke; 0 until they have said something. */
+    quietFor: () => (spoken < MIN_SPEECH ? 0 : (levels.length - lastSpoken) / SECOND),
   };
 }

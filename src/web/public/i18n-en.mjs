@@ -195,4 +195,13 @@ export const ENGLISH = {
   "browser.speak.failed": "The speech model stopped working. Try again, or type your answer.",
   "browser.speak.slow": "This computer is too slow to hear you as you speak. Type your answer instead.",
   "browser.speak.oneAtATime": "Another answer is being recorded. Finish it first.",
+  "browser.round.place": "Question {n, number} of {total, number}",
+  "browser.round.time": "{at} of {minutes, number} min",
+  "browser.round.endingIn": "Finishing in {n, number}. Speak to go on.",
+  "browser.round.nothing": "No speech was heard. Press Answer out loud to try again, or type your answer.",
+  "browser.round.sending": "Saving your answer…",
+  "browser.round.notSent": "ApplyPack did not answer, so this was not saved. Your words are in the box: check that ApplyPack is running, then press Send.",
+  "browser.round.pause": "Pause",
+  "browser.round.goOn": "Go on",
+  "browser.round.paused": "Paused. Nothing is heard until you go on.",
 };

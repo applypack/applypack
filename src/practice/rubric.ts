@@ -142,14 +142,19 @@ const PARTS_OF: Record<QuestionKind, readonly PartKey[]> = {
   company: ['answers_question', 'fact_behind', 'role_fit', 'brief_clear'],
 };
 
-/** The parts an answer to this kind of question is marked on, in the order a page shows them. */
-export function partsFor(kind: QuestionKind): readonly PartKey[] {
-  return PARTS_OF[kind];
+/**
+ * The parts an answer to this kind of question is marked on, in the order a
+ * page shows them. Nothing is called correct or wrong on a question with no
+ * prepared points (`prepared` false): there is nothing to hold it against but
+ * the model's own memory.
+ */
+export function partsFor(kind: QuestionKind, prepared = true): readonly PartKey[] {
+  return prepared ? PARTS_OF[kind] : PARTS_OF[kind].filter((part) => part !== 'correct');
 }
 
 /** The rubric as the prompt carries it: each part's key, its name and its four levels. */
-export function rubricLines(kind: QuestionKind): string {
-  return partsFor(kind)
+export function rubricLines(kind: QuestionKind, prepared = true): string {
+  return partsFor(kind, prepared)
     .map((key) => {
       const part = PARTS[key];
       return [`"${key}" — ${part.name}`, ...part.levels.map((line, level) => `  ${level} (${LEVELS[level]}): ${line}`)].join('\n');

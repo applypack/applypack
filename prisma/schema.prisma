@@ -364,17 +364,18 @@ model Job {
   crossListedOf      Job?    @relation("CrossListing", fields: [crossListedOfJobId], references: [id], onDelete: SetNull)
   crossListings      Job[]   @relation("CrossListing")
 
-  resumeMatches   ResumeMatch[]
-  verifications   JobVerification[]
-  briefs          PostingBrief[]
-  coverLetters    CoverLetter[]
-  stageEvents     JobStageEvent[]
-  scores          JobScore[]
-  screenings      Screening[]
-  pack            ApplicationPack?
-  interviewPrep   InterviewPrep?
-  practiceAnswers PracticeAnswer[]
-  tailored        TailoredResume?
+  resumeMatches    ResumeMatch[]
+  verifications    JobVerification[]
+  briefs           PostingBrief[]
+  coverLetters     CoverLetter[]
+  stageEvents      JobStageEvent[]
+  scores           JobScore[]
+  screenings       Screening[]
+  pack             ApplicationPack?
+  interviewPrep    InterviewPrep?
+  practiceAnswers  PracticeAnswer[]
+  practiceSessions PracticeSession[]
+  tailored         TailoredResume?
 
   @@unique([companyId, externalId])
   // Postgres does not index the referencing side of a foreign key: without
@@ -972,26 +973,54 @@ model InterviewPrep {
 // first; `questionKey` holds an attempt to its question across preparations.
 // `marks` is NULL until a check has answered.
 model PracticeAnswer {
-  id            Int       @id @default(autoincrement())
+  id            Int              @id @default(autoincrement())
   jobId         Int
-  job           Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  job           Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
   questionKey   String
-  question      String    @db.Text
+  question      String           @db.Text
   kind          String
   language      String
-  answer        String    @db.Text
+  answer        String           @db.Text
   // ADR 0071, a spoken answer only: what the speech model wrote before the
   // person mended it, and when they were speaking (practice/delivery.ts).
-  heard         String?   @db.Text
+  heard         String?          @db.Text
   speech        Json?
+  // ADR 0072, an answer given in a round: the round, and what was said to the
+  // question and to each follow-up (practice/session.ts:Turns).
+  sessionId     Int?
+  session       PracticeSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  turns         Json?
   marks         Json?
   model         String?
   promptVersion Int?
   checkedAt     DateTime?
-  createdAt     DateTime  @default(now())
+  createdAt     DateTime         @default(now())
 
   @@index([jobId, questionKey])
+  @@index([sessionId])
   @@map("practice_answer")
+}
+
+// ADR 0072: one practice round. `questions` are the ones it asks, copied when
+// it starts, so a preparation written again does not change a round; `topic`
+// is the one being asked. Its answers are practice_answer rows.
+model PracticeSession {
+  id        Int              @id @default(autoincrement())
+  jobId     Int
+  job       Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  round     String
+  minutes   Int
+  language  String
+  questions Json
+  topic     Int              @default(0)
+  // How long the person was in it, as the page counted.
+  seconds   Int              @default(0)
+  endedAt   DateTime?
+  createdAt DateTime         @default(now())
+  answers   PracticeAnswer[]
+
+  @@index([jobId])
+  @@map("practice_session")
 }
 
 // F8 (ADR 0021): one generated cover letter, gated by fact-check.ts before it

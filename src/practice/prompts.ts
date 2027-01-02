@@ -3,7 +3,9 @@ import type { InterviewLanguage } from '../interview/languages';
 import type { QuestionKind } from '../interview/prompts';
 import { fence, untrustedDirective } from '../prompt-fence';
 import { extractJson, firstOf, jsonFailure, type ParseResult } from '../text-utils';
+import { followupLine } from './followups';
 import { rubricLines } from './rubric';
+import type { Turns } from './session';
 
 /*
  * The check of one practice answer (ADR 0070): the prompt and the reply's
@@ -12,7 +14,7 @@ import { rubricLines } from './rubric';
  * conversation, so there is nobody for it to be agreeable to.
  */
 
-export const PRACTICE_PROMPT_VERSION = 2;
+export const PRACTICE_PROMPT_VERSION = 3;
 /** The reply: four marks, a remark or two, a handful of claims. */
 export const PRACTICE_MAX_TOKENS = 1_500;
 export const PRACTICE_TIMEOUT_MS = 90_000;
@@ -72,6 +74,8 @@ export interface PracticeInput {
   /** The notes the prepared answer was built on. */
   notes: readonly { title: string; text: string }[];
   answer: string;
+  /** An answer given in a round: what was said to the question, then to each follow-up. Null for one written whole. */
+  turns: Turns | null;
   /** Spoken, and written down by a speech model. */
   spoken: boolean;
   /** The language the questions were prepared in; the remarks come in it. */
@@ -88,10 +92,14 @@ THE ANSWER is the candidate's own words. Mark only what it says — not what the
     input.spoken
       ? " It was spoken and written down by a machine: an odd word where a technical term belongs is a mishearing, never the candidate's mistake, and how a sentence is punctuated or broken off says nothing about them."
       : ''
+  }${
+    input.turns && input.turns.length > 1
+      ? ' A line in [square brackets] is what the interviewer asked in between: it says nothing about the candidate and is never quoted.'
+      : ''
   }
 
 PARTS. Mark each of these, and only these. "level" is 0 to 3 by the descriptions:
-${rubricLines(input.question.kind)}
+${rubricLines(input.question.kind, input.question.points.length > 0)}
 For each part:
 - "quote": the words of the answer the level rests on, copied exactly as they stand, at most 25 words. null only at level 0. A level above 0 without such a quote does not count.
 - "note": one sentence addressed to the candidate as "you" — what is there, or what is missing.
@@ -130,6 +138,11 @@ function notesBlock(notes: PracticeInput['notes']): string {
   return out.join('\n\n');
 }
 
+function answerBlock({ answer, turns }: PracticeInput): string {
+  if (!turns) return answer;
+  return turns.map((turn) => (turn.asked ? `[${followupLine(turn.asked)}]\n${turn.text}` : turn.text)).join('\n\n');
+}
+
 export function buildPracticePrompt(input: PracticeInput): { system: string; user: string } {
   const { question } = input;
   // A model wrote the question and its points from a posting: outside text once removed, fenced like the posting.
@@ -148,6 +161,6 @@ export function buildPracticePrompt(input: PracticeInput): { system: string; use
   ];
   const notes = notesBlock(input.notes);
   if (notes) lines.push("THE CANDIDATE'S NOTES the prepared points were built on, each under its title:", fence('CAREER NOTES', notes), '');
-  lines.push(fence('ANSWER', input.answer.slice(0, MAX_ANSWER_CHARS)), '', 'Return raw JSON only.');
+  lines.push(fence('ANSWER', answerBlock(input).slice(0, MAX_ANSWER_CHARS)), '', 'Return raw JSON only.');
   return { system: systemPrompt(input), user: lines.join('\n') };
 }

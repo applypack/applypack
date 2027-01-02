@@ -1,0 +1,76 @@
+/** @jsxImportSource hono/jsx */
+import type { FC } from 'hono/jsx';
+import type { MessageKey } from '../../i18n/catalog';
+import { formatNumber } from '../../i18n/format';
+import { t } from '../../i18n/t';
+import { DEFAULT_MINUTES, ROUND_MINUTES, ROUNDS, type Round } from '../../practice/rounds';
+import type { StoredRound } from '../../practice/store';
+import { Button, Card, CardHeader, Hint, Select, When } from '../ui';
+
+/* Practice rounds on a job's Interview tab (ADR 0072): start one, read the ones held. */
+
+export interface RoundsProps {
+  jobId: number;
+  rounds: StoredRound[];
+  suggested: Round;
+  /** The job has questions prepared in English: a round asks those first. */
+  ownQuestions: boolean;
+  costHint: string;
+  privacy: string;
+}
+
+export const ROUND_LABEL = {
+  recruiter: 'round.kind.recruiter',
+  behavioral: 'round.kind.behavioral',
+  technical: 'round.kind.technical',
+} as const satisfies Record<Round, MessageKey>;
+
+export const RoundsCard: FC<RoundsProps> = ({ jobId, rounds, suggested, ownQuestions, costHint, privacy }) => (
+  <Card id="rounds">
+    <CardHeader title={t('round.title')} />
+    <Hint class="mb-3">{t(ownQuestions ? 'round.intro.own' : 'round.intro.stock')}</Hint>
+    <form method="post" action={`/jobs/${jobId}/practice`} class="space-y-2">
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="block min-w-0">
+          <span class="block text-label text-ink">{t('round.kind')}</span>
+          <Select name="round" class="mt-1.5">
+            {ROUNDS.map((round) => (
+              <option value={round} selected={round === suggested}>
+                {t(ROUND_LABEL[round])}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label class="block">
+          <span class="block text-label text-ink">{t('round.length')}</span>
+          <Select name="minutes" class="mt-1.5">
+            {ROUND_MINUTES.map((minutes) => (
+              <option value={minutes} selected={minutes === DEFAULT_MINUTES}>
+                {t('round.minutes', { n: minutes })}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <Button variant="violet">{t('round.start')}</Button>
+      </div>
+      <Hint>{privacy ? [t('round.cost'), costHint, privacy].filter(Boolean).join(' ') : t('round.noEngine')}</Hint>
+    </form>
+    {rounds.length > 0 && (
+      <ul class="mt-4 divide-y divide-line border-t border-line">
+        {rounds.map((round) => (
+          <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
+            <a href={`/practice/${round.id}`} class="font-medium text-accent-strong hover:underline">
+              {t(ROUND_LABEL[round.round])}
+            </a>
+            <span class="text-meta text-ink-faint">
+              {round.endedAt ? t('round.answered', { n: round.answers.length, of: round.questions.length }) : t('round.unfinished')} · <When at={round.createdAt} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </Card>
+);
+
+export const roundLength = (seconds: number): string => t('round.lasted', { n: Math.max(1, Math.round(seconds / 60)) });
+export const roundPlace = (topic: number): string => formatNumber(topic + 1);

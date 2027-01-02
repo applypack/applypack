@@ -70,7 +70,7 @@ export interface SettleContext {
 export function settleReview(reply: PracticeReply, ctx: SettleContext): AnswerMarks {
   const answer = fold(ctx.answer);
   const given = new Map(reply.marks.map((mark) => [mark.part, mark]));
-  const parts = partsFor(ctx.kind).map((part) => {
+  const parts = partsFor(ctx.kind, ctx.points.length > 0).map((part) => {
     const mark = given.get(part);
     if (!mark) return { part, level: null, quote: null, note: '' };
     if (mark.level === 0) return { part, level: 0 as Level, quote: null, note: mark.note };

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { AI_PROVIDER_LABELS } from '../../ai-engine';
 import { prisma } from '../../db';
 import { t } from '../../i18n/t';
-import { DEFAULT_INTERVIEW_LANGUAGE, interviewLanguage } from '../../interview/languages';
+import { DEFAULT_INTERVIEW_LANGUAGE, interviewLanguage, type InterviewLanguage } from '../../interview/languages';
 import { readQuestions, type PrepQuestion } from '../../interview/prompts';
 import { getInterviewPrep } from '../../interview/store';
 import { logger } from '../../logger';
@@ -10,7 +10,7 @@ import { MAX_ANSWER_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
 import { checkPracticeAnswer } from '../../practice/review';
 import { readSpans } from '../../practice/delivery';
 import { speechState } from '../../practice/speech-store';
-import { deletePracticeAnswer, keepPracticeAnswer, listPracticeAnswers } from '../../practice/store';
+import { deletePracticeAnswer, keepPracticeAnswer, listPracticeAnswers, type StoredAnswer } from '../../practice/store';
 import { speechTerms } from '../../practice/terms';
 import { groupAttempts, questionKeyOf } from '../../practice/view';
 import { countWords, readKeywords } from '../../resume/prompts';
@@ -47,8 +47,18 @@ function backTo(jobId: number, v: unknown): string {
 }
 
 /** The answer as it is kept: the textarea's line ends made one kind, nothing a column cannot hold, no more than a check reads. */
-function answerOf(v: unknown): string {
+export function answerOf(v: unknown): string {
   return typeof v === 'string' ? clipText(storableText(v.replace(/\r\n?/g, '\n')).trim(), MAX_ANSWER_CHARS) : '';
+}
+
+/** Starts the one call that marks an answer, unless it is already at work. */
+export function beginCheck(answer: StoredAnswer, question: PrepQuestion, language: InterviewLanguage, jobDescription: string): void {
+  startCheck(answer.id, answer.jobId, () =>
+    checkPracticeAnswer(answer, question, language, jobDescription).catch((err: unknown) => {
+      logger.error({ err, jobId: answer.jobId, practiceAnswerId: answer.id }, 'practice: check failed');
+      return false;
+    }),
+  );
 }
 
 practiceRoute.post('/jobs/:id/interview/answers', async (c) => {
@@ -79,12 +89,7 @@ practiceRoute.post('/jobs/:id/interview/answers', async (c) => {
   if (words < MIN_ANSWER_WORDS) return flashRedirect(back, 'err', t('practice.tooShort', { n: MIN_ANSWER_WORDS }));
   // The same words, already marked: a second press, not a second answer.
   if (attempt.marks) return flashRedirect(back, 'warn', t('practice.flash.sameAnswer'));
-  startCheck(attempt.id, id, () =>
-    checkPracticeAnswer(attempt, question, language, job.description).catch((err: unknown) => {
-      logger.error({ err, jobId: id, practiceAnswerId: attempt.id }, 'practice: check failed');
-      return false;
-    }),
-  );
+  beginCheck(attempt, question, language, job.description);
   return c.redirect(back, 303);
 });
 
@@ -111,34 +116,47 @@ practiceRoute.post('/jobs/:id/interview/answers/:answerId/delete', async (c) => 
 });
 
 /** The one language the speech model was measured in (ADR 0071). */
-const SPOKEN_LANGUAGE = 'en';
+export const SPOKEN_LANGUAGE = 'en';
 
-/** The speech model's state, and the words it is told to expect under each question. */
-async function loadSpeaking(jobId: number, questions: readonly PrepQuestion[], language: string | null): Promise<PracticeProps['speaking']> {
+/**
+ * The speech model's state, and the words it is told to expect under each
+ * question. `beside` holds points prepared for the job's other questions: a
+ * common question has none of its own, and the same work comes up in it.
+ */
+export async function loadSpeaking(jobId: number, questions: readonly PrepQuestion[], language: string | null, beside: readonly string[] = []): Promise<PracticeProps['speaking']> {
   if (language !== SPOKEN_LANGUAGE || questions.length === 0) return null;
   const [state, matches, resumes] = await Promise.all([speechState(), listMatchesForJob(jobId), listResumes()]);
   const keywords = effectiveKeywords(readKeywords(matches[0]?.keywords)).map((k) => k.term);
   const skills = resumes.flatMap((r) => r.skills);
-  return { state, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: q.answer, keywords, skills })])) };
+  return { state, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: [...q.answer, ...beside], keywords, skills })])) };
+}
+
+/** Where the words of an answer go when it is checked: said before the press, not after. Empty while no engine is available. */
+export async function answerPrivacy(): Promise<string> {
+  const engine = await answeringEngine('practice-review');
+  if (!engine) return '';
+  return engine.billing === 'local' ? t('practice.privacy.local') : t('practice.privacy.sent', { engine: AI_PROVIDER_LABELS[engine.id] });
 }
 
 /** What the Interview tab shows of the practice answers; no call is spent to render it. */
 export async function loadPractice(jobId: number, questions: readonly PrepQuestion[], language: string | null, open: string | null): Promise<PracticeProps> {
-  const [answers, costHint, engine, speaking] = await Promise.all([
+  const [stored, costHint, privacy, speaking] = await Promise.all([
     listPracticeAnswers(jobId),
     spendHint('practice-review'),
-    answeringEngine('practice-review'),
+    answerPrivacy(),
     loadSpeaking(jobId, questions, language),
   ]);
+  // An answer of a round nothing has marked is still that round's: its report offers the check.
+  const answers = stored.filter((a) => a.sessionId === null || a.marks);
+  const checks = new Map(answers.flatMap((a) => (a.marks ? [] : [[a.id, checkState(a.id)] as const])));
   return {
     jobId,
     ...groupAttempts(questions, answers),
-    checks: new Map(answers.flatMap((a) => (a.marks ? [] : [[a.id, checkState(a.id)] as const]))),
-    busy: jobChecking(jobId),
+    checks,
+    busy: [...checks.values()].includes('checking'),
     speaking,
     open,
     costHint,
-    // Where the words of an answer go when it is checked: said before the press, not after.
-    privacy: !engine ? '' : engine.billing === 'local' ? t('practice.privacy.local') : t('practice.privacy.sent', { engine: AI_PROVIDER_LABELS[engine.id] }),
+    privacy,
   };
 }

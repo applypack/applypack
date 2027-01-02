@@ -3,6 +3,7 @@ import { hashShortId } from '../text-utils';
 import type { AnswerMarks } from './anchor';
 import type { SpeechSpans } from './delivery';
 import type { Level, PartKey } from './rubric';
+import type { Turns } from './session';
 
 /*
  * What the Interview tab shows of the practice answers (ADR 0070). Pure: the
@@ -27,6 +28,9 @@ export interface Attempt {
   /** A spoken answer: what the speech model wrote of it, and when the person was speaking. Null when it was typed. */
   heard: string | null;
   speech: SpeechSpans | null;
+  /** The round it was given in, and what was said turn by turn; both null for an answer written on the job's page. */
+  sessionId: number | null;
+  turns: Turns | null;
   /** Null until a check has answered. */
   marks: AnswerMarks | null;
   createdAt: Date;
@@ -35,7 +39,7 @@ export interface Attempt {
 export interface AttemptGroups {
   /** Each prepared question's attempts, newest first. */
   byQuestion: Map<string, Attempt[]>;
-  /** Attempts at questions the current preparation no longer asks, newest first. */
+  /** Attempts at questions the current preparation no longer asks, newest first. A round's own questions are read in its report. */
   earlier: Attempt[];
 }
 
@@ -45,7 +49,9 @@ export function groupAttempts(questions: readonly PrepQuestion[], attempts: read
   const byQuestion = new Map<string, Attempt[]>();
   const earlier: Attempt[] = [];
   for (const attempt of newestFirst) {
-    if (!asked.has(attempt.questionKey)) earlier.push(attempt);
+    if (!asked.has(attempt.questionKey)) {
+      if (attempt.sessionId === null) earlier.push(attempt);
+    }
     else byQuestion.set(attempt.questionKey, [...(byQuestion.get(attempt.questionKey) ?? []), attempt]);
   }
   return { byQuestion, earlier };

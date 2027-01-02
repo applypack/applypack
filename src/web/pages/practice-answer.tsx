@@ -7,6 +7,7 @@ import type { AnswerMarks } from '../../practice/anchor';
 import { deliveryOf } from '../../practice/delivery';
 import { MAX_ANSWER_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
 import type { Level, PartKey } from '../../practice/rubric';
+import { cameLater, type Turns } from '../../practice/session';
 import { PACK_MB } from '../../practice/speech-pack';
 import type { SpeechState } from '../../practice/speech-store';
 import { changedParts, partsShown, type Attempt, type AttemptGroups } from '../../practice/view';
@@ -232,7 +233,7 @@ export const SpeakTemplate: FC = () => (
 );
 
 /** How a spoken answer was given, in plain figures: counted, not judged. */
-const DeliveryLine: FC<{ attempt: Attempt }> = ({ attempt }) => {
+export const DeliveryLine: FC<{ attempt: Pick<Attempt, 'heard' | 'speech'> }> = ({ attempt }) => {
   if (!attempt.heard || !attempt.speech) return null;
   const { seconds, wordsPerMinute, longestPauseSeconds } = deliveryOf(attempt.speech, countWords(attempt.heard));
   return (
@@ -277,7 +278,7 @@ const AttemptView: FC<{ attempt: Attempt; state: CheckState | null | undefined; 
 );
 
 /** What a check made of an answer. A model wrote the notes and the remarks; the quotes are the answer's own words. */
-const Marks: FC<{ marks: AnswerMarks; lang: string }> = ({ marks, lang }) => (
+export const Marks: FC<{ marks: AnswerMarks; lang: string; /** An answer given in a round, turn by turn. */ turns?: Turns | null }> = ({ marks, lang, turns = null }) => (
   <div class="mt-3 space-y-3">
     <ul class="space-y-2">
       {marks.parts.map((part) => (
@@ -292,9 +293,10 @@ const Marks: FC<{ marks: AnswerMarks; lang: string }> = ({ marks, lang }) => (
             </span>
           )}
           {part.quote && (
-            <q translate="no" class="mt-0.5 block text-ink-faint">
-              {part.quote}
-            </q>
+            <span class="mt-0.5 block text-ink-faint">
+              <q translate="no">{part.quote}</q>
+              {cameLater(part.quote, turns) && <span class="text-meta"> · {t('round.cameLater')}</span>}
+            </span>
           )}
         </li>
       ))}
