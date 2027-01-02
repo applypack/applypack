@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { logger } from '../logger';
 import { prisma } from '../db';
+import { idsFromArgs, missingIds } from '../id-args';
 import { rescoreFromFacts, type Rescored } from '../jobs/fit-rescore';
 import { storedPlace } from '../jobs/classify-existing';
 import { saveRescoredFits } from '../jobs/score-store';
@@ -24,22 +25,18 @@ import { saveRescoredFits } from '../jobs/score-store';
  */
 
 const DRY_RUN = process.argv.includes('--dry-run');
-const ONLY = onlyIds();
-
-function onlyIds(): number[] | null {
-  const i = process.argv.indexOf('--only');
-  if (i === -1) return null;
-  return (process.argv[i + 1] ?? '')
-    .split(',')
-    .map(Number)
-    .filter((n) => Number.isInteger(n) && n > 0);
-}
 
 function moved(r: Rescored): boolean {
   return r.rows.some((row) => row.before !== row.after);
 }
 
 async function main(): Promise<void> {
+  const ONLY = idsFromArgs(process.argv, '--only');
+  if (ONLY) {
+    const found = await prisma.job.findMany({ where: { id: { in: ONLY } }, select: { id: true } });
+    const missing = missingIds(ONLY, found.map((j) => j.id));
+    if (missing.length > 0) throw new Error(`No such job: ${missing.join(', ')}`);
+  }
   const profiles = new Map((await prisma.profile.findMany()).map((p) => [p.id, p]));
   const jobs = await prisma.job.findMany({
     where: {
