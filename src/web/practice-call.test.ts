@@ -8,7 +8,7 @@ interface Voice {
 }
 
 // @ts-expect-error — plain JS served as-is, no declaration file.
-const voice = import('./public/practice-voice.mjs') as Promise<{ pickVoice(voices: Voice[]): Voice | null; sentencesOf(text: string): string[] }>;
+const voice = import('./public/practice-voice.mjs') as Promise<{ pickVoice(voices: Voice[], online?: boolean): Voice | null; companyOf(voice: Voice): string | null; sentencesOf(text: string): string[] }>;
 // @ts-expect-error — plain JS served as-is, no declaration file.
 const call = import('./public/practice-call.mjs') as Promise<{ countdown(quietFor: number): number | null }>;
 // @ts-expect-error — plain JS served as-is, no declaration file.
@@ -24,6 +24,15 @@ test('the interviewer speaks with the best voice of this computer, never with a 
   assert.equal(pickVoice([local('Albert'), local('Samantha'), local('Ava (Premium)'), local('Allison (Enhanced)')])?.name, 'Ava (Premium)');
   assert.equal(pickVoice([local('Daniel', 'en-GB'), local('Samantha', 'en_US')])?.name, 'Samantha');
   assert.equal(pickVoice([local('Lesya', 'uk-UA')]), null);
+});
+
+test('an online voice is found only when it is asked for, with the company that speaks it', async () => {
+  const { pickVoice, companyOf } = await voice;
+  const google: Voice = { name: 'Google US English', lang: 'en-US', localService: false };
+  const edge: Voice = { name: 'Microsoft Ava Online (Natural) - English (United States)', lang: 'en-US', localService: false };
+  assert.equal(pickVoice([local('Samantha'), google], true), google);
+  assert.equal(pickVoice([google, edge], true), edge);
+  assert.deepEqual([google, edge, local('Ava')].map(companyOf), ['Google', 'Microsoft', null]);
 });
 
 test('a line is said a sentence at a time, and nothing of it is lost', async () => {

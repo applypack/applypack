@@ -11,6 +11,7 @@ import { jobHref } from '../job-tabs';
 import { Layout } from '../layout';
 import { Button, Card, ConfirmAction, Flash, Hint, Notice, PageHeader, Textarea } from '../ui';
 import { ROUND_LABEL } from './practice-rounds-card';
+import { VoicePicker, type VoiceState } from './practice-voice';
 
 /*
  * A practice round being held (ADR 0072): one question at a time, and under
@@ -25,9 +26,10 @@ export const PracticeCallPage: FC<{
   /** Null where the round's language is not one the speech model was measured in. */
   speech: SpeechState | null;
   terms: string[][];
+  voice: VoiceState;
   privacy: string;
   flash?: FlashMessage | null;
-}> = ({ round, jobTitle, asked, speech, terms, privacy, flash }) => (
+}> = ({ round, jobTitle, asked, speech, terms, voice, privacy, flash }) => (
   <Layout title={t('round.pageTitle', { round: t(ROUND_LABEL[round.round]) })} active="jobs">
     <PageHeader title={t(ROUND_LABEL[round.round])} back={{ href: jobHref(round.jobId, 'interview'), label: jobTitle, labelIsData: true }}>
       {t('round.withAi')}
@@ -65,6 +67,7 @@ export const PracticeCallPage: FC<{
           <span data-part="progress" class="text-note tabular-nums text-ink-muted" />
         </div>
         <Hint>{[t('round.voiceStays'), privacy || t('round.noEngine')].join(' ')}</Hint>
+        <VoicePicker {...voice} />
       </div>
 
       <div data-view="asking" hidden class="mt-4">
@@ -129,12 +132,12 @@ export const PracticeCallPage: FC<{
         </div>
       </div>
     </Card>
-    <script type="module" dangerouslySetInnerHTML={{ __html: boot({ round, asked, speech, terms }) }} />
+    <script type="module" dangerouslySetInnerHTML={{ __html: boot({ round, asked, speech, terms, voice }) }} />
   </Layout>
 );
 
 /** JSON inside a script: a `<` in a question must not close it. */
-const boot = ({ round, asked, speech, terms }: { round: StoredRound; asked: Asked; speech: SpeechState | null; terms: string[][] }): string => `
+const boot = ({ round, asked, speech, terms, voice }: { round: StoredRound; asked: Asked; speech: SpeechState | null; terms: string[][]; voice: VoiceState }): string => `
 import { init } from '/static/practice-call.mjs';
-void init(${JSON.stringify({ id: round.id, asked, total: round.questions.length, minutes: round.minutes, seconds: round.seconds, speech: speech ?? { status: 'nowhere' }, terms }).replace(/</g, '\\u003c')});
+void init(${JSON.stringify({ id: round.id, asked, total: round.questions.length, minutes: round.minutes, seconds: round.seconds, speech: speech ?? { status: 'nowhere' }, terms, voice }).replace(/</g, '\\u003c')});
 `;

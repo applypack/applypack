@@ -131,6 +131,7 @@ of truth when the two disagree.
 - 0070 A practice answer is marked by a model and held to the person's own words by code
 - 0071 A spoken answer is heard by a model in the person's own browser
 - 0072 A practice round asks prepared questions and follows up by counting
+- 0073 The interviewer's voice is the best one already on the computer
 
 Check a proposal against these before touching process layout, sources,
 scheduling, profiles, how the AI is called, the resume score or employer

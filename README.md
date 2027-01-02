@@ -127,7 +127,9 @@ install, unchanged.
   ([ADR 0071](./docs/adr/0071-a-spoken-answer-is-heard-in-the-browser.md)).
   Or hold a whole practice round: an AI interviewer asks, follows up on a
   thin answer, and hands you a report at the end
-  ([ADR 0072](./docs/adr/0072-a-practice-round-is-held-without-a-plan-call.md)).
+  ([ADR 0072](./docs/adr/0072-a-practice-round-is-held-without-a-plan-call.md)),
+  in a voice you choose, a natural one that runs on your own Mac among them
+  ([ADR 0073](./docs/adr/0073-the-interviewers-voice-is-picked-from-what-is-here.md)).
 - **💌 A cover letter that cannot invent.** Drafted from the posting, your
   resume and the facts you confirmed, nothing else. A fact gate reads every
   claim back against that evidence; a number that is not in your resume

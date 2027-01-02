@@ -10,6 +10,7 @@ import { joinHeard } from './practice-heard.mjs';
 import { openMic } from './practice-mic.mjs';
 import { createCutter } from './practice-pieces.mjs';
 import { createVoice } from './practice-voice.mjs';
+import { initVoices } from './practice-voices.mjs';
 
 /** Silence this long ends an answer; people stop for three seconds to think. */
 const SILENCE_SECONDS = 4;
@@ -28,8 +29,14 @@ export async function init(round) {
   const part = (name) => document.querySelector(`[data-part="${name}"]`);
   const box = part('box');
   const line = part('line');
-  const voice = createVoice();
+  const voice = createVoice({
+    url: `/practice/${round.id}/voice`,
+    onFallback: () => say('browser.voice.fellBack'),
+  });
+  voice.use(round.voice);
   const ears = createEars();
+  /** What plays a voice's sample in the list of them. */
+  let sample = null;
 
   let asked = round.asked;
   let speech = round.speech;
@@ -272,6 +279,7 @@ export async function init(round) {
 
   async function start(how) {
     mode = how;
+    sample?.stop();
     // Read while the greeting is said, so the first answer does not wait for it.
     if (mode === 'speak') void ears.load();
     await ask();
@@ -342,5 +350,7 @@ export async function init(round) {
   show('start');
   hears = await canHear();
   drawModel();
+  // Nobody is read to who types.
+  if (hears) sample = await initVoices(round.voice, (choice) => voice.use(choice));
   if (speech.status === 'downloading') follow();
 }
