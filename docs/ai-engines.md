@@ -317,6 +317,27 @@ works on macOS too.)
 
 ---
 
+## The speech model (answering interview questions out loud)
+
+Not an engine: it only writes down what you say on a job's **Interview**
+tab, and it runs in your browser. Press **Answer out loud**, then
+**Download · 595 MB**; the files come once, from Hugging Face (Whisper
+large-v3-turbo, MIT) and jsDelivr (the runtime, MIT), each checked against
+a hash in ApplyPack's code. Your voice stays in the browser. The text goes
+to your engine when you press **Check my answer**, like a typed answer.
+
+- It needs a browser with WebGPU on a real graphics card: a current Chrome
+  or Edge on most computers. Where it cannot run, the tab says so and you
+  type.
+- A browser gives a page the microphone only on `localhost` or over https.
+  Open the dashboard at `http://127.0.0.1:4747`, not by the computer's
+  address on your network.
+- Interviews in English only, for now.
+- The files are in `speech` in the data folder; on Docker in the volume
+  `speech` of the `web` service. `APPLYPACK_SPEECH_DIR` in `.env` names
+  another folder. Settings → General → **Speech model** → **Remove**
+  deletes them.
+
 ## CLI engines in the Docker image
 
 The image is built without the three CLI engines (Claude Code, Gemini CLI,

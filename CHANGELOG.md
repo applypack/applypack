@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.78.0] — 2027-01-02
+
+### Added
+- **Answer an interview question out loud.** On a job's Interview tab, press
+  **Answer out loud** under a question and speak. Your words appear in the
+  answer box as you go; press **Done**, fix anything misheard and press
+  **Check my answer**. Under the answer stand its length, its pace and its
+  longest pause. The first time it asks to download a speech model (595 MB,
+  free, once, from Hugging Face and jsDelivr); it runs in your own browser,
+  and your voice never leaves it. It needs a current Chrome or Edge with a
+  graphics card, and works for interviews in English for now. Settings →
+  General → **Speech model** deletes it
+  ([ADR 0071](./docs/adr/0071-a-spoken-answer-is-heard-in-the-browser.md)).
+- On Docker the model goes to a new volume, `speech`.
+
 ## [2.77.0] — 2027-01-01
 
 ### Added

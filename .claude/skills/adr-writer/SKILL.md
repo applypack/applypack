@@ -129,6 +129,7 @@ of truth when the two disagree.
 - 0068 A link that deceives is blocked where links are drawn
 - 0069 Known phishing hosts are an opt-in download, checked locally
 - 0070 A practice answer is marked by a model and held to the person's own words by code
+- 0071 A spoken answer is heard by a model in the person's own browser
 
 Check a proposal against these before touching process layout, sources,
 scheduling, profiles, how the AI is called, the resume score or employer
