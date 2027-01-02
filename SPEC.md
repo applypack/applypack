@@ -1236,6 +1236,13 @@ jobs, lists the latest twenty rounds, and holds **Download everything**
 (`GET /practice/export.md`) and **Delete everything** (`POST
 /practice/delete`: every round and every practice answer).
 
+**What the answers show** (ADR 0075) is counted from the stored marks on every
+visit: the parts that were weak in at least half of the latest ten answers,
+named from three answers on, and a `warmup` round of three common questions on
+what is due. Under a checked answer the person can save the story as a history
+note, or say what the marks got wrong (`practice_answer.objection`), which has
+it checked again.
+
 ## Link safety (ADR 0068, 0069)
 
 A link from outside (a feed's apply link, a verifier's finding, a careers

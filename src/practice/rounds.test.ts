@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PrepQuestion } from '../interview/prompts';
-import { planRound, ROUNDS, roundMinutes, suggestRound } from './rounds';
+import { planRound, INTERVIEWS, roundMinutes, suggestRound } from './rounds';
 import { questionKeyOf } from './view';
 
 const prepared = (question: string, kind: PrepQuestion['kind']): PrepQuestion => ({ kind, question, why: '', answer: ['A point.'], based_on: [], missing: null, unbacked: [], posted: [] });
@@ -22,7 +22,7 @@ test('a question already practised waits behind the ones that were not', () => {
 });
 
 test('every length of every round has its questions, none twice, even when all were practised', () => {
-  for (const round of ROUNDS) {
+  for (const round of INTERVIEWS) {
     const all = planRound(round, 20, [], NONE);
     assert.equal(all.length, 8);
     const again = planRound(round, 20, [], new Set(all.map((q) => questionKeyOf(q.question))));

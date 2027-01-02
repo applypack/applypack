@@ -11,9 +11,9 @@ import { mdText } from './applications-export';
  * English, as the other exports are: made to be read, not loaded back.
  */
 
-const ROUND_NAME: Record<Round, string> = { recruiter: 'Recruiter screen', behavioral: 'Your past work', technical: 'Technical conversation' };
+const ROUND_NAME: Record<Round, string> = { recruiter: 'Recruiter screen', behavioral: 'Your past work', technical: 'Technical conversation', warmup: 'Warm-up' };
 
-type ExportAnswer = Pick<Attempt, 'question' | 'answer' | 'turns' | 'marks' | 'createdAt'>;
+type ExportAnswer = Pick<Attempt, 'question' | 'answer' | 'turns' | 'marks' | 'objection' | 'createdAt'>;
 
 export interface ExportRound {
   round: Round;
@@ -24,7 +24,7 @@ export interface ExportRound {
 
 const quoted = (text: string): string[] => text.split('\n').map((line) => `> ${mdText(line)}`.trimEnd());
 
-function answerLines({ question, answer, turns, marks }: ExportAnswer): string[] {
+function answerLines({ question, answer, turns, marks, objection }: ExportAnswer): string[] {
   const said = (turns ?? [{ asked: null, text: answer }]).flatMap((turn) => [...(turn.asked ? [`*${followupLine(turn.asked)}*`, ''] : []), ...quoted(turn.text), '']);
   return [
     `### ${mdText(question)}`,
@@ -41,6 +41,7 @@ function answerLines({ question, answer, turns, marks }: ExportAnswer): string[]
           '',
         ]
       : []),
+    ...(objection ? [`You said of a check of it: ${mdText(objection)}`, ''] : []),
   ];
 }
 

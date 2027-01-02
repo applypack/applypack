@@ -3,7 +3,7 @@ import type { FC } from 'hono/jsx';
 import type { MessageKey } from '../../i18n/catalog';
 import { formatNumber } from '../../i18n/format';
 import { t } from '../../i18n/t';
-import { DEFAULT_MINUTES, ROUND_MINUTES, ROUNDS, type Round } from '../../practice/rounds';
+import { DEFAULT_MINUTES, INTERVIEWS, ROUND_MINUTES, type Interview, type Round } from '../../practice/rounds';
 import type { StoredRound } from '../../practice/store';
 import { Button, Card, CardHeader, Hint, Select, When } from '../ui';
 
@@ -12,7 +12,7 @@ import { Button, Card, CardHeader, Hint, Select, When } from '../ui';
 export interface RoundsProps {
   jobId: number;
   rounds: StoredRound[];
-  suggested: Round;
+  suggested: Interview;
   /** The job has questions prepared in English: a round asks those first. */
   ownQuestions: boolean;
   costHint: string;
@@ -23,6 +23,7 @@ export const ROUND_LABEL = {
   recruiter: 'round.kind.recruiter',
   behavioral: 'round.kind.behavioral',
   technical: 'round.kind.technical',
+  warmup: 'round.kind.warmup',
 } as const satisfies Record<Round, MessageKey>;
 
 export const RoundsCard: FC<RoundsProps> = ({ jobId, rounds, suggested, ownQuestions, costHint, privacy }) => (
@@ -43,12 +44,12 @@ export const RoundsCard: FC<RoundsProps> = ({ jobId, rounds, suggested, ownQuest
 );
 
 /** Which kind, and how long. */
-export const RoundFields: FC<{ suggested: Round }> = ({ suggested }) => (
+export const RoundFields: FC<{ suggested: Interview }> = ({ suggested }) => (
   <>
     <label class="block min-w-0">
       <span class="block text-label text-ink">{t('round.kind')}</span>
       <Select name="round" class="mt-1.5">
-        {ROUNDS.map((round) => (
+        {INTERVIEWS.map((round) => (
           <option value={round} selected={round === suggested}>
             {t(ROUND_LABEL[round])}
           </option>

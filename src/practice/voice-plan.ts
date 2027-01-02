@@ -46,7 +46,7 @@ export const NATURAL_MEMORY_MB = 180;
 export const NATURAL_OLLAMA = '0.40.9';
 
 /** One voice a kind of round, out of the ones listened to and passed; a model without it speaks with its own default. */
-const CAST: Record<Round, string> = { recruiter: 'Zoey', behavioral: 'Easton', technical: 'Harper' };
+const CAST: Record<Round, string> = { recruiter: 'Zoey', behavioral: 'Easton', technical: 'Harper', warmup: 'Zoey' };
 export function castVoice(round: Round, has: readonly string[]): string {
   return has.includes(CAST[round]) ? CAST[round] : 'default';
 }

@@ -35,12 +35,23 @@ function wordsIn(text: string): { names: string[]; long: string[] } {
   return { names, long };
 }
 
-export function speechTerms(sources: { question: string; points: readonly string[]; keywords: readonly string[]; skills: readonly string[] }): string[] {
+const MAX_LEARNED = 20;
+
+/** Names the person wrote into an answer that the speech model had heard as something else, the latest answer's first. */
+export function learnedTerms(answers: readonly { heard: string; answer: string }[]): string[] {
+  const learned = answers.flatMap(({ heard, answer }) => {
+    const had = heard.toLowerCase();
+    return wordsIn(answer).names.filter((name) => !had.includes(name.toLowerCase()));
+  });
+  return [...new Set(learned)].slice(0, MAX_LEARNED);
+}
+
+export function speechTerms(sources: { question: string; points: readonly string[]; learned: readonly string[]; keywords: readonly string[]; skills: readonly string[] }): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   let chars = 0;
   const near = [sources.question, ...sources.points].map(wordsIn);
-  for (const raw of [...near.flatMap((w) => w.names), ...near.flatMap((w) => w.long), ...sources.keywords, ...sources.skills]) {
+  for (const raw of [...near.flatMap((w) => w.names), ...sources.learned, ...near.flatMap((w) => w.long), ...sources.keywords, ...sources.skills]) {
     const term = raw.trim();
     const key = term.toLowerCase();
     if (!term || term.length > MAX_TERM_CHARS || seen.has(key)) continue;

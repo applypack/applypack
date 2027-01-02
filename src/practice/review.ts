@@ -7,7 +7,7 @@ import { logger } from '../logger';
 import { listFacts, listResumes } from '../resume/store';
 import { settleReview } from './anchor';
 import { buildPracticePrompt, parsePracticeResponse, PRACTICE_MAX_TOKENS, PRACTICE_PROMPT_VERSION, PRACTICE_TIMEOUT_MS } from './prompts';
-import { savePracticeMarks, type StoredAnswer } from './store';
+import { latestObjection, savePracticeMarks, type StoredAnswer } from './store';
 import { partsShown } from './view';
 
 /**
@@ -16,13 +16,14 @@ import { partsShown } from './view';
  * when no engine answered — the answer itself is already kept.
  */
 export async function checkPracticeAnswer(
-  attempt: Pick<StoredAnswer, 'id' | 'jobId' | 'answer' | 'heard' | 'turns'>,
+  attempt: StoredAnswer,
   question: PrepQuestion,
   language: InterviewLanguage,
   jobDescription: string,
 ): Promise<boolean> {
   const started = Date.now();
-  const [notes, facts, resumes] = await Promise.all([listCareerNotes(), listFacts(), listResumes()]);
+  const [notes, facts, resumes, earlier] = await Promise.all([listCareerNotes(), listFacts(), listResumes(), attempt.objection ? null : latestObjection(attempt.jobId, attempt.questionKey)]);
+  const said = attempt.objection ?? earlier;
   const cited = new Set(question.based_on.filter((name) => name !== FROM_RESUME));
   const ai = await getAiRuntime();
   const answer = await askForJson(
@@ -34,6 +35,8 @@ export async function checkPracticeAnswer(
         answer: attempt.answer,
         turns: attempt.turns,
         spoken: attempt.heard !== null,
+        // Words mended since carry no marks: the check that was wrong read other ones.
+        objection: said ? { text: said, ofThis: attempt.objection !== null && attempt.marks !== null } : null,
         language,
       }),
       maxTokens: PRACTICE_MAX_TOKENS,

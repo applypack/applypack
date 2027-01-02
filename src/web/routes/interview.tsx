@@ -4,7 +4,7 @@ import { postingForPrompt } from '../../employer';
 import { t } from '../../i18n/t';
 import { DEFAULT_INTERVIEW_LANGUAGE, interviewLanguage } from '../../interview/languages';
 import { prepareInterview } from '../../interview/prep';
-import { MAX_NOTE_CHARS, notesThatFit, readQuestions, sourceKeyOf } from '../../interview/prompts';
+import { MAX_NOTE_CHARS, MAX_NOTE_TITLE_CHARS, notesThatFit, readQuestions, sourceKeyOf } from '../../interview/prompts';
 import { createCareerNote, deleteCareerNote, getInterviewPrep, lastInterviewLanguage, listCareerNotes, updateCareerNote } from '../../interview/store';
 import { ResumeTextError } from '../../resume/docx-text';
 import { extractResumeText } from '../../resume/resume-text';
@@ -29,7 +29,6 @@ import { nameFromFilename, resumeUploadLimit } from '../upload';
 
 export const interviewRoute = new Hono();
 
-const MAX_TITLE_CHARS = 120;
 /** Where the history sits on the tab; every note form leads back to it. */
 const HISTORY_ANCHOR = 'history';
 
@@ -46,7 +45,7 @@ function field(v: unknown): string {
 /** A note's title: what was typed, else the file's name, else the first words of the text. */
 function titleFor(typed: string, fileName: string | null, text: string): string {
   const fallback = fileName ? nameFromFilename(fileName) : (text.split('\n').find((line) => line.trim().length > 0) ?? '').trim();
-  return (typed || fallback).slice(0, MAX_TITLE_CHARS);
+  return (typed || fallback).slice(0, MAX_NOTE_TITLE_CHARS);
 }
 
 interviewRoute.post('/career/notes', resumeUploadLimit('/jobs'), async (c) => {

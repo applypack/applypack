@@ -6,12 +6,13 @@ import { DEFAULT_INTERVIEW_LANGUAGE, interviewLanguage, type InterviewLanguage }
 import { readQuestions, type PrepQuestion } from '../../interview/prompts';
 import { getInterviewPrep } from '../../interview/store';
 import { logger } from '../../logger';
-import { MAX_ANSWER_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
+import { MAX_ANSWER_CHARS, MAX_OBJECTION_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
 import { checkPracticeAnswer } from '../../practice/review';
 import { readSpans } from '../../practice/delivery';
 import { speechState } from '../../practice/speech-store';
-import { deletePracticeAnswer, keepPracticeAnswer, listPracticeAnswers, type StoredAnswer } from '../../practice/store';
-import { speechTerms } from '../../practice/terms';
+import { deletePracticeAnswer, getPracticeAnswer, getRound, keepObjection, keepPracticeAnswer, listMendedAnswers, listPracticeAnswers, type StoredAnswer } from '../../practice/store';
+import { learnedTerms, speechTerms } from '../../practice/terms';
+import { bareQuestion } from '../../practice/rounds';
 import { groupAttempts, questionKeyOf } from '../../practice/view';
 import { countWords, readKeywords } from '../../resume/prompts';
 import { effectiveKeywords } from '../../resume/keyword-overrides';
@@ -21,7 +22,7 @@ import { answeringEngine, spendHint } from '../cost-hint';
 import { flashRedirect } from '../flash';
 import { once } from '../inflight';
 import { jobHref } from '../job-tabs';
-import { questionAnchor, type PracticeProps } from '../pages/practice-answer';
+import { answerHref, questionAnchor, type PracticeProps } from '../pages/practice-answer';
 import { idParam } from '../params';
 import { checkState, forgetCheck, jobChecking, startCheck } from '../practice-checks';
 
@@ -115,6 +116,26 @@ practiceRoute.post('/jobs/:id/interview/answers/:answerId/delete', async (c) => 
   return flashRedirect(backTo(id, form.question), 'ok', t('practice.flash.deleted'));
 });
 
+/** The person says the marks are wrong and why: kept, and the answer is checked again with it in sight. */
+practiceRoute.post('/practice/answers/:id/objection', async (c) => {
+  const id = idParam(c.req.param('id'));
+  if (!Number.isFinite(id)) return c.text(t('http.badId'), 400);
+  const form = await c.req.parseBody();
+  const objection = clipText(answerOf(form.objection), MAX_OBJECTION_CHARS);
+  if (!objection) return c.text(t('http.noChoice'), 400);
+  const answer = await getPracticeAnswer(id);
+  if (!answer) return c.text(t('http.notFound'), 404);
+  const round = answer.sessionId === null ? null : await getRound(answer.sessionId);
+  const back = answerHref({ ...answer, open: round?.endedAt === null });
+  if (checkState(id) === 'checking') return c.redirect(back, 303);
+  const kept = await keepObjection(id, objection);
+  if (!(await answeringEngine('practice-review'))) return flashRedirect(back, 'err', t('practice.objection.noEngine'));
+  const [prep, job] = await Promise.all([ getInterviewPrep(answer.jobId), prisma.job.findUnique({ where: { id: answer.jobId }, select: { description: true } })]);
+  const question = [...(round?.questions ?? []), ...readQuestions(prep?.questions)].find((q) => questionKeyOf(q.question) === answer.questionKey) ?? bareQuestion(answer);
+  if (kept && job) beginCheck(kept, question, interviewLanguage(answer.language) ?? interviewLanguage(DEFAULT_INTERVIEW_LANGUAGE)!, job.description);
+  return c.redirect(back, 303);
+});
+
 /** The one language the speech model was measured in (ADR 0071). */
 export const SPOKEN_LANGUAGE = 'en';
 
@@ -125,10 +146,11 @@ export const SPOKEN_LANGUAGE = 'en';
  */
 export async function loadSpeaking(jobId: number, questions: readonly PrepQuestion[], language: string | null, beside: readonly string[] = []): Promise<PracticeProps['speaking']> {
   if (language !== SPOKEN_LANGUAGE || questions.length === 0) return null;
-  const [state, matches, resumes] = await Promise.all([speechState(), listMatchesForJob(jobId), listResumes()]);
+  const [state, matches, resumes, mended] = await Promise.all([speechState(), listMatchesForJob(jobId), listResumes(), listMendedAnswers()]);
+  const learned = learnedTerms(mended);
   const keywords = effectiveKeywords(readKeywords(matches[0]?.keywords)).map((k) => k.term);
   const skills = resumes.flatMap((r) => r.skills);
-  return { state, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: [...q.answer, ...beside], keywords, skills })])) };
+  return { state, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: [...q.answer, ...beside], learned, keywords, skills })])) };
 }
 
 /** Where the words of an answer go when it is checked: said before the press, not after. Empty while no engine is available. */
@@ -148,12 +170,14 @@ export async function loadPractice(jobId: number, questions: readonly PrepQuesti
   ]);
   // An answer of a round nothing has marked is still that round's: its report offers the check.
   const answers = stored.filter((a) => a.sessionId === null || a.marks);
-  const checks = new Map(answers.flatMap((a) => (a.marks ? [] : [[a.id, checkState(a.id)] as const])));
+  const checks = new Map(answers.map((a) => [a.id, checkState(a.id)] as const));
+  const groups = groupAttempts(questions, answers);
   return {
     jobId,
-    ...groupAttempts(questions, answers),
+    ...groups,
     checks,
-    busy: [...checks.values()].includes('checking'),
+    // Only a check the tab draws a line for: the poller writes into that line.
+    busy: [...groups.byQuestion.values()].some(([latest]) => latest !== undefined && checks.get(latest.id) === 'checking'),
     speaking,
     open,
     costHint,

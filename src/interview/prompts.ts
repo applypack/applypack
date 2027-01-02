@@ -18,12 +18,13 @@ export const INTERVIEW_TIMEOUT_MS = 4 * 60_000;
 const MAX_JOB_CHARS = 15_000;
 const MAX_RESUME_CHARS = 30_000;
 /** One note, and all of them together: a long career fits, a pasted book does not. */
+export const MAX_NOTE_TITLE_CHARS = 120;
 export const MAX_NOTE_CHARS = 40_000;
 const MAX_NOTES_CHARS = 120_000;
 const MAX_QUESTIONS = 20;
 const MAX_POINTS = 6;
 
-const QUESTION_KINDS = ['about_you', 'technical', 'behavioral', 'company'] as const;
+export const QUESTION_KINDS = ['about_you', 'technical', 'behavioral', 'company'] as const;
 export type QuestionKind = (typeof QUESTION_KINDS)[number];
 
 /** What `based_on` says when an answer rests on the resume rather than a note. */

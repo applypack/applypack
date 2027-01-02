@@ -11,7 +11,7 @@ import { jobHref } from '../job-tabs';
 import { Layout } from '../layout';
 import type { CheckState } from '../practice-checks';
 import { Button, Card, CardHeader, ConfirmAction, Disclosure, Flash, Hint, Notice, PageHeader, Textarea, When } from '../ui';
-import { DeliveryLine, Marks, PRACTICE_LINE } from './practice-answer';
+import { AfterMarks, DeliveryLine, Marks, PRACTICE_LINE } from './practice-answer';
 import { ROUND_LABEL, roundLength, roundPlace } from './practice-rounds-card';
 
 /*
@@ -129,7 +129,10 @@ const Answer: FC<{ round: StoredRound; answer: StoredAnswer; state: CheckState |
       </div>
       <DeliveryLine attempt={answer} />
       {answer.marks ? (
-        <Marks marks={answer.marks} lang={answer.language} turns={answer.turns} />
+        <>
+          <Marks marks={answer.marks} lang={answer.language} turns={answer.turns} />
+          <AfterMarks jobId={round.jobId} attempt={answer} state={state} />
+        </>
       ) : (
         state !== 'checking' && <p class="mt-2 text-note text-ink-muted">{t(short ? 'round.report.tooShort' : state === 'failed' ? 'round.report.failed' : 'round.report.notChecked')}</p>
       )}

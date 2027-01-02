@@ -377,7 +377,7 @@ export const JobDetailPage: FC<JobDetailProps> = ({
         <script type="module" dangerouslySetInnerHTML={{ __html: speakBoot(interview.practice.speaking.state) }} />
       </>
     )}
-    {tab === 'interview' && interview.practice.open && <script dangerouslySetInnerHTML={{ __html: showQuestion(interview.practice.open) }} />}
+    {tab === 'interview' && interview.practice.open && <script type="module" dangerouslySetInnerHTML={{ __html: showQuestion(interview.practice.open) }} />}
   </Layout>
 );
 
@@ -522,8 +522,12 @@ import { init } from '/static/practice-answer.mjs';
 void init(${JSON.stringify(state)});
 `;
 
-/** A reload keeps the address and not always the place: the question a press came from is brought back into view. The key is hex, read by `questionKeyParam`. */
-const showQuestion = (key: string): string => `document.getElementById('${questionAnchor(key)}')?.scrollIntoView();`;
+/** A reload keeps the address and not always the place: the answer a link names, or the question a press came from, is unfolded and brought into view. The key is hex, read by `questionKeyParam`. */
+const showQuestion = (key: string): string => `
+const at = document.getElementById(location.hash.slice(1)) ?? document.getElementById('${questionAnchor(key)}');
+for (let up = at; up; up = up.parentElement) if (up.tagName === 'DETAILS') up.open = true;
+at?.scrollIntoView();
+`;
 
 const COPY_BOOT = `
 import { wireCopy } from '/static/copy.mjs';

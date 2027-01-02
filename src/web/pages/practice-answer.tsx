@@ -5,7 +5,8 @@ import { formatList, formatNumber } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import type { AnswerMarks } from '../../practice/anchor';
 import { deliveryOf } from '../../practice/delivery';
-import { MAX_ANSWER_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
+import { MAX_NOTE_TITLE_CHARS } from '../../interview/prompts';
+import { MAX_ANSWER_CHARS, MAX_OBJECTION_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
 import type { Level, PartKey } from '../../practice/rubric';
 import { cameLater, type Turns } from '../../practice/session';
 import { PACK_MB } from '../../practice/speech-pack';
@@ -13,8 +14,9 @@ import type { SpeechState } from '../../practice/speech-store';
 import { changedParts, partsShown, type Attempt, type AttemptGroups } from '../../practice/view';
 import { countWords } from '../../resume/prompts';
 import type { Tone } from '../format';
+import { jobHref } from '../job-tabs';
 import type { CheckState } from '../practice-checks';
-import { Badge, Button, ConfirmAction, Disclosure, Hint, Notice, Textarea, When } from '../ui';
+import { Badge, Button, ConfirmAction, Disclosure, Hint, Input, Notice, Textarea, When } from '../ui';
 
 /*
  * A practice answer under a prepared interview question (ADR 0070): the
@@ -25,7 +27,7 @@ import { Badge, Button, ConfirmAction, Disclosure, Hint, Notice, Textarea, When 
 
 export interface PracticeProps extends AttemptGroups {
   jobId: number;
-  /** The answers no check has marked: one at work, one that failed, or null for one nobody is checking. */
+  /** What the checks of the answers are at: one at work, one that failed, or null for one nobody is checking. */
   checks: Map<number, CheckState | null>;
   /** A check of this job's answers is at work: the tab asks for its state. */
   busy: boolean;
@@ -43,10 +45,14 @@ export function questionAnchor(key: string): string {
   return `q-${key}`;
 }
 
+/** Where an answer is read: its round's report, or under its question while there is none. */
+export const answerHref = (answer: { id: number; jobId: number; sessionId: number | null; questionKey: string; open: boolean }): string =>
+  answer.sessionId === null || answer.open ? jobHref(answer.jobId, 'interview', { q: answer.questionKey }, `a-${answer.id}`) : `/practice/${answer.sessionId}#a-${answer.id}`;
+
 /** Marks the line public/pack-tab.mjs rewrites while a check runs. */
 export const PRACTICE_LINE = 'data-practice-line';
 
-const PART_LABEL = {
+export const PART_LABEL = {
   episode: 'practice.part.episode',
   own_part: 'practice.part.ownPart',
   result: 'practice.part.result',
@@ -79,7 +85,7 @@ function levelName(level: Level | null): string {
 function summaryOf(attempts: readonly Attempt[], state: CheckState | null | undefined): string {
   const latest = attempts[0];
   if (!latest) return t('practice.answerThis');
-  if (latest.marks) return t('practice.summary.checked', { ...partsShown(latest.marks), n: attempts.length });
+  if (latest.marks && state !== 'checking') return t('practice.summary.checked', { ...partsShown(latest.marks), n: attempts.length });
   return t(state === 'checking' ? 'practice.summary.checking' : 'practice.summary.unchecked');
 }
 
@@ -87,13 +93,13 @@ function summaryOf(attempts: readonly Attempt[], state: CheckState | null | unde
 export const PracticeBlock: FC<{ practice: PracticeProps; questionKey: string; lang: string | undefined }> = ({ practice, questionKey, lang }) => {
   const attempts = practice.byQuestion.get(questionKey) ?? [];
   const [latest, ...older] = attempts;
-  const state = latest && !latest.marks ? practice.checks.get(latest.id) : undefined;
+  const state = latest ? practice.checks.get(latest.id) : undefined;
   const previous = older.find((a) => a.marks);
   const open = practice.open === questionKey || state === 'checking' || state === 'failed';
   return (
     <Disclosure summary={summaryOf(attempts, state)} variant={latest ? 'quiet' : 'button'} open={open} class="mt-3">
       <div class="mt-3 space-y-3 border-l-2 border-line pl-4">
-        {latest && <AttemptView attempt={latest} state={state} practice={practice} />}
+        {latest && <AttemptView attempt={latest} state={state} practice={practice} latest />}
         {latest?.marks && previous?.marks && <Since before={previous.marks} after={latest.marks} />}
         {state !== 'checking' &&
           (latest?.marks ? (
@@ -243,8 +249,8 @@ export const DeliveryLine: FC<{ attempt: Pick<Attempt, 'heard' | 'speech'> }> = 
   );
 };
 
-const AttemptView: FC<{ attempt: Attempt; state: CheckState | null | undefined; practice: PracticeProps }> = ({ attempt, state, practice }) => (
-  <div>
+const AttemptView: FC<{ attempt: Attempt; state: CheckState | null | undefined; practice: PracticeProps; latest?: boolean }> = ({ attempt, state, practice, latest = false }) => (
+  <div id={`a-${attempt.id}`} class="scroll-mt-4">
     <div class="flex flex-wrap items-baseline gap-x-2 text-meta text-ink-faint">
       <span>{t('practice.yourAnswer')}</span>
       <When at={attempt.createdAt} />
@@ -253,13 +259,14 @@ const AttemptView: FC<{ attempt: Attempt; state: CheckState | null | undefined; 
       {attempt.answer}
     </blockquote>
     <DeliveryLine attempt={attempt} />
-    {attempt.marks ? (
-      <Marks marks={attempt.marks} lang={attempt.language} />
-    ) : state === 'checking' ? (
+    {state === 'checking' && (
       <p role="status" class="mt-2 text-note text-ink-muted" {...{ [PRACTICE_LINE]: '' }}>
         {t('practice.checking')}
       </p>
-    ) : (
+    )}
+    {attempt.marks && <Marks marks={attempt.marks} lang={attempt.language} />}
+    {attempt.marks && latest && <AfterMarks jobId={practice.jobId} attempt={attempt} state={state} />}
+    {!attempt.marks && state !== 'checking' && (
       <Notice tone={state === 'failed' ? 'danger' : 'warn'} class="mt-2">
         {t(state === 'failed' ? 'practice.failed' : 'practice.unchecked')}
       </Notice>
@@ -349,6 +356,54 @@ export const Marks: FC<{ marks: AnswerMarks; lang: string; /** An answer given i
     )}
   </div>
 );
+
+/** An episode, or a fact of the person's own work, that the answer really tells: what later answers can be built on. */
+const TELLS: readonly PartKey[] = ['episode', 'own_work', 'fact_behind'];
+
+/** What the person can do with a marked answer: keep its story, or say the marks are wrong. */
+export const AfterMarks: FC<{ jobId: number; attempt: Attempt; state: CheckState | null | undefined }> = ({ jobId, attempt, state }) => {
+  // A check is reading it again: what is above may change under the forms.
+  if (state === 'checking') return null;
+  const told = attempt.marks?.parts.some((p) => TELLS.includes(p.part) && p.level !== null && p.level >= 2);
+  return (
+    <div class="mt-3 space-y-2">
+      {state === 'failed' && <Notice tone="danger">{t('practice.objection.failed')}</Notice>}
+      {attempt.objection && (
+        <p class="text-note text-ink-muted">
+          {t('practice.objection.said')} <q translate="no">{attempt.objection}</q>
+        </p>
+      )}
+      {told && (
+        <Disclosure summary={t('practice.story.save')}>
+          <form method="post" action="/career/notes" class="mt-2 space-y-2">
+            <input type="hidden" name="jobId" value={jobId} />
+            <label class="block">
+              <span class="block text-label text-ink">{t('interview.history.noteTitle')}</span>
+              <Input name="title" value={attempt.question.slice(0, MAX_NOTE_TITLE_CHARS)} maxlength={MAX_NOTE_TITLE_CHARS} translate="no" class="mt-1.5" />
+            </label>
+            <Textarea name="text" rows={6} required aria-label={t('practice.yourAnswer')}>
+              {attempt.answer}
+            </Textarea>
+            <Button size="sm">{t('interview.history.add')}</Button>
+            <Hint>{t('practice.story.hint')}</Hint>
+          </form>
+        </Disclosure>
+      )}
+      <Disclosure summary={t('practice.objection.open')}>
+        <form method="post" action={`/practice/answers/${attempt.id}/objection`} class="mt-2 space-y-2">
+          <label class="block">
+            <span class="block text-label text-ink">{t('practice.objection.label')}</span>
+            <Textarea name="objection" rows={2} required maxlength={MAX_OBJECTION_CHARS} class="mt-1.5">
+              {attempt.objection ?? ''}
+            </Textarea>
+          </label>
+          <Button size="sm">{t('practice.objection.send')}</Button>
+          <Hint>{t('practice.objection.hint')}</Hint>
+        </form>
+      </Disclosure>
+    </div>
+  );
+};
 
 /** What moved since the try before, read off the two checks' levels. */
 const Since: FC<{ before: AnswerMarks; after: AnswerMarks }> = ({ before, after }) => {

@@ -1,5 +1,4 @@
-import type { Round } from '../practice/rounds';
-import { suggestRound } from '../practice/rounds';
+import { suggestRound, type Interview, type Round } from '../practice/rounds';
 
 /*
  * Which job the Practice page offers first (ADR 0074). Pure: the one an
@@ -33,4 +32,4 @@ export function rankPracticeJobs(jobs: readonly PracticeJob[]): PracticeJob[] {
   return [...jobs].sort((a, b) => step(a) - step(b) || (b.practisedAt?.getTime() ?? 0) - (a.practisedAt?.getTime() ?? 0));
 }
 
-export const roundFor = (job: PracticeJob): Round => suggestRound(job.stage, job.held);
+export const roundFor = (job: PracticeJob): Interview => suggestRound(job.stage, job.held);

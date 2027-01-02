@@ -994,6 +994,8 @@ model PracticeAnswer {
   session       PracticeSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   turns         Json?
   marks         Json?
+  // ADR 0075: what the person says the marks got wrong. Later checks of this question read it.
+  objection     String?          @db.Text
   model         String?
   promptVersion Int?
   checkedAt     DateTime?

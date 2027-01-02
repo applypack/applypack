@@ -1,4 +1,4 @@
-import type { PrepQuestion, QuestionKind } from '../interview/prompts';
+import { QUESTION_KINDS, type PrepQuestion, type QuestionKind } from '../interview/prompts';
 import { questionKeyOf } from './view';
 
 /*
@@ -9,8 +9,11 @@ import { questionKeyOf } from './view';
  * language of the interview and are not translated.
  */
 
-export const ROUNDS = ['recruiter', 'behavioral', 'technical'] as const;
-export type Round = (typeof ROUNDS)[number];
+/** The interviews a person picks from. */
+export const INTERVIEWS = ['recruiter', 'behavioral', 'technical'] as const;
+export type Interview = (typeof INTERVIEWS)[number];
+/** And the one put together for them (progress.ts:warmUp). */
+export type Round = Interview | 'warmup';
 
 export const ROUND_MINUTES = [5, 10, 20] as const;
 export type RoundMinutes = (typeof ROUND_MINUTES)[number];
@@ -19,13 +22,13 @@ export const DEFAULT_MINUTES: RoundMinutes = 10;
 /** A question with its follow-ups takes about this long. */
 const MINUTES_A_QUESTION = 2.5;
 
-const KINDS: Record<Round, readonly QuestionKind[]> = {
+const KINDS: Record<Interview, readonly QuestionKind[]> = {
   recruiter: ['about_you', 'company'],
   behavioral: ['behavioral'],
   technical: ['technical'],
 };
 
-const STOCK: Record<Round, readonly (readonly [QuestionKind, string])[]> = {
+const STOCK: Record<Interview, readonly (readonly [QuestionKind, string])[]> = {
   recruiter: [
     ['about_you', 'Tell me about yourself and what you are doing now.'],
     ['company', 'What made you interested in this role?'],
@@ -59,7 +62,7 @@ const STOCK: Record<Round, readonly (readonly [QuestionKind, string])[]> = {
 };
 
 export function isRound(v: unknown): v is Round {
-  return ROUNDS.some((round) => round === v);
+  return v === 'warmup' || INTERVIEWS.some((round) => round === v);
 }
 
 export function roundMinutes(v: unknown): RoundMinutes {
@@ -67,21 +70,27 @@ export function roundMinutes(v: unknown): RoundMinutes {
 }
 
 /** The round to offer: the one the job's stage calls for, else the one practised least. */
-export function suggestRound(stage: string | null, held: readonly Round[]): Round {
+export function suggestRound(stage: string | null, held: readonly Round[]): Interview {
   if (stage === 'screen') return 'recruiter';
   if (stage === 'tech') return 'technical';
-  const times = (round: Round) => held.filter((r) => r === round).length;
-  return [...ROUNDS].sort((a, b) => times(a) - times(b))[0]!;
+  const times = (round: Interview) => held.filter((r) => r === round).length;
+  return [...INTERVIEWS].sort((a, b) => times(a) - times(b))[0]!;
 }
 
-function stockQuestion([kind, question]: readonly [QuestionKind, string]): PrepQuestion {
-  return { kind, question, why: '', answer: [], based_on: [], missing: null, unbacked: [], posted: [] };
+/** A question with nothing prepared for it. */
+export function bareQuestion({ kind, question }: { kind: string; question: string }): PrepQuestion {
+  return { kind: QUESTION_KINDS.find((k) => k === kind) ?? 'about_you', question, why: '', answer: [], based_on: [], missing: null, unbacked: [], posted: [] };
+}
+
+/** The list's own questions of one kind. */
+export function commonQuestions(kind: QuestionKind): PrepQuestion[] {
+  return Object.values(STOCK).flatMap((list) => list.filter(([k]) => k === kind).map(([k, question]) => bareQuestion({ kind: k, question })));
 }
 
 /** The questions of one round, as they will be asked. `practised` holds the keys of questions already answered for this job. */
-export function planRound(round: Round, minutes: RoundMinutes, prepared: readonly PrepQuestion[], practised: ReadonlySet<string>): PrepQuestion[] {
+export function planRound(round: Interview, minutes: RoundMinutes, prepared: readonly PrepQuestion[], practised: ReadonlySet<string>): PrepQuestion[] {
   const own = prepared.filter((q) => KINDS[round].includes(q.kind));
-  const pool = [...own, ...STOCK[round].map(stockQuestion)];
+  const pool = [...own, ...STOCK[round].map(([k, question]) => bareQuestion({ kind: k, question }))];
   const isNew = (q: PrepQuestion) => !practised.has(questionKeyOf(q.question));
   const ranked = [
     ...own.filter(isNew),
