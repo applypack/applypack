@@ -2,7 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { learnedTerms, speechTerms } from './terms';
 
-const NONE = { question: '', points: [], learned: [], keywords: [], skills: [] };
+const NONE = { question: '', points: [], learned: [], keywords: [], skills: [], language: 'en' as const };
+
+test('a Ukrainian question gives its names alone: its long words are everyday ones', () => {
+  assert.deepEqual(speechTerms({ ...NONE, language: 'uk', question: 'Як ви переносили застосунок із PHP на Node.js?', keywords: ['мікросервіси'] }), ['PHP', 'Node.js', 'мікросервіси']);
+});
 
 test('the question and its points give their names first, then their long words, never the short ones', () => {
   const terms = speechTerms({

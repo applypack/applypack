@@ -68,6 +68,7 @@ export function createEars() {
     onMessage(fn) {
       listener = fn;
     },
+    /** `message.language` is one of practice/spoken.ts. */
     hear(message) {
       worker?.postMessage(message, [message.samples.buffer]);
     },

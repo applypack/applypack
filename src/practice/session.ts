@@ -3,6 +3,7 @@ import type { PrepQuestion } from '../interview/prompts';
 import type { SpeechSpans } from './delivery';
 import { FOLLOWUPS, followupLine, nextFollowup, type Followup } from './followups';
 import type { Round } from './rounds';
+import type { Spoken } from './spoken';
 
 /*
  * A round as it goes (ADR 0072). Pure. What is asked now is worked out from
@@ -35,6 +36,7 @@ export function joinSpans(before: SpeechSpans | null, next: SpeechSpans | null):
 
 export interface RoundState {
   round: Round;
+  language: Spoken;
   questions: readonly PrepQuestion[];
   /** The question being asked; past the last one the round is over. */
   topic: number;
@@ -42,14 +44,34 @@ export interface RoundState {
   turns: Turns | null;
 }
 
-const GREETING: Record<Round, string> = {
-  recruiter: 'Hello, and thanks for making the time. I will ask a few questions about you and this role.',
-  behavioral: 'Hello, and thanks for making the time. I would like to hear about your past work, one situation at a time.',
-  technical: 'Hello, and thanks for making the time. I will ask how you work and why you do it that way.',
-  warmup: 'Hello. Let us warm up with three questions.',
+interface Lines {
+  greeting: Record<Round, string>;
+  bridges: readonly string[];
+  closing: string;
+}
+
+const LINES: Record<Spoken, Lines> = {
+  en: {
+    greeting: {
+      recruiter: 'Hello, and thanks for making the time. I will ask a few questions about you and this role.',
+      behavioral: 'Hello, and thanks for making the time. I would like to hear about your past work, one situation at a time.',
+      technical: 'Hello, and thanks for making the time. I will ask how you work and why you do it that way.',
+      warmup: 'Hello. Let us warm up with three questions.',
+    },
+    bridges: ['Thank you.', 'All right. Next question.', 'Okay, thank you.'],
+    closing: 'That is all from my side. Thank you for your time.',
+  },
+  uk: {
+    greeting: {
+      recruiter: 'Вітаю, і дякую, що знайшли час. Я поставлю кілька запитань про вас і про цю роль.',
+      behavioral: 'Вітаю, і дякую, що знайшли час. Хочу почути про ваш досвід, по одній ситуації за раз.',
+      technical: 'Вітаю, і дякую, що знайшли час. Я питатиму, як ви працюєте і чому саме так.',
+      warmup: 'Вітаю. Розімнімося на трьох запитаннях.',
+    },
+    bridges: ['Дякую.', 'Добре. Наступне запитання.', 'Зрозуміло, дякую.'],
+    closing: 'З мого боку це все. Дякую за ваш час.',
+  },
 };
-const BRIDGES = ['Thank you.', 'All right. Next question.', 'Okay, thank you.'];
-const CLOSING = 'That is all from my side. Thank you for your time.';
 
 export interface Asked {
   /** What the interviewer says. */
@@ -61,19 +83,20 @@ export interface Asked {
   turn: number;
 }
 
-export function askedNow({ round, questions, topic, turns }: RoundState): Asked {
+export function askedNow({ round, language, questions, topic, turns }: RoundState): Asked {
+  const lines = LINES[language];
   const question = questions[topic];
-  if (!question) return { say: CLOSING, question: null, topic, turn: 0 };
-  const followup = turns && pendingFollowup(question, turns);
-  if (turns && followup) return { say: followupLine(followup), question: followupLine(followup), topic, turn: turns.length };
-  const lead = topic === 0 ? GREETING[round] : BRIDGES[(topic - 1) % BRIDGES.length]!;
+  if (!question) return { say: lines.closing, question: null, topic, turn: 0 };
+  const followup = turns && pendingFollowup(question, turns, language);
+  if (turns && followup) return { say: followupLine(followup, language), question: followupLine(followup, language), topic, turn: turns.length };
+  const lead = topic === 0 ? lines.greeting[round] : lines.bridges[(topic - 1) % lines.bridges.length]!;
   return { say: `${lead} ${question.question}`, question: question.question, topic, turn: 0 };
 }
 
 /** The follow-up the question waits on after what was said, or null when it is done with. */
-export function pendingFollowup(question: PrepQuestion, turns: Turns): Followup | null {
+export function pendingFollowup(question: PrepQuestion, turns: Turns, language: Spoken): Followup | null {
   const asked = turns.flatMap((turn) => (turn.asked ? [turn.asked] : []));
-  return nextFollowup(question.kind, wordsSaid(turns), asked);
+  return nextFollowup(question.kind, wordsSaid(turns), asked, language);
 }
 
 /** Whether the words a mark rests on came only once the interviewer asked for more. */

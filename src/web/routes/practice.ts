@@ -10,6 +10,7 @@ import { MAX_ANSWER_CHARS, MAX_OBJECTION_CHARS, MIN_ANSWER_WORDS } from '../../p
 import { checkPracticeAnswer } from '../../practice/review';
 import { readSpans } from '../../practice/delivery';
 import { speechState } from '../../practice/speech-store';
+import { spokenLanguage } from '../../practice/spoken';
 import { deletePracticeAnswer, getPracticeAnswer, getRound, keepObjection, keepPracticeAnswer, listMendedAnswers, listPracticeAnswers, type StoredAnswer } from '../../practice/store';
 import { learnedTerms, speechTerms } from '../../practice/terms';
 import { bareQuestion } from '../../practice/rounds';
@@ -130,14 +131,11 @@ practiceRoute.post('/practice/answers/:id/objection', async (c) => {
   if (checkState(id) === 'checking') return c.redirect(back, 303);
   const kept = await keepObjection(id, objection);
   if (!(await answeringEngine('practice-review'))) return flashRedirect(back, 'err', t('practice.objection.noEngine'));
-  const [prep, job] = await Promise.all([ getInterviewPrep(answer.jobId), prisma.job.findUnique({ where: { id: answer.jobId }, select: { description: true } })]);
+  const [prep, job] = await Promise.all([getInterviewPrep(answer.jobId), prisma.job.findUnique({ where: { id: answer.jobId }, select: { description: true } })]);
   const question = [...(round?.questions ?? []), ...readQuestions(prep?.questions)].find((q) => questionKeyOf(q.question) === answer.questionKey) ?? bareQuestion(answer);
   if (kept && job) beginCheck(kept, question, interviewLanguage(answer.language) ?? interviewLanguage(DEFAULT_INTERVIEW_LANGUAGE)!, job.description);
   return c.redirect(back, 303);
 });
-
-/** The one language the speech model was measured in (ADR 0071). */
-export const SPOKEN_LANGUAGE = 'en';
 
 /**
  * The speech model's state, and the words it is told to expect under each
@@ -145,12 +143,13 @@ export const SPOKEN_LANGUAGE = 'en';
  * common question has none of its own, and the same work comes up in it.
  */
 export async function loadSpeaking(jobId: number, questions: readonly PrepQuestion[], language: string | null, beside: readonly string[] = []): Promise<PracticeProps['speaking']> {
-  if (language !== SPOKEN_LANGUAGE || questions.length === 0) return null;
+  const spoken = spokenLanguage(language);
+  if (!spoken || questions.length === 0) return null;
   const [state, matches, resumes, mended] = await Promise.all([speechState(), listMatchesForJob(jobId), listResumes(), listMendedAnswers()]);
   const learned = learnedTerms(mended);
   const keywords = effectiveKeywords(readKeywords(matches[0]?.keywords)).map((k) => k.term);
   const skills = resumes.flatMap((r) => r.skills);
-  return { state, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: [...q.answer, ...beside], learned, keywords, skills })])) };
+  return { state, language: spoken, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: [...q.answer, ...beside], learned, keywords, skills, language: spoken })])) };
 }
 
 /** Where the words of an answer go when it is checked: said before the press, not after. Empty while no engine is available. */

@@ -3,6 +3,7 @@ import type { FC } from 'hono/jsx';
 import { formatList } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import type { Skill } from '../../practice/progress';
+import { spokenLanguage, type Spoken } from '../../practice/spoken';
 import type { StoredRound } from '../../practice/store';
 import type { FlashMessage } from '../flash';
 import { Layout } from '../layout';
@@ -15,7 +16,9 @@ import { RoundFields, RoundList } from './practice-rounds-card';
 
 export const PracticeHomePage: FC<{
   /** In the order they are offered. */
-  jobs: PracticeJob[];
+  jobs: (PracticeJob & { language: string | null })[];
+  /** The language offered first. */
+  language: Spoken;
   /** What keeps coming out weak in the answers so far, and what holds. */
   habits: { weak: Skill[]; holds: Skill[] };
   /** The latest ones, newest first. */
@@ -25,7 +28,7 @@ export const PracticeHomePage: FC<{
   costHint: string;
   privacy: string;
   flash?: FlashMessage | null;
-}> = ({ jobs, habits, rounds, anything, costHint, privacy, flash }) => {
+}> = ({ jobs, language, habits, rounds, anything, costHint, privacy, flash }) => {
   const [first] = jobs;
   return (
     <Layout title={t('nav.practice')} active="practice">
@@ -40,13 +43,13 @@ export const PracticeHomePage: FC<{
                   <span class="block text-label text-ink">{t('practice.home.job')}</span>
                   <Select name="jobId" class="mt-1.5">
                     {jobs.map((job) => (
-                      <option value={job.id} selected={job === first} translate="no">
+                      <option value={job.id} data-language={spokenLanguage(job.language) ?? language} selected={job === first} translate="no">
                         {job.name}
                       </option>
                     ))}
                   </Select>
                 </label>
-                <RoundFields suggested={roundFor(first)} />
+                <RoundFields suggested={roundFor(first)} language={language} />
                 <Button>{t('round.start')}</Button>
               </div>
               <Hint>{privacy ? [t('round.cost'), costHint, privacy].filter(Boolean).join(' ') : t('round.noEngine')}</Hint>
@@ -77,9 +80,16 @@ export const PracticeHomePage: FC<{
           </Card>
         )}
       </div>
+      {first && <script type="module" dangerouslySetInnerHTML={{ __html: JOB_LANGUAGE }} />}
     </Layout>
   );
 };
+
+/** Another job's own questions may be in another language, and a round asks them only in theirs. */
+const JOB_LANGUAGE = `
+const { jobId, language } = document.querySelector('form[action="/practice"]').elements;
+jobId.addEventListener('change', () => { language.value = jobId.selectedOptions[0].dataset.language; });
+`;
 
 /** What the answers so far say to work on, and a short round on it. Nothing until there are enough of them. */
 const HabitsCard: FC<{ habits: { weak: Skill[]; holds: Skill[] }; job: PracticeJob }> = ({ habits: { weak, holds }, job }) =>

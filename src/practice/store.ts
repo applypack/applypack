@@ -5,6 +5,7 @@ import { readMarks, type AnswerMarks } from './anchor';
 import { readSpans, type SpeechSpans } from './delivery';
 import { isRound, type Round, type RoundMinutes } from './rounds';
 import { askedNow, joinSpans, pendingFollowup, readTurns, wordsSaid, type Asked, type Turns } from './session';
+import { spokenLanguage, type Spoken } from './spoken';
 import { questionKeyOf, type Attempt } from './view';
 
 /* The only file that touches `practice_answer` (ADR 0070) and `practice_session` (ADR 0072). */
@@ -105,7 +106,7 @@ export interface StoredRound {
   jobId: number;
   round: Round;
   minutes: number;
-  language: string;
+  language: Spoken;
   questions: PrepQuestion[];
   topic: number;
   seconds: number;
@@ -120,7 +121,7 @@ export type JobName = Prisma.JobGetPayload<{ select: typeof JOB_NAME }>;
 const WITH_ANSWERS = { answers: { orderBy: { id: 'asc' } } } as const satisfies Prisma.PracticeSessionInclude;
 
 function toRound(row: PracticeSession & { answers: PracticeAnswer[] }): StoredRound {
-  return { ...row, round: isRound(row.round) ? row.round : 'behavioral', questions: readQuestions(row.questions), answers: row.answers.map(toAnswer) };
+  return { ...row, round: isRound(row.round) ? row.round : 'behavioral', language: spokenLanguage(row.language) ?? 'en', questions: readQuestions(row.questions), answers: row.answers.map(toAnswer) };
 }
 
 /** A job's rounds, newest first. */
@@ -151,7 +152,7 @@ export async function getRound(id: number): Promise<StoredRound | null> {
   return row && toRound(row);
 }
 
-export async function startRound(input: { jobId: number; round: Round; minutes: RoundMinutes; language: string; questions: readonly PrepQuestion[] }): Promise<number> {
+export async function startRound(input: { jobId: number; round: Round; minutes: RoundMinutes; language: Spoken; questions: readonly PrepQuestion[] }): Promise<number> {
   // One opened and left before anything was said has nothing to go on with.
   await prisma.practiceSession.deleteMany({ where: { jobId: input.jobId, endedAt: null, answers: { none: {} } } });
   const row = await prisma.practiceSession.create({ data: { ...input, questions: input.questions as unknown as Prisma.InputJsonValue }, select: { id: true } });
@@ -166,7 +167,7 @@ export function answerTo(round: StoredRound, topic: number): StoredAnswer | null
 }
 
 export function roundAsks(round: StoredRound): Asked {
-  return askedNow({ round: round.round, questions: round.questions, topic: round.topic, turns: answerTo(round, round.topic)?.turns ?? null });
+  return askedNow({ round: round.round, language: round.language, questions: round.questions, topic: round.topic, turns: answerTo(round, round.topic)?.turns ?? null });
 }
 
 export interface TurnInput {
@@ -196,7 +197,7 @@ export async function keepTurn(round: StoredRound, input: TurnInput): Promise<{ 
   let done = input.text === null;
   const writes: Prisma.PrismaPromise<unknown>[] = [];
   if (input.text !== null) {
-    const asked = before?.turns ? pendingFollowup(question, before.turns) : null;
+    const asked = before?.turns ? pendingFollowup(question, before.turns, round.language) : null;
     const turns: Turns = [...(before?.turns ?? []), { asked, text: input.text }];
     const speech = joinSpans(before?.speech ?? null, input.spoken?.speech ?? null);
     // Only the words that were spoken: the pace is counted from them.
@@ -209,7 +210,7 @@ export async function keepTurn(round: StoredRound, input: TurnInput): Promise<{ 
             data: { ...data, jobId: round.jobId, sessionId: round.id, questionKey: questionKeyOf(question.question), question: question.question, kind: question.kind, language: round.language },
           }),
     );
-    done = pendingFollowup(question, turns) === null;
+    done = pendingFollowup(question, turns, round.language) === null;
   }
   const seconds = Math.max(round.seconds, input.seconds);
   const topic = !done ? round.topic : seconds >= round.minutes * 60 ? round.questions.length : round.topic + 1;

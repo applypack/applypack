@@ -10,6 +10,7 @@ import { MAX_ANSWER_CHARS, MAX_OBJECTION_CHARS, MIN_ANSWER_WORDS } from '../../p
 import type { Level, PartKey } from '../../practice/rubric';
 import { cameLater, type Turns } from '../../practice/session';
 import { PACK_MB } from '../../practice/speech-pack';
+import type { Spoken } from '../../practice/spoken';
 import type { SpeechState } from '../../practice/speech-store';
 import { changedParts, partsShown, type Attempt, type AttemptGroups } from '../../practice/view';
 import { countWords } from '../../resume/prompts';
@@ -37,7 +38,7 @@ export interface PracticeProps extends AttemptGroups {
   /** Where an answer's words go when it is checked; empty while no engine is available. */
   privacy: string;
   /** Answering out loud; null where the interview is in a language the speech model was not measured in. */
-  speaking: { state: SpeechState; /** The words to expect under each question, by its key. */ terms: Map<string, string[]> } | null;
+  speaking: { state: SpeechState; language: Spoken; /** The words to expect under each question, by its key. */ terms: Map<string, string[]> } | null;
 }
 
 /** Where a question sits on the tab; every form of it leads back there. */

@@ -1,3 +1,5 @@
+import type { Spoken } from './spoken';
+
 /*
  * The words a speech model is told to expect (ADR 0071). Pure. Without them
  * it wrote "Microsoft devices" for "microservices"; they come from the
@@ -36,6 +38,8 @@ function wordsIn(text: string): { names: string[]; long: string[] } {
 }
 
 const MAX_LEARNED = 20;
+/** Measured: a question's long words help an English answer, and make more of a Ukrainian one wrong. */
+const LONG_WORDS_HELP: Record<Spoken, boolean> = { en: true, uk: false };
 
 /** Names the person wrote into an answer that the speech model had heard as something else, the latest answer's first. */
 export function learnedTerms(answers: readonly { heard: string; answer: string }[]): string[] {
@@ -46,12 +50,12 @@ export function learnedTerms(answers: readonly { heard: string; answer: string }
   return [...new Set(learned)].slice(0, MAX_LEARNED);
 }
 
-export function speechTerms(sources: { question: string; points: readonly string[]; learned: readonly string[]; keywords: readonly string[]; skills: readonly string[] }): string[] {
+export function speechTerms(sources: { question: string; points: readonly string[]; learned: readonly string[]; keywords: readonly string[]; skills: readonly string[]; language: Spoken }): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   let chars = 0;
   const near = [sources.question, ...sources.points].map(wordsIn);
-  for (const raw of [...near.flatMap((w) => w.names), ...sources.learned, ...near.flatMap((w) => w.long), ...sources.keywords, ...sources.skills]) {
+  for (const raw of [...near.flatMap((w) => w.names), ...sources.learned, ...(LONG_WORDS_HELP[sources.language] ? near.flatMap((w) => w.long) : []), ...sources.keywords, ...sources.skills]) {
     const term = raw.trim();
     const key = term.toLowerCase();
     if (!term || term.length > MAX_TERM_CHARS || seen.has(key)) continue;

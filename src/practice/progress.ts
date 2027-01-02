@@ -3,6 +3,7 @@ import type { AnswerMarks } from './anchor';
 import { commonQuestions } from './rounds';
 import { partsFor, type PartKey } from './rubric';
 import { cameLater, type Turns } from './session';
+import type { Spoken } from './spoken';
 import { questionKeyOf } from './view';
 
 /*
@@ -98,14 +99,14 @@ const LINES: readonly (readonly QuestionKind[])[] = [['about_you', 'company'], [
  * what is due next, so they are mixed; of each, the one asked longest ago.
  * Empty while nothing was practised.
  */
-export function warmUp(skills: readonly Skill[], asked: readonly Pick<MarkedAnswer, 'questionKey' | 'createdAt'>[]): PrepQuestion[] {
+export function warmUp(skills: readonly Skill[], asked: readonly Pick<MarkedAnswer, 'questionKey' | 'createdAt'>[], language: Spoken): PrepQuestion[] {
   const times = new Map<string, number>();
   for (const a of asked) times.set(a.questionKey, Math.max(times.get(a.questionKey) ?? 0, a.createdAt.getTime()));
   const lastAsked = (q: PrepQuestion) => times.get(questionKeyOf(q.question)) ?? 0;
   const [first, next] = LINES.flatMap((kinds) => {
     const own = skills.filter((s) => partsFor(kinds[0]!, false).includes(s.part));
     if (own.length === 0) return [];
-    return [{ due: Math.min(...own.map((s) => s.due.getTime())), weak: Math.max(...own.map((s) => s.weak / s.of)), questions: kinds.flatMap(commonQuestions).sort((a, b) => lastAsked(a) - lastAsked(b)) }];
+    return [{ due: Math.min(...own.map((s) => s.due.getTime())), weak: Math.max(...own.map((s) => s.weak / s.of)), questions: kinds.flatMap((kind) => commonQuestions(kind, language)).sort((a, b) => lastAsked(a) - lastAsked(b)) }];
   }).sort((a, b) => a.due - b.due || b.weak - a.weak);
   if (!first) return [];
   const [one, two, three] = first.questions;

@@ -23,18 +23,19 @@ export interface VoiceState extends Pick<VoiceSettings, 'voice' | 'speed'> {
 
 const SPEED_LABEL = { slower: 'voice.speed.slower', normal: 'voice.speed.normal', faster: 'voice.speed.faster' } as const satisfies Record<Speed, MessageKey>;
 
-export const VoicePicker: FC<VoiceState> = ({ voice, speed, fetched, natural, use }) => {
-  const ready = natural.status === 'installed';
+/** `natural` is null in a round it cannot speak: it knows English alone. */
+export const VoicePicker: FC<Omit<VoiceState, 'natural'> & { natural: NaturalState | null }> = ({ voice, speed, fetched, natural, use }) => {
+  const ready = natural?.status === 'installed';
   return (
     <div data-voices hidden>
       {/* Open while there is something to decide or to watch; a choice made folds it. */}
-      <Disclosure summary={t('voice.title')} open={natural.status === 'downloading' || (natural.status === 'absent' && (voice === null || natural.failed))}>
+      <Disclosure summary={t('voice.title')} open={natural?.status === 'downloading' || (natural?.status === 'absent' && (voice === null || natural.failed))}>
         <fieldset class="mt-2 divide-y divide-line rounded-md border border-line">
           <legend class="sr-only">{t('voice.title')}</legend>
           <VoiceRow value="computer" label={t('voice.computer')} checked={use === 'computer'}>
             <span data-voice-facts="computer">{t('voice.computerFacts')}</span>
           </VoiceRow>
-          {natural.status === 'wrong_computer' ? null : (
+          {natural && natural.status !== 'wrong_computer' && (
             <VoiceRow
               value="natural"
               label={t('voice.natural')}
@@ -68,7 +69,7 @@ export const VoicePicker: FC<VoiceState> = ({ voice, speed, fetched, natural, us
             <span data-voice-facts="online" />
           </VoiceRow>
         </fieldset>
-        {natural.status === 'wrong_computer' && <Hint class="mt-2">{t('voice.wrongComputer')}</Hint>}
+        {natural?.status === 'wrong_computer' && <Hint class="mt-2">{t('voice.wrongComputer')}</Hint>}
         <label class="mt-3 flex items-center gap-2 text-label text-ink">
           {t('voice.speed')}
           <span class="w-40">

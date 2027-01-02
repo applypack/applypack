@@ -13,6 +13,7 @@ test('a round and a single answer, with what was asked again and the marks, and 
         answers: [
           {
             question: 'Tell me about a release.',
+            language: 'en',
             answer: 'It broke.\n\nI rolled it back.',
             turns: [{ asked: null, text: 'It broke.' }, { asked: 'result', text: 'I rolled it back.\n# really' }],
             marks: {
@@ -30,7 +31,7 @@ test('a round and a single answer, with what was asked again and the marks, and 
         ],
       },
     ],
-    [{ job: 'Engineer at Acme', question: 'Why us?', answer: 'The product.', turns: null, marks: null, objection: null, createdAt: at }],
+    [{ job: 'Engineer at Acme', question: 'Why us?', answer: 'The product.', language: 'en', turns: null, marks: null, objection: null, createdAt: at }],
     'UTC',
     at,
   );

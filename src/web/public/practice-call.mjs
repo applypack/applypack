@@ -31,6 +31,7 @@ export async function init(round) {
   const line = part('line');
   const voice = createVoice({
     url: `/practice/${round.id}/voice`,
+    language: round.language,
     onFallback: () => say('browser.voice.fellBack'),
   });
   voice.use(round.voice);
@@ -157,7 +158,7 @@ export async function init(round) {
 
   function hear(samples) {
     if (!samples) return;
-    ears.hear({ kind: 'hear', run: recording.run, n: recording.pieces.length, samples, terms: round.terms[asked.topic] ?? [] });
+    ears.hear({ kind: 'hear', run: recording.run, n: recording.pieces.length, samples, terms: round.terms[asked.topic] ?? [], language: round.language });
     recording.pieces.push(null);
     recording.waiting++;
   }
@@ -351,6 +352,6 @@ export async function init(round) {
   hears = await canHear();
   drawModel();
   // Nobody is read to who types.
-  if (hears) sample = await initVoices(round.voice, (choice) => voice.use(choice));
+  if (hears) sample = await initVoices(round.voice, round.language, (choice) => voice.use(choice));
   if (speech.status === 'downloading') follow();
 }

@@ -1178,8 +1178,8 @@ Under each prepared question: **Answer this question** opens a text box.
 
 ### Spoken answers (ADR 0071)
 
-Shown above the answer box when the interview language is English and the
-browser can run the speech model (WebGPU with `shader-f16`, a microphone);
+Shown above the answer box when the interview language is English or
+Ukrainian (ADR 0076) and the browser can run the speech model (WebGPU with `shader-f16`, a microphone);
 elsewhere one line says why not.
 
 - **Answer out loud** the first time offers **Download · 595 MB** or **Type
@@ -1202,9 +1202,10 @@ elsewhere one line says why not.
 The card **Practise with an interviewer** stands on the Interview tab: above
 the preparation once there is one, under it before that.
 
-- **Start practising** (`POST /jobs/:id/practice`, `round` + `minutes`)
-  stores a `practice_session` with its questions and opens `/practice/:sid`.
-  No AI call. English only.
+- **Start practising** (`POST /jobs/:id/practice`, `round`, `language` +
+  `minutes`) stores a `practice_session` with its questions and opens
+  `/practice/:sid`. No AI call. English or Ukrainian (ADR 0076), set to the
+  language the questions were prepared in.
 - **Start and answer out loud** (a browser that can run the speech model) or
   **Start and type my answers**. Each answer goes to `POST
   /practice/:sid/turns` with its place (`topic`, `turn`); the reply is the

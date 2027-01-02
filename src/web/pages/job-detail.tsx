@@ -48,7 +48,6 @@ import { CoverLetterCard, type CoverLetterCardProps } from './cover-letter-card'
 import { notEnglishNotice } from '../../text-language';
 import { ResumeMatchCard, type ResumeMatchCardProps } from './resume-match-card';
 import { VerificationCard, type VerificationCardProps } from './verification-card';
-import type { SpeechState } from '../../practice/speech-store';
 import { livenessCodeLabel } from '../../verification/liveness';
 import type { MessageKey } from '../../i18n/catalog';
 import { oldPostingDays } from '../posting-age';
@@ -61,7 +60,7 @@ import { linkDanger, type LinkDanger } from '../../link-safety';
 import { tRich } from '../rich';
 import { ApplicationPackCard, PACK_LINE_ID, type ApplicationPackProps } from './application-pack-card';
 import { InterviewCard, type InterviewCardProps } from './interview-card';
-import { PRACTICE_LINE, questionAnchor, SpeakTemplate } from './practice-answer';
+import { PRACTICE_LINE, questionAnchor, SpeakTemplate, type PracticeProps } from './practice-answer';
 import { packBusy } from '../../pack/view';
 import { NOT_A_POSTING_FLAG } from '../../datasets/posting-file';
 import { STACK_NOT_STATED_FLAG, tooShortToJudge } from '../../jobs/verdict-merge';
@@ -374,7 +373,7 @@ export const JobDetailPage: FC<JobDetailProps> = ({
     {tab === 'interview' && interview.practice.speaking && interview.practice.speaking.state.status !== 'nowhere' && (
       <>
         <SpeakTemplate />
-        <script type="module" dangerouslySetInnerHTML={{ __html: speakBoot(interview.practice.speaking.state) }} />
+        <script type="module" dangerouslySetInnerHTML={{ __html: speakBoot(interview.practice.speaking) }} />
       </>
     )}
     {tab === 'interview' && interview.practice.open && <script type="module" dangerouslySetInnerHTML={{ __html: showQuestion(interview.practice.open) }} />}
@@ -517,9 +516,9 @@ init({ url: '/jobs/${jobId}/interview/answers/state', line: document.querySelect
 `;
 
 /** Answering out loud, where the browser can: the model's state as it is now (ADR 0071). */
-const speakBoot = (state: SpeechState): string => `
+const speakBoot = ({ state, language }: NonNullable<PracticeProps['speaking']>): string => `
 import { init } from '/static/practice-answer.mjs';
-void init(${JSON.stringify(state)});
+void init(${JSON.stringify(state)}, '${language}');
 `;
 
 /** A reload keeps the address and not always the place: the answer a link names, or the question a press came from, is unfolded and brought into view. The key is hex, read by `questionKeyParam`. */
