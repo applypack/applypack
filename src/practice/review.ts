@@ -58,7 +58,8 @@ export async function checkPracticeAnswer(
       ...facts.filter((f) => f.status === 'confirmed').map((f) => `${f.term} ${f.note ?? ''}`),
     ],
   });
-  await savePracticeMarks(attempt.id, marks, answer.model, PRACTICE_PROMPT_VERSION);
+  // Marks for words that are no longer the attempt's are nobody's: the answer was changed or deleted meanwhile.
+  if (!(await savePracticeMarks(attempt, marks, answer.model, PRACTICE_PROMPT_VERSION))) return true;
   logger.info(
     {
       jobId: attempt.jobId,

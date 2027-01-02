@@ -288,11 +288,9 @@ async function fixtures(): Promise<Fixtures> {
   });
   // ADR 0070: a checked answer under that question, an unchecked one to a question of an earlier preparation, and one to delete.
   const practised = { jobId: job.job.id, question: PRACTICE_QUESTION, questionKey: questionKeyOf(PRACTICE_QUESTION), kind: 'technical' as const, language: 'uk' };
-  // The checked one is kept last: a question's latest answer is the one a repeated press is held against.
-  const doomed = await keepPracticeAnswer({ ...practised, answer: 'Відповідь, яку буде видалено.' });
   const checked = await keepPracticeAnswer({ ...practised, answer: PRACTICE_ANSWER });
   await savePracticeMarks(
-    checked.id,
+    checked,
     settleReview(
       {
         marks: [
@@ -310,6 +308,8 @@ async function fixtures(): Promise<Fixtures> {
     'smoke',
     PRACTICE_PROMPT_VERSION,
   );
+  const doomedQuestion = 'Яку відповідь буде видалено?';
+  const doomed = await keepPracticeAnswer({ ...practised, question: doomedQuestion, questionKey: questionKeyOf(doomedQuestion), answer: 'Цю.' });
   const earlierQuestion = 'Чому ви йдете з поточної роботи?';
   await keepPracticeAnswer({ ...practised, question: earlierQuestion, questionKey: questionKeyOf(earlierQuestion), kind: 'about_you', answer: 'Хочу більше відповідальності.' });
   const browserPage = await prisma.company.create({

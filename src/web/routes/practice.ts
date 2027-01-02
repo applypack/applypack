@@ -14,6 +14,7 @@ import { countWords } from '../../resume/prompts';
 import { clipText, storableText } from '../../text-utils';
 import { answeringEngine, spendHint } from '../cost-hint';
 import { flashRedirect } from '../flash';
+import { once } from '../inflight';
 import { jobHref } from '../job-tabs';
 import { questionAnchor, type PracticeProps } from '../pages/practice-answer';
 import { idParam } from '../params';
@@ -58,14 +59,14 @@ practiceRoute.post('/jobs/:id/interview/answers', async (c) => {
   if (countWords(answer) < MIN_ANSWER_WORDS) return flashRedirect(back, 'err', t('practice.tooShort', { n: MIN_ANSWER_WORDS }));
 
   const language = interviewLanguage(prep.language) ?? interviewLanguage(DEFAULT_INTERVIEW_LANGUAGE)!;
-  const attempt = await keepPracticeAnswer({
-    jobId: id,
-    questionKey: questionKeyOf(question.question),
-    question: question.question,
-    kind: question.kind,
-    language: language.code,
-    answer,
-  });
+  const questionKey = questionKeyOf(question.question);
+  // One press at a time a question: two that land together would each find no attempt and keep one (#799).
+  const attempt = await once(
+    `practice:${id}:${questionKey}`,
+    () => keepPracticeAnswer({ jobId: id, questionKey, question: question.question, kind: question.kind, language: language.code, answer }),
+    () => null,
+  );
+  if (!attempt) return c.redirect(back, 303);
   // The same words, already marked: a second press, not a second answer.
   if (attempt.marks) return flashRedirect(back, 'warn', t('practice.flash.sameAnswer'));
   startCheck(attempt.id, id, () =>

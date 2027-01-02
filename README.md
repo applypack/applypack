@@ -118,6 +118,10 @@ install, unchanged.
   can answer from that history, in the language the interview is held in. A
   number that is not in your notes is marked before you say it
   ([ADR 0065](./docs/adr/0065-interview-preparation-reads-the-persons-own-history.md)).
+  Then practise: write your answer under a question and have it checked.
+  Every mark quotes your own words, one thing to change is named, and a
+  second try shows what moved
+  ([ADR 0070](./docs/adr/0070-practice-answers-are-marked-on-the-persons-own-words.md)).
 - **💌 A cover letter that cannot invent.** Drafted from the posting, your
   resume and the facts you confirmed, nothing else. A fact gate reads every
   claim back against that evidence; a number that is not in your resume

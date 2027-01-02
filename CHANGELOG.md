@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.77.0] — 2027-01-01
+
+### Added
+- **Practise an answer and have it checked.** On a job's Interview tab, each
+  prepared question now has **Answer this question**: write the answer the
+  way you would say it and press **Check my answer**. One AI call marks four
+  things for that kind of question — for a situation: one real episode, your
+  own part, the result, and whether it answers what was asked — each as
+  Missing, Partial, Solid or Strong, with the words of your answer the mark
+  rests on. It names one thing to change, one thing that worked and the
+  prepared points you left out. A mark with no words of yours behind it is
+  not shown, a claim is called wrong only against your own prepared points,
+  and a number that is in none of your notes or resumes is flagged before
+  you say it. **Try again** keeps the first attempt and says what moved.
+  The answers stay in your database; the line under the button says which
+  engine the text goes to, or that it stays on this computer
+  ([ADR 0070](./docs/adr/0070-practice-answers-are-marked-on-the-persons-own-words.md)).
+
 ## [2.76.13] — 2027-01-01
 
 ### Fixed

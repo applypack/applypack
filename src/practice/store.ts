@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { PracticeAnswer, Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import type { QuestionKind } from '../interview/prompts';
 import { readMarks, type AnswerMarks } from './anchor';
@@ -10,9 +10,7 @@ export interface StoredAnswer extends Attempt {
   jobId: number;
 }
 
-type Row = Awaited<ReturnType<typeof prisma.practiceAnswer.findFirstOrThrow>>;
-
-function toAnswer(row: Row): StoredAnswer {
+function toAnswer(row: PracticeAnswer): StoredAnswer {
   return { ...row, marks: readMarks(row.marks) };
 }
 
@@ -23,9 +21,10 @@ export async function listPracticeAnswers(jobId: number): Promise<StoredAnswer[]
 }
 
 /**
- * The attempt these words are: the question's latest one when it reads
- * exactly so — a second press, or a check asked again after one that failed —
- * else a new row.
+ * The attempt these words are. The question's latest attempt when it reads
+ * exactly so — a second press, or a check asked again after one that failed.
+ * When that attempt was never marked its words are replaced: an answer no
+ * check has read is a draft, not a try to keep beside the next. Else a new row.
  */
 export async function keepPracticeAnswer(input: {
   jobId: number;
@@ -37,13 +36,15 @@ export async function keepPracticeAnswer(input: {
 }): Promise<StoredAnswer> {
   const { jobId, questionKey, answer } = input;
   const latest = await prisma.practiceAnswer.findFirst({ where: { jobId, questionKey }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
-  return toAnswer(latest?.answer === answer ? latest : await prisma.practiceAnswer.create({ data: input }));
+  if (latest?.answer === answer) return toAnswer(latest);
+  if (latest && latest.marks === null) return toAnswer(await prisma.practiceAnswer.update({ where: { id: latest.id }, data: { answer, createdAt: new Date() } }));
+  return toAnswer(await prisma.practiceAnswer.create({ data: input }));
 }
 
-/** False when the attempt was deleted while its check ran. */
-export async function savePracticeMarks(id: number, marks: AnswerMarks, model: string, promptVersion: number): Promise<boolean> {
+/** False when the attempt was deleted, or its words were changed, while the check ran: marks belong to the words they read. */
+export async function savePracticeMarks(attempt: { id: number; answer: string }, marks: AnswerMarks, model: string, promptVersion: number): Promise<boolean> {
   const { count } = await prisma.practiceAnswer.updateMany({
-    where: { id },
+    where: { id: attempt.id, answer: attempt.answer },
     data: { marks: marks as unknown as Prisma.InputJsonValue, model, promptVersion, checkedAt: new Date() },
   });
   return count > 0;
