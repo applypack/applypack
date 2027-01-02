@@ -37,13 +37,14 @@ async function loadJobs(): Promise<PracticeJob[]> {
     practiceSessions: { select: { round: true, createdAt: true }, orderBy: { id: 'desc' as const } },
   };
   const theirs = { OR: [{ pipelineStage: { not: null } }, { interviewPrep: { isNot: null } }, { practiceSessions: { some: {} } }, { status: { in: ['APPLIED' as const, 'SAVED' as const] } }] };
-  const own = await prisma.job.findMany({ where: { forScreening: false, ...theirs }, orderBy: { fetchedAt: 'desc' }, take: JOBS_OFFERED, select });
+  const own = await prisma.job.findMany({ where: { forScreening: false, ...theirs }, orderBy: { fetchedAt: 'desc' }, select });
   const best = await prisma.job.findMany({
     where: { forScreening: false, status: { in: ['NEW', 'ALERTED'] }, id: { notIn: own.map((j) => j.id) } },
     orderBy: [{ fitScore: { sort: 'desc', nulls: 'last' } }, { fetchedAt: 'desc' }],
-    take: JOBS_OFFERED - own.length,
+    take: Math.max(0, JOBS_OFFERED - own.length),
     select,
   });
+  // Cut after they are ranked: an old job at an interview stage comes before newer ones that are only saved.
   return rankPracticeJobs(
     [...own, ...best].map((job) => ({
       id: job.id,
@@ -53,7 +54,7 @@ async function loadJobs(): Promise<PracticeJob[]> {
       practisedAt: job.practiceSessions[0]?.createdAt ?? null,
       held: job.practiceSessions.map((s) => s.round).filter(isRound),
     })),
-  );
+  ).slice(0, JOBS_OFFERED);
 }
 
 practiceHomeRoute.get('/practice', async (c) => {

@@ -84,3 +84,9 @@ find out whether the core is useful, so none of it is built.
   the press is refused with that sentence.
 - The answers are as good as the history. An empty history gives answers
   from the resume alone, each saying what to recall.
+
+## Addendum (2027-01-02): practice has its own page
+
+Preparation stays on the job's page. Practising the questions starts from
+there or from **Practice** in the menu
+([0074](./0074-practice-has-a-page-of-its-own.md)).

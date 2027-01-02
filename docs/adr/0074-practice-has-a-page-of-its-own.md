@@ -2,7 +2,7 @@
 
 **Status:** Accepted (2027-01-02). Builds on
 [0072](./0072-a-practice-round-is-held-without-a-plan-call.md); amends
-[0065](./0065-interview-preparation-answers-from-the-persons-own-history.md),
+[0065](./0065-interview-preparation-reads-the-persons-own-history.md),
 which kept interview preparation on the job's page alone.
 
 ## Context
@@ -47,3 +47,5 @@ are also kept now, and nothing said where, or how to get rid of them.
 
 - The menu has one more item. The round and its report belong to it.
 - Export and delete cover answers written on a job's page as well.
+- The weekly cleanup leaves a dismissed posting that somebody practised for:
+  the answers would go with it, and only the person deletes those.

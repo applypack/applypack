@@ -8,8 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 - **Practice in the menu** (beta). Start a practice interview in one press:
-  the job an interview is coming for is picked already. The page lists every
-  round you held, says where your answers are kept, downloads them all as one
+  the job an interview is coming for is picked already. The page lists your
+  latest rounds, says where your answers are kept, downloads them all as one
   file, and deletes them all
   ([ADR 0074](./docs/adr/0074-practice-has-a-page-of-its-own.md)).
 

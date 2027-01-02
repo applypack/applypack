@@ -19,10 +19,11 @@ test('a round and a single answer, with what was asked again and the marks, and 
               parts: [{ part: 'episode', level: 2, quote: 'It broke', note: 'One release.' }, { part: 'result', level: null, quote: null, note: '' }],
               change: 'Say what changed.',
               worked: null,
-              covered: [],
-              missed: [],
-              claims: [],
-            } as never,
+              said: [],
+              leftOut: ['The rollback plan'],
+              claims: [{ said: 'It was the index', verdict: 'check', why: 'Nothing shows it.' }],
+              unbacked: ['200'],
+            },
             createdAt: at,
           },
         ],
@@ -35,7 +36,8 @@ test('a round and a single answer, with what was asked again and the marks, and 
   assert.match(md, /^# Interview practice — 2027-01-02\n/);
   assert.match(md, /## Your past work — Engineer at Acme, 2027-01-02/);
   assert.match(md, /> It broke\.\n\n\*.+\*\n\n> I rolled it back\.\n> \\# really/);
-  assert.match(md, /- One real episode: solid\. One release\./);
+  assert.match(md, /- One real episode: solid\. One release\.\n  > It broke\n/);
+  assert.match(md, /- You stated "It was the index": check\. Nothing shows it\.\n- Left out of the prepared points: The rollback plan\n- Not in the history or resume: 200\n/);
   assert.ok(!md.includes('The result:'));
   assert.match(md, /## One question — Engineer at Acme, 2027-01-02\n\n### Why us\?\n\n> The product\.\n$/);
 });

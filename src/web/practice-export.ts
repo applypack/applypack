@@ -1,6 +1,7 @@
 import { followupLine } from '../practice/followups';
 import { LEVELS, partName } from '../practice/rubric';
 import type { Round } from '../practice/rounds';
+import { cameLater } from '../practice/session';
 import type { Attempt } from '../practice/view';
 import { dayIn } from '../zoned-day';
 import { mdText } from './applications-export';
@@ -31,9 +32,12 @@ function answerLines({ question, answer, turns, marks }: ExportAnswer): string[]
     ...said,
     ...(marks
       ? [
-          ...marks.parts.flatMap((part) => (part.level === null ? [] : [`- ${partName(part.part)}: ${LEVELS[part.level]}. ${mdText(part.note)}`])),
+          ...marks.parts.flatMap((part) => (part.level === null ? [] : [`- ${partName(part.part)}: ${LEVELS[part.level]}${cameLater(part.quote, turns) ? ', only after a follow-up' : ''}. ${mdText(part.note)}`, ...(part.quote ? [`  > ${mdText(part.quote)}`] : [])])),
           `- To change: ${mdText(marks.change)}`,
           ...(marks.worked ? [`- Worked: ${mdText(marks.worked)}`] : []),
+          ...marks.claims.map((claim) => `- You stated "${mdText(claim.said)}": ${claim.verdict}. ${mdText(claim.why)}`),
+          ...marks.leftOut.map((point) => `- Left out of the prepared points: ${mdText(point)}`),
+          ...(marks.unbacked.length > 0 ? [`- Not in the history or resume: ${marks.unbacked.map(mdText).join(', ')}`] : []),
           '',
         ]
       : []),

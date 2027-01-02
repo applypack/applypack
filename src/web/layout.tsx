@@ -316,7 +316,7 @@ const NavLink: FC<{ item: NavItem; active?: NavKey }> = ({ item, active }) => {
     <a
       href={item.href}
       aria-current={current ? 'page' : undefined}
-      aria-label={label}
+      aria-label={item.beta ? `${label}, ${t('nav.beta')}` : label}
       title={label}
       class={`relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors duration-150 md:justify-center md:px-0 lg:justify-start lg:px-3 ${
         current
