@@ -40,6 +40,7 @@ export interface Skill {
   /** The latest answers that show it: how many, and in how many it was weak or came only after a follow-up. */
   of: number;
   weak: number;
+  /** The latest of the weak ones there is a page to read on: a round still going on has no report. */
   lastWeak: MarkedAnswer | null;
   due: Date;
 }
@@ -74,7 +75,7 @@ export function skillsOf(answers: readonly MarkedAnswer[]): Skill[] {
       part,
       of: recent.length,
       weak: weak.length,
-      lastWeak: weak.at(-1)?.answer ?? null,
+      lastWeak: weak.filter((o) => !o.answer.open).at(-1)?.answer ?? null,
       due: new Date(all.at(-1)!.answer.createdAt.getTime() + LADDER_DAYS[step]! * 86_400_000),
     };
   });

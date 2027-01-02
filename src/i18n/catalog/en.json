@@ -4624,7 +4624,7 @@
   "practice.story.hint": "Your own words, which you can change. Answers prepared for other jobs are then built on it too.",
   "practice.objection.open": "These marks are wrong",
   "practice.objection.send": "Check it again",
-  "practice.objection.failed": "It was not checked again: no AI engine answered. The earlier marks stand, and what you wrote is kept.",
+  "practice.objection.failed": "It was not checked again: the AI gave no usable answer. The earlier marks stand, and what you wrote is kept.",
   "practice.objection.label": "What did the check get wrong?",
   "practice.objection.hint": "The answer is checked again with one AI call. What you write here is also read in every later check of this question for this job.",
   "practice.objection.said": "You said of an earlier check:",

@@ -4624,7 +4624,7 @@
   "practice.story.hint": "Deine eigenen Worte, die du ändern kannst. Auch Antworten für andere Stellen bauen dann darauf auf.",
   "practice.objection.open": "Diese Bewertung ist falsch",
   "practice.objection.send": "Noch einmal prüfen",
-  "practice.objection.failed": "Es wurde nicht erneut geprüft: Keine KI-Engine hat geantwortet. Die frühere Bewertung bleibt, und was du geschrieben hast, ist gespeichert.",
+  "practice.objection.failed": "Es wurde nicht erneut geprüft: Es kam keine brauchbare Antwort von der KI. Die frühere Bewertung bleibt, und was du geschrieben hast, ist gespeichert.",
   "practice.objection.label": "Was hat die Prüfung falsch gesehen?",
   "practice.objection.hint": "Die Antwort wird mit einem KI-Aufruf noch einmal geprüft. Was du hier schreibst, liest auch jede spätere Prüfung dieser Frage zu dieser Stelle.",
   "practice.objection.said": "Du hast zu einer früheren Prüfung gesagt:",
