@@ -6,6 +6,7 @@ const INPUT: PracticeInput = {
   question: { kind: 'behavioral', question: 'Tell me about a migration you led.', why: 'The posting asks for ownership.', points: ['I moved billing to Stripe.', 'Deploys went from 40 to 12 minutes.'] },
   notes: [{ title: 'Billing migration', text: 'We moved billing in 2024.' }],
   answer: 'In my last project I moved billing to Stripe and cut deploy time.',
+  turns: null,
   spoken: false,
   language: { code: 'uk', name: 'Українська', english: 'Ukrainian' },
 };
@@ -59,4 +60,21 @@ test('a reply with no marks, or no JSON, is a failure with a reason', () => {
 test('a spoken answer says so: a misheard term is not the candidate’s mistake', () => {
   assert.ok(buildPracticePrompt({ ...INPUT, spoken: true }).system.includes('is a mishearing'));
   assert.ok(!buildPracticePrompt(INPUT).system.includes('mishearing'));
+});
+
+test('an answer given in a round carries the follow-ups in brackets, and only then is the bracket explained', () => {
+  const turns = [
+    { asked: null, text: 'We moved billing to Stripe.' },
+    { asked: 'own_part' as const, text: 'I wrote the migration.' },
+  ];
+  const { system, user } = buildPracticePrompt({ ...INPUT, turns });
+  assert.ok(user.includes('We moved billing to Stripe.\n\n[What was your own part in that, rather than the team’s?]\nI wrote the migration.'));
+  assert.ok(system.includes('[square brackets]'));
+  assert.ok(!buildPracticePrompt({ ...INPUT, turns: turns.slice(0, 1) }).system.includes('[square brackets]'));
+});
+
+test('with no prepared points nothing is asked to be marked correct', () => {
+  const stock = buildPracticePrompt({ ...INPUT, question: { ...INPUT.question, kind: 'technical', points: [] } });
+  assert.ok(!stock.system.includes('"correct" — Correct'));
+  assert.ok(stock.system.includes('"mechanism"'));
 });

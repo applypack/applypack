@@ -32,6 +32,12 @@ test('two words prove nothing, and a quote is matched on whole words', () => {
   assert.equal(inside.parts.find((p) => p.part === 'own_part')?.level, null);
 });
 
+test('a long quote is cut at a word, so it is still found in the answer', () => {
+  const long = Array.from({ length: 80 }, (_, i) => `word${i}`).join(' ');
+  const quote = settleReview(reply({ marks: [{ part: 'episode', level: 2, quote: long, note: 'n' }] }), { ...CTX, answer: long }).parts[0]?.quote ?? '';
+  assert.ok(quote.length <= 240 && ` ${long} `.includes(` ${quote} `));
+});
+
 test('Missing needs no quote, and a part the check skipped is not shown', () => {
   const marks = settleReview(reply({ marks: [{ part: 'result', level: 0, quote: null, note: 'No outcome.' }] }), CTX);
   assert.deepEqual(marks.parts.map((p) => [p.part, p.level]), [['episode', null], ['own_part', null], ['result', 0], ['answers_question', null]]);

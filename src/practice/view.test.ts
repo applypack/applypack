@@ -10,7 +10,7 @@ function marks(levels: [PartKey, Level | null][]): AnswerMarks {
 }
 
 function attempt(id: number, question: string, minute: number): Attempt {
-  return { id, questionKey: questionKeyOf(question), question, kind: 'behavioral', language: 'en', answer: 'a', heard: null, speech: null, marks: null, createdAt: new Date(Date.UTC(2027, 0, 1, 10, minute)) };
+  return { id, questionKey: questionKeyOf(question), question, kind: 'behavioral', language: 'en', answer: 'a', heard: null, speech: null, sessionId: null, turns: null, marks: null, createdAt: new Date(Date.UTC(2027, 0, 1, 10, minute)) };
 }
 
 const question = (text: string): PrepQuestion => ({ kind: 'behavioral', question: text, why: '', answer: [], based_on: [], missing: null, unbacked: [], posted: [] });
@@ -39,4 +39,9 @@ test('what changed between two checks, in the later one\'s order', () => {
     { part: 'answers_question', from: null, to: 2 },
   ]);
   assert.deepEqual(changedParts(before, before), []);
+});
+
+test('a round’s own question is not listed among the earlier ones: its report shows it', () => {
+  const groups = groupAttempts([], [{ ...attempt(1, 'Asked in a round?', 0), sessionId: 4 }, attempt(2, 'Asked on the page?', 1)]);
+  assert.deepEqual(groups.earlier.map((a) => a.id), [2]);
 });

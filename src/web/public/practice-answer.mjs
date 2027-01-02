@@ -6,80 +6,13 @@
  * answer is a typed one: the person mends it and sends it.
  */
 import { t } from './i18n.mjs';
+import { canHear, cancelDownload, clock, createEars, DOWNLOAD_PROBLEM, meterWidth, micProblem, startDownload, watchDownload } from './practice-ears.mjs';
 import { joinHeard } from './practice-heard.mjs';
 import { openMic } from './practice-mic.mjs';
 import { createCutter } from './practice-pieces.mjs';
 
 /** An interview answer runs one to three minutes; at four the recorder stops by itself. */
 const MAX_SECONDS = 240;
-const POLL_MS = 1000;
-/** A speaking voice reaches about this level: the meter's full width. */
-const LOUD = 0.15;
-
-/** 75 → "1:15". */
-export function clock(seconds) {
-  const whole = Math.floor(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-}
-
-/** Why the last download ended without the model (practice/speech-store.ts:SpeechProblem). */
-const DOWNLOAD_PROBLEM = {
-  space: 'browser.speak.problem.space',
-  network: 'browser.speak.problem.network',
-  changed: 'browser.speak.problem.changed',
-  disk: 'browser.speak.problem.disk',
-};
-
-/** What the page says when the microphone did not open. */
-export function micProblem(err) {
-  if (err?.name === 'NotAllowedError') return 'browser.speak.micBlocked';
-  if (err?.name === 'NotFoundError') return 'browser.speak.micMissing';
-  return 'browser.speak.micFailed';
-}
-
-/** Whether this browser can run the model: a microphone, and a graphics card with 16-bit numbers that is not a software stand-in. */
-async function canHear() {
-  if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') return false;
-  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }).catch(() => null);
-  return Boolean(adapter?.features.has('shader-f16')) && !adapter.info?.isFallbackAdapter;
-}
-
-/** The worker, started on the first press and kept for the visit. */
-function createEars() {
-  let worker = null;
-  let ready = null;
-  let listener = null;
-  const stop = () => {
-    worker?.terminate();
-    worker = ready = null;
-  };
-  return {
-    /** 'ready', 'slow' or 'failed' — the last is told to `onMessage` as well. */
-    load() {
-      ready ??= new Promise((resolve) => {
-        worker = new Worker('/static/practice-ears-worker.mjs', { type: 'module' });
-        worker.onerror = () => worker.onmessage({ data: { kind: 'failed', why: 'the worker did not start' } });
-        worker.onmessage = ({ data }) => {
-          if (data.kind === 'failed') console.warn('speech model:', data.why);
-          // The next press starts a new one; this one gives the graphics card back.
-          if (data.kind === 'failed' || data.kind === 'slow') stop();
-          resolve(data.kind);
-          listener?.(data);
-        };
-        worker.postMessage({ kind: 'load' });
-      });
-      return ready;
-    },
-    onMessage(fn) {
-      listener = fn;
-    },
-    hear(message) {
-      worker?.postMessage(message, [message.samples.buffer]);
-    },
-  };
-}
-
-const post = async (action) => (await fetch(`/practice/speech/${action}`, { method: 'POST' })).json();
 
 /** Fills every place on the page. `speech` is the model's state as the server drew it. */
 export async function init(speech) {
@@ -105,17 +38,6 @@ export async function init(speech) {
     for (const speaker of speakers) speaker.drawModel(was);
   }
 
-  async function watchDownload() {
-    while (speech.status === 'downloading') {
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-      try {
-        setSpeech(await (await fetch('/practice/speech/state')).json());
-      } catch {
-        // The dashboard is restarting: ask again.
-      }
-    }
-  }
-
   // A minute of talking is not thrown away by a stray click on a link.
   window.addEventListener('beforeunload', (event) => {
     if (speakers.some((s) => s !== sending && (s === active || s.unsent()))) event.preventDefault();
@@ -126,7 +48,7 @@ export async function init(speech) {
     place.append(template.content.cloneNode(true));
     speakers.push(createSpeaker(place));
   }
-  if (speech.status === 'downloading') void watchDownload();
+  if (speech.status === 'downloading') void watchDownload(setSpeech);
 
   function createSpeaker(place) {
     const form = place.closest('form');
@@ -257,7 +179,7 @@ export async function init(speech) {
         (frame) => {
           if (run !== mine || !cutter) return;
           hear(cutter.push(frame));
-          part('level').style.width = `${Math.min(100, (cutter.level() / LOUD) * 100)}%`;
+          part('level').style.width = meterWidth(cutter.level());
           part('clock').textContent = clock(cutter.seconds());
           if (cutter.seconds() >= MAX_SECONDS) stop('browser.speak.limit');
         },
@@ -324,15 +246,15 @@ export async function init(speech) {
       wanted = true;
       say(null);
       try {
-        setSpeech(await post('install'));
-        void watchDownload();
+        setSpeech(await startDownload());
+        void watchDownload(setSpeech);
       } catch {
         say(DOWNLOAD_PROBLEM.network);
       }
     });
     part('cancelDownload').addEventListener('click', async () => {
       wanted = false;
-      setSpeech(await post('cancel').catch(() => speech));
+      setSpeech(await cancelDownload().catch(() => speech));
     });
     part('done').addEventListener('click', () => stop());
     part('again').addEventListener('click', () => void again());

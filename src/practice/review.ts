@@ -7,7 +7,7 @@ import { logger } from '../logger';
 import { listFacts, listResumes } from '../resume/store';
 import { settleReview } from './anchor';
 import { buildPracticePrompt, parsePracticeResponse, PRACTICE_MAX_TOKENS, PRACTICE_PROMPT_VERSION, PRACTICE_TIMEOUT_MS } from './prompts';
-import { savePracticeMarks } from './store';
+import { savePracticeMarks, type StoredAnswer } from './store';
 import { partsShown } from './view';
 
 /**
@@ -16,7 +16,7 @@ import { partsShown } from './view';
  * when no engine answered — the answer itself is already kept.
  */
 export async function checkPracticeAnswer(
-  attempt: { id: number; jobId: number; answer: string; heard: string | null },
+  attempt: Pick<StoredAnswer, 'id' | 'jobId' | 'answer' | 'heard' | 'turns'>,
   question: PrepQuestion,
   language: InterviewLanguage,
   jobDescription: string,
@@ -32,6 +32,7 @@ export async function checkPracticeAnswer(
         question: { kind: question.kind, question: question.question, why: question.why, points: question.answer },
         notes: notes.filter((n) => cited.has(n.title.trim())),
         answer: attempt.answer,
+        turns: attempt.turns,
         spoken: attempt.heard !== null,
         language,
       }),

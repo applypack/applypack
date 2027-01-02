@@ -53,7 +53,8 @@ import { INTERVIEW_PROMPT_VERSION, settleQuestions } from '../interview/prompts'
 import { createCareerNote, saveInterviewPrep } from '../interview/store';
 import { settleReview } from '../practice/anchor';
 import { PRACTICE_PROMPT_VERSION } from '../practice/prompts';
-import { keepPracticeAnswer, savePracticeMarks } from '../practice/store';
+import { keepPracticeAnswer, keepTurn, getRound, savePracticeMarks, startRound } from '../practice/store';
+import { planRound } from '../practice/rounds';
 import { questionKeyOf } from '../practice/view';
 
 /** What a page may answer: itself, or a redirect to where the state lives. */
@@ -95,6 +96,8 @@ const QUERY_VARIANTS = [
   '/ai?period=nonsense',
   // Step 1 asks the default local addresses for a model server (TASKS S1); nothing answering is the usual case.
   '/welcome?step=ai',
+  // A round still being held; the pattern's own page is the report of one that is over (ADR 0072).
+  '/practice/:openRound',
 ];
 /** The Overview under its chart's parameters; asked last, once setup is skipped (a fresh database redirects `/`). */
 const OVERVIEW_VARIANTS = [
@@ -115,6 +118,7 @@ const PSEUDO_VARIANTS = [
   '/jobs/:id?tab=verify',
   '/jobs/:id?tab=pack',
   '/jobs/:id?tab=interview',
+  '/practice/:openRound',
   '/settings?tab=sources',
   '/settings?tab=notifications',
   '/settings?tab=applications',
@@ -170,6 +174,10 @@ interface Fixtures {
   /** TASKS N8: a watched careers page drawn in the browser, for the paste box. */
   browserPageId: number;
   doomedAnswerId: number;
+  /** ADR 0072: a round that is over, one still being held, and one nothing was said in. */
+  roundId: number;
+  openRoundId: number;
+  emptyRoundId: number;
 }
 
 /** The smoke resume as the one applicant of a screening, through the intake's own write path. */
@@ -324,7 +332,49 @@ async function fixtures(): Promise<Fixtures> {
     applicantId: applicant.id,
     browserPageId: browserPage.id,
     doomedAnswerId: doomed.id,
+    ...(await rounds(job.job.id)),
   };
+}
+
+/** ADR 0072: one answer marked and given in two parts, one too short to mark, two questions skipped. */
+async function rounds(jobId: number): Promise<Pick<Fixtures, 'roundId' | 'openRoundId' | 'emptyRoundId'>> {
+  const start = (minutes: 5 | 10) => startRound({ jobId, round: 'technical', minutes, language: 'en', questions: planRound('technical', minutes, [], new Set()) });
+  const roundId = await start(10);
+  const answer = async (topic: number, turn: number, text: string | null) => {
+    const round = await getRound(roundId);
+    return round && (await keepTurn(round, { topic, turn, text, spoken: text ? { heard: text, speech: [{ from: 200, to: 9_000 }] } : null, seconds: 60 * (topic + 1) })).round;
+  };
+  const plain = 'An index keeps the values sorted in a tree, so the database walks down the tree and reads a few pages and not the whole table, and that is why a lookup stays fast when the table grows a lot.';
+  await answer(0, 0, plain);
+  await answer(0, 1, 'I added one to our orders table last year. The downside is that every write has to update it.');
+  await answer(1, 0, 'I am not sure.');
+  await answer(1, 1, null);
+  await answer(2, 0, null);
+  const over = await answer(3, 0, null);
+  const marked = over?.answers[0];
+  if (!over?.endedAt || !marked) throw new Error('the smoke round did not come to its end');
+  await savePracticeMarks(
+    marked,
+    settleReview(
+      {
+        marks: [
+          { part: 'mechanism', level: 2, quote: 'keeps the values sorted in a tree', note: 'The parts are named.' },
+          { part: 'tradeoffs', level: 2, quote: 'every write has to update it', note: 'One cost is named.' },
+        ],
+        change: 'Say why you chose that column.',
+        worked: 'The cost is named.',
+        points: [],
+        claims: [],
+      },
+      { kind: 'technical', answer: marked.answer, points: [], sources: [] },
+    ),
+    'smoke',
+    PRACTICE_PROMPT_VERSION,
+  );
+  const openRoundId = await start(5);
+  // Written here: starting a round takes away the one before it that nothing was said in.
+  const empty = await prisma.practiceSession.create({ data: { jobId, round: 'recruiter', minutes: 5, language: 'en', questions: [] }, select: { id: true } });
+  return { roundId, openRoundId, emptyRoundId: empty.id };
 }
 
 /** A route pattern with its params filled from the fixtures. */
@@ -338,6 +388,8 @@ function fill(path: string, f: Fixtures): string {
     : 'gone';
   return path
     .replace(':aid', String(f.applicantId))
+    .replace(':openRound', String(f.openRoundId))
+    .replace(':sid', String(f.roundId))
     .replace(':letterId', '1')
     .replace(':lid', '1')
     .replace(':matchId', '1')
@@ -358,6 +410,10 @@ function form(fields: Record<string, string>): RequestInit {
     headers: { ...ORIGIN, 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(fields).toString(),
   };
+}
+
+function json(body: unknown): RequestInit {
+  return { method: 'POST', headers: { ...ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
 
 async function main(): Promise<void> {
@@ -785,7 +841,7 @@ async function main(): Promise<void> {
     {
       name: 'POST /jobs/:id/interview/answers/:answerId/delete (that attempt only)',
       init: form({ question: questionKeyOf(PRACTICE_QUESTION) }),
-      expect: async (res) => res.status === 303 && (await prisma.practiceAnswer.count({ where: { id: f.doomedAnswerId } })) === 0 && (await prisma.practiceAnswer.count({ where: { jobId: f.jobId } })) === 2,
+      expect: async (res) => res.status === 303 && (await prisma.practiceAnswer.count({ where: { id: f.doomedAnswerId } })) === 0 && (await prisma.practiceAnswer.count({ where: { jobId: f.jobId, sessionId: null } })) === 2,
     },
     {
       // The checked answer stands open after a press, with its marks: one the answer's words back, one they do not.
@@ -828,6 +884,62 @@ async function main(): Promise<void> {
       name: 'GET /static/practice-ears-worker.mjs (its own policy: WebAssembly, and this dashboard alone)',
       init: { headers: ORIGIN },
       expect: (res) => res.status === 200 && res.headers.get('content-security-policy') === "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+    },
+    {
+      name: 'POST /practice/:sid/turns (the answer kept, the next question back)',
+      init: json({ topic: 0, turn: 0, text: 'We fixed it.', heard: null, speech: null, seconds: 20 }),
+      expect: async (res) => {
+        const next = res.status === 200 ? ((await res.json()) as { topic?: unknown; turn?: unknown; question?: unknown }) : {};
+        return next.topic === 0 && next.turn === 1 && typeof next.question === 'string';
+      },
+    },
+    {
+      name: 'POST /practice/:sid/turns with the same answer again (stored once)',
+      init: json({ topic: 0, turn: 0, text: 'We fixed it.', heard: null, speech: null, seconds: 20 }),
+      expect: async (res) => res.status === 200 && (await getRound(f.openRoundId))?.answers[0]?.turns?.length === 1,
+    },
+    {
+      name: 'POST /practice/:sid/turns for a place the round has left (said so, and nothing changed)',
+      init: json({ topic: 0, turn: 0, text: 'Other words.', heard: null, speech: null, seconds: 20 }),
+      expect: async (res) => ((await res.json()) as { kept?: unknown }).kept === false && (await getRound(f.openRoundId))?.answers[0]?.answer === 'We fixed it.',
+    },
+    {
+      name: 'POST /practice/:sid/turns with no words (refused)',
+      init: json({ topic: 0, turn: 1, text: '  ', heard: null, speech: null, seconds: 20 }),
+      expect: (res) => res.status === 400,
+    },
+    {
+      name: 'POST /practice/:sid/end with nothing said (the round is not kept)',
+      init: form({}),
+      expect: async (res) => res.status === 303 && flashOf(res).includes('nothing was kept') && (await getRound(f.emptyRoundId)) === null,
+    },
+    {
+      name: 'GET /practice/:sid/state (nothing being checked)',
+      init: { headers: ORIGIN },
+      expect: async (res) => res.status === 200 && ((await res.json()) as { busy?: unknown }).busy === false,
+    },
+    {
+      name: 'GET /practice/:sid once it is over (the report: the marks, and what came only after a follow-up)',
+      init: { headers: ORIGIN },
+      expect: async (res) => {
+        const html = res.status === 200 ? await res.text() : '';
+        return html.includes('Too short to check') && html.includes('only after a follow-up') && html.includes('Not answered.') && !html.includes('practice-call.mjs');
+      },
+    },
+    {
+      // ADR 0072: a round starts with no AI call, on a job nothing is prepared in English for.
+      name: 'POST /jobs/:id/practice (a round, asked from the list)',
+      init: form({ round: 'technical', minutes: '5' }),
+      expect: async (res) => {
+        const id = Number(/^\/practice\/(\d+)$/.exec(res.headers.get('location') ?? '')?.[1]);
+        const round = res.status === 303 ? await getRound(id) : null;
+        return round?.questions.length === 2 && round.topic === 0 && round.endedAt === null;
+      },
+    },
+    {
+      name: 'POST /jobs/:id/practice with no such round (refused)',
+      init: form({ round: 'nonsense' }),
+      expect: (res) => res.status === 400,
     },
     {
       name: 'POST /career/notes with no text (refused, nothing stored)',
@@ -898,6 +1010,15 @@ async function main(): Promise<void> {
     '/practice/speech/state',
     '/practice/speech/files/..%2f..%2fdb.json',
     '/static/practice-ears-worker.mjs',
+    `/practice/${f.openRoundId}/turns`,
+    `/practice/${f.openRoundId}/turns`,
+    `/practice/${f.openRoundId}/turns`,
+    `/practice/${f.openRoundId}/turns`,
+    `/practice/${f.emptyRoundId}/end`,
+    `/practice/${f.roundId}/state`,
+    `/practice/${f.roundId}`,
+    `/jobs/${f.jobId}/practice`,
+    `/jobs/${f.jobId}/practice`,
     '/career/notes',
   ];
   for (const [i, p] of posts.entries()) {

@@ -19,7 +19,7 @@ const heard = import('./public/practice-heard.mjs') as Promise<{
   joinHeard(pieces: (string | null)[], gap: string): string;
 }>;
 // @ts-expect-error — no declaration file.
-const page = import('./public/practice-answer.mjs') as Promise<{ clock(seconds: number): string; micProblem(err: unknown): string }>;
+const page = import('./public/practice-ears.mjs') as Promise<{ clock(seconds: number): string; micProblem(err: unknown): string }>;
 
 /** Talks `script` into a cutter: [seconds, level] stretches. Gives back the pieces' lengths in seconds. */
 async function talk(script: [number, number][]) {

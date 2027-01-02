@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.79.0] — 2027-01-02
+
+### Added
+- **Practise with an interviewer.** A job's Interview tab opens a practice
+  round: pick the kind of interview and 5, 10 or 20 minutes, and an AI
+  interviewer asks the questions prepared for that job, one at a time. Answer
+  out loud or in writing. A thin answer gets a follow-up; otherwise nobody
+  interrupts. At the end you get a report: what to work on, what worked, and
+  every answer with its marks. Works on a job with no prepared questions too.
+  Each answer costs one AI call; asking costs none. English for now
+  ([ADR 0072](./docs/adr/0072-a-practice-round-is-held-without-a-plan-call.md)).
+
 ## [2.78.0] — 2027-01-02
 
 ### Added

@@ -125,6 +125,9 @@ install, unchanged.
   Or say it out loud: a speech model in your own browser writes it down, and
   your voice never leaves that browser
   ([ADR 0071](./docs/adr/0071-a-spoken-answer-is-heard-in-the-browser.md)).
+  Or hold a whole practice round: an AI interviewer asks, follows up on a
+  thin answer, and hands you a report at the end
+  ([ADR 0072](./docs/adr/0072-a-practice-round-is-held-without-a-plan-call.md)).
 - **💌 A cover letter that cannot invent.** Drafted from the posting, your
   resume and the facts you confirmed, nothing else. A fact gate reads every
   claim back against that evidence; a number that is not in your resume

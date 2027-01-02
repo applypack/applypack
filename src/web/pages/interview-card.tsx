@@ -9,6 +9,7 @@ import { FROM_RESUME, MAX_NOTE_CHARS, type PrepQuestion, type QuestionKind } fro
 import { questionKeyOf } from '../../practice/view';
 import { ACCEPTED_EXTENSIONS } from '../../resume/resume-text';
 import { EarlierQuestions, PracticeBlock, questionAnchor, type PracticeProps } from './practice-answer';
+import { RoundsCard, type RoundsProps } from './practice-rounds-card';
 import { Badge, Button, Card, CardHeader, ConfirmAction, Empty, FILE_INPUT_CLASS, Hint, Input, Notice, Select, Textarea, When } from '../ui';
 import { MAX_UPLOAD_MB } from '../upload';
 
@@ -34,6 +35,7 @@ export interface InterviewCardProps {
     stale: boolean;
   } | null;
   practice: PracticeProps;
+  rounds: RoundsProps;
   notes: CareerNote[];
   /** How many of the notes one preparation reads, newest first. */
   notesRead: number;
@@ -49,10 +51,12 @@ const KIND_LABEL = {
 
 const SUBHEAD = 'text-note font-medium text-ink-muted';
 
-export const InterviewCard: FC<InterviewCardProps> = ({ jobId, resumes, suggestedResumeId, languageCode, prep, practice, notes, notesRead, costHint }) => {
+export const InterviewCard: FC<InterviewCardProps> = ({ jobId, resumes, suggestedResumeId, languageCode, prep, practice, rounds, notes, notesRead, costHint }) => {
   const nothingToReadFrom = resumes.length === 0 && notes.length === 0;
   return (
     <div class="space-y-4">
+      {/* A long list of questions stands between the top and the bottom; with none yet, preparing them comes first. */}
+      {prep && <RoundsCard {...rounds} />}
       <Card id="interview">
         <CardHeader title={t('interview.title')} />
         <Hint class="mb-3">{t('interview.intro')}</Hint>
@@ -115,6 +119,8 @@ export const InterviewCard: FC<InterviewCardProps> = ({ jobId, resumes, suggeste
           </div>
         )}
       </Card>
+
+      {!prep && <RoundsCard {...rounds} />}
 
       <Card id="history">
         <CardHeader title={t('interview.history.title')} />

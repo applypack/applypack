@@ -14,6 +14,7 @@ import { flashRedirect } from '../flash';
 import { once } from '../inflight';
 import { jobHref } from '../job-tabs';
 import { loadPractice } from './practice';
+import { loadRounds } from './practice-rounds';
 import type { InterviewCardProps } from '../pages/interview-card';
 import { idParam } from '../params';
 import { runFailure } from '../run-failure';
@@ -128,7 +129,7 @@ interviewRoute.post('/jobs/:id/interview', async (c) => {
 
 /** Everything the job page's Interview tab shows; no call is spent to render it. */
 export async function loadInterviewView(
-  job: { id: number; description: string },
+  job: { id: number; description: string; pipelineStage: string | null },
   resumes: { id: number; label: string }[],
   suggestedResumeId: number | null,
   /** The question whose practice answer stands open, by its key. */
@@ -149,6 +150,7 @@ export async function loadInterviewView(
       stale: prep.sourceKey !== sourceKeyOf(job.description, notes),
     },
     practice: await loadPractice(job.id, questions, prep?.language ?? null, openQuestion),
+    rounds: await loadRounds(job, prep?.language ?? null),
     notes,
     notesRead: notesThatFit(notes).length,
     costHint,

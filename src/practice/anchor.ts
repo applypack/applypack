@@ -55,7 +55,8 @@ function located(answer: string, quote: string | null): string | null {
   if (!quote) return null;
   const needle = fold(quote);
   if (needle.split(' ').length < MIN_QUOTE_WORDS || !` ${answer} `.includes(` ${needle} `)) return null;
-  return quote.slice(0, MAX_QUOTE_CHARS);
+  // Cut at a word, so the quote is still found in the turn it came from (session.ts:cameLater).
+  return quote.length > MAX_QUOTE_CHARS ? quote.slice(0, MAX_QUOTE_CHARS).replace(/\s+\S*$/, '') : quote;
 }
 
 export interface SettleContext {
@@ -70,7 +71,7 @@ export interface SettleContext {
 export function settleReview(reply: PracticeReply, ctx: SettleContext): AnswerMarks {
   const answer = fold(ctx.answer);
   const given = new Map(reply.marks.map((mark) => [mark.part, mark]));
-  const parts = partsFor(ctx.kind).map((part) => {
+  const parts = partsFor(ctx.kind, ctx.points.length > 0).map((part) => {
     const mark = given.get(part);
     if (!mark) return { part, level: null, quote: null, note: '' };
     if (mark.level === 0) return { part, level: 0 as Level, quote: null, note: mark.note };
