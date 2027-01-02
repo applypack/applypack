@@ -12,7 +12,9 @@ import { Button, Disclosure, Hint, Select } from '../ui';
  * online one only in a browser that has one.
  */
 
-export interface VoiceState extends VoiceSettings {
+export interface VoiceState extends Pick<VoiceSettings, 'voice' | 'speed'> {
+  /** The natural voice came from here, so it can be removed from here. */
+  fetched: boolean;
   natural: NaturalState;
   /** The voice that speaks, and how fast. */
   use: Voice;
@@ -22,12 +24,11 @@ export interface VoiceState extends VoiceSettings {
 const SPEED_LABEL = { slower: 'voice.speed.slower', normal: 'voice.speed.normal', faster: 'voice.speed.faster' } as const satisfies Record<Speed, MessageKey>;
 
 export const VoicePicker: FC<VoiceState> = ({ voice, speed, fetched, natural, use }) => {
-  const away = natural.status === 'absent' || natural.status === 'downloading';
   const ready = natural.status === 'installed';
   return (
     <div data-voices hidden>
-      {/* Open while there is something to decide; a choice made folds it. */}
-      <Disclosure summary={t('voice.title')} open={away && voice === null}>
+      {/* Open while there is something to decide or to watch; a choice made folds it. */}
+      <Disclosure summary={t('voice.title')} open={natural.status === 'downloading' || (natural.status === 'absent' && (voice === null || natural.failed))}>
         <fieldset class="mt-2 divide-y divide-line rounded-md border border-line">
           <legend class="sr-only">{t('voice.title')}</legend>
           <VoiceRow value="computer" label={t('voice.computer')} checked={use === 'computer'}>
@@ -39,6 +40,13 @@ export const VoicePicker: FC<VoiceState> = ({ voice, speed, fetched, natural, us
               label={t('voice.natural')}
               checked={use === 'natural'}
               disabled={!ready}
+              below={
+                <div class="px-3.5 text-meta text-ink-faint">
+                  <progress data-voice-bar hidden aria-label={t('voice.natural')} class="mb-1.5 block h-2 w-full max-w-md accent-accent-strong" />
+                  <div data-voice-line class="mb-3 tabular-nums empty:hidden" />
+                  <div data-voice-failed role="status" class="mb-3 empty:mb-0" />
+                </div>
+              }
               extra={
                 <>
                   <Button type="button" size="sm" variant="secondary" data-voice-do="install" hidden={natural.status !== 'absent'}>
@@ -54,8 +62,6 @@ export const VoicePicker: FC<VoiceState> = ({ voice, speed, fetched, natural, us
               }
             >
               {natural.status === 'needs_ollama' ? t('voice.needsOllama', { version: NATURAL_OLLAMA }) : t('voice.naturalFacts', { memory: NATURAL_MEMORY_MB })}
-              <progress data-voice-bar hidden aria-label={t('voice.natural')} class="mt-1.5 block h-2 w-full max-w-md accent-accent-strong" />
-              <span data-voice-line role="status" class="block tabular-nums empty:hidden" />
             </VoiceRow>
           )}
           <VoiceRow value="online" label={t('voice.online')} checked={use === 'online'} hidden>
@@ -80,7 +86,7 @@ export const VoicePicker: FC<VoiceState> = ({ voice, speed, fetched, natural, us
   );
 };
 
-const VoiceRow: FC<{ value: Voice; label: string; checked: boolean; disabled?: boolean; hidden?: boolean; extra?: Child; children?: Child }> = ({ value, label, checked, disabled = false, hidden = false, extra, children }) => (
+const VoiceRow: FC<{ value: Voice; label: string; checked: boolean; disabled?: boolean; hidden?: boolean; extra?: Child; below?: Child; children?: Child }> = ({ value, label, checked, disabled = false, hidden = false, extra, below, children }) => (
   <div data-voice={value} hidden={hidden}>
     <div class="flex flex-wrap items-start gap-x-3 gap-y-2 px-3.5 py-3">
       <label class="flex min-w-0 flex-1 basis-64 gap-2.5">
@@ -99,5 +105,6 @@ const VoiceRow: FC<{ value: Voice; label: string; checked: boolean; disabled?: b
         {extra}
       </span>
     </div>
+    {below}
   </div>
 );

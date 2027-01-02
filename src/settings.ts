@@ -415,9 +415,16 @@ export async function getVoiceSettings(): Promise<VoiceSettings> {
   return readVoiceSettings(row?.practice);
 }
 
-export async function updateVoiceSettings(change: Partial<VoiceSettings>): Promise<void> {
-  const practice = { ...(await getVoiceSettings()), ...change };
-  await prisma.appSettings.upsert({ where: { id: SETTINGS_ID }, update: { practice }, create: { id: SETTINGS_ID, practice } });
+let voiceWrites: Promise<void> = Promise.resolve();
+
+/** One write at a time: a download that ends while the speed is changed loses neither. */
+export function updateVoiceSettings(change: Partial<VoiceSettings>): Promise<void> {
+  const write = voiceWrites.then(async () => {
+    const practice = { ...(await getVoiceSettings()), ...change };
+    await prisma.appSettings.upsert({ where: { id: SETTINGS_ID }, update: { practice }, create: { id: SETTINGS_ID, practice } });
+  });
+  voiceWrites = write.catch(() => undefined);
+  return write;
 }
 
 /** TASKS S1: the OpenAI-compatible engine's server, or null for the .env one. The route checks the address. */

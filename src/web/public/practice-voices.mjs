@@ -23,6 +23,7 @@ export async function initVoices(state, onUse) {
 
   function draw(next) {
     state = next;
+    const held = root.contains(document.activeElement) ? document.activeElement : null;
     const { natural } = state;
     onUse(state);
     for (const input of root.querySelectorAll('[name="voice"]')) {
@@ -42,39 +43,54 @@ export async function initVoices(state, onUse) {
     } else bar.removeAttribute('value');
     one('[data-voice-line]').textContent = going && natural.total > 0
       ? t('browser.speak.downloading', { done: Math.round(natural.done / MB), total: Math.round(natural.total / MB) })
-      : natural.failed
-        ? t('browser.voice.failed')
-        : '';
+      : '';
+    one('[data-voice-failed]').textContent = natural.failed ? t('browser.voice.failed') : '';
+    // The button pressed may be gone: the keyboard goes on from the one that took its place.
+    if (held?.hidden) (one('[data-voice-do]:not([hidden])') ?? one('[data-voice-listen="natural"]')).focus();
   }
 
+  /** How many changes were asked for, and the one at work. */
+  let asked = 0;
+  let posting = Promise.resolve();
+  let following = false;
+
   async function follow() {
+    if (following) return;
+    following = true;
     while (state.natural.status === 'downloading') {
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      const before = asked;
       try {
-        draw(await (await fetch('/practice/voice/state')).json());
+        const next = await (await fetch('/practice/voice/state')).json();
+        if (before === asked) draw(next);
       } catch {
         // The dashboard is restarting: ask again.
       }
     }
+    following = false;
   }
 
-  /** A change the server did not take leaves the list as it was. */
-  async function change(path, body) {
-    try {
-      draw(await post(path, body));
+  /** Changes go one after another, and only the answer to the last one is drawn. One the server did not take leaves the list as it was. */
+  function change(path, body) {
+    const mine = ++asked;
+    const before = state;
+    posting = posting.then(async () => {
+      const next = await post(path, body).catch(() => before);
+      if (mine !== asked) return;
+      draw(next);
       void follow();
-    } catch {
-      draw(state);
-    }
+    });
   }
 
   root.addEventListener('change', (event) => {
     const { name, value } = event.target;
-    if (name === 'voice' || name === 'speed') void change('', { [name]: value });
+    if (name === 'voice' || name === 'speed') change('', { [name]: value });
+    // Who hears the next line does not wait for the server.
+    if (name === 'voice') onUse({ ...state, use: value });
   });
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (button?.dataset.voiceDo) void change(`/${button.dataset.voiceDo}`);
+    if (button?.dataset.voiceDo) change(`/${button.dataset.voiceDo}`);
     if (button?.dataset.voiceListen) {
       sample.use({ use: button.dataset.voiceListen, rate: state.rate });
       void sample.say(SAMPLE);

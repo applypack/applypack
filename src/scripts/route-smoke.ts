@@ -74,6 +74,8 @@ const MAY_404 = new Set([
   '/jobs/:id/copy/file',
   // Nor a state to ask for until a pack is queued; the queued one is asked below.
   '/jobs/:id/pack/state',
+  // The line as sound only where the person's Ollama has the voice (ADR 0073); CI has none.
+  '/practice/:sid/voice',
   // The fixture company is a pasted job's, not a folder; the folder walk below asks a real one.
   '/companies/:id/files',
 ]);

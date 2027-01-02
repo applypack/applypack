@@ -25,12 +25,12 @@ const VoiceSettingsSchema = z.object({
   /** Null until the person picks one: the best voice already here. */
   voice: z.enum(VOICES).nullable().catch(null),
   speed: z.enum(SPEEDS).catch('normal'),
-  /** The natural voice was downloaded from here, so it may be removed from here. */
-  fetched: z.boolean().catch(false),
+  /** The Ollama the natural voice was downloaded into from here: the one it may be removed from. */
+  fetchedInto: z.string().nullable().catch(null),
 });
 export type VoiceSettings = z.infer<typeof VoiceSettingsSchema>;
 
-const DEFAULTS: VoiceSettings = { voice: null, speed: 'normal', fetched: false };
+const DEFAULTS: VoiceSettings = { voice: null, speed: 'normal', fetchedInto: null };
 
 export function readVoiceSettings(stored: unknown): VoiceSettings {
   const parsed = VoiceSettingsSchema.safeParse(stored);

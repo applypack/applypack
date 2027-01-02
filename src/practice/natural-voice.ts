@@ -32,7 +32,7 @@ let failed = false;
 
 async function ask(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<Response> {
   const { timeoutMs = ASK_MS, ...rest } = init ?? {};
-  const res = await fetch(`${localAiBase((await getSettings()).localAiUrl)}${path}`, { signal: AbortSignal.timeout(timeoutMs), ...rest });
+  const res = await fetch(`${await ollamaAddress()}${path}`, { signal: AbortSignal.timeout(timeoutMs), ...rest });
   if (!res.ok) throw new Error(`Ollama answered ${res.status} to ${path}`);
   return res;
 }
@@ -41,8 +41,8 @@ const body = (value: unknown): RequestInit => ({ method: 'POST', headers: { 'con
 async function ollama(): Promise<{ version: string; speaks: boolean } | null> {
   try {
     const [version, tags] = await Promise.all([ask('/api/version').then((r) => r.json()), ask('/api/tags').then((r) => r.json())]);
-    const names = TagsSchema.parse(tags).models.map((m) => m.name.split(':')[0]);
-    return { version: VersionSchema.parse(version).version, speaks: names.includes(NATURAL_MODEL) };
+    const names = TagsSchema.parse(tags).models.map((m) => m.name);
+    return { version: VersionSchema.parse(version).version, speaks: names.includes(`${NATURAL_MODEL}:latest`) };
   } catch {
     return null;
   }
@@ -82,14 +82,19 @@ async function pull(running: NonNullable<typeof download>): Promise<void> {
   }
 }
 
-/** Asks Ollama for the voice, in this process's background; a second press while it runs starts nothing. It is the voice chosen from then on. */
-export function startNaturalDownload(): void {
-  if (download) return;
+/** Which Ollama is asked; the voice is ApplyPack's to remove only in the one it was fetched into. */
+export const ollamaAddress = async (): Promise<string> => localAiBase((await getSettings()).localAiUrl);
+
+/** Asks Ollama for the voice, in this process's background; a second press while it runs starts nothing. The press chooses it, and a voice picked meanwhile is kept. */
+export async function startNaturalDownload(): Promise<void> {
+  const [address, before] = await Promise.all([ollamaAddress(), ollama(), updateVoiceSettings({ voice: 'natural' })]);
+  // Put there by hand since the page was drawn: theirs, and nothing is left to fetch.
+  if (download || before?.speaks) return;
   const mine = { done: 0, total: 0, stop: new AbortController(), ended: Promise.resolve() };
   download = mine;
   failed = false;
   mine.ended = pull(mine)
-    .then(() => updateVoiceSettings({ voice: 'natural', fetched: true }))
+    .then(() => updateVoiceSettings({ fetchedInto: address }))
     .catch((err: unknown) => {
       if (mine.stop.signal.reason === CANCELLED) return;
       failed = true;
@@ -109,14 +114,15 @@ export async function cancelNaturalDownload(): Promise<void> {
 
 /** Takes the voice out of Ollama when it was fetched from here; one the person put there themselves is theirs. */
 export async function removeNaturalVoice(): Promise<boolean> {
-  if (download || !(await getVoiceSettings()).fetched) return false;
+  const { voice, fetchedInto } = await getVoiceSettings();
+  if (download || fetchedInto !== (await ollamaAddress())) return false;
   try {
     await ask('/api/delete', { ...body({ model: NATURAL_MODEL }), method: 'DELETE' });
   } catch (err) {
     logger.warn({ err }, 'practice: the natural voice was not removed');
     return false;
   }
-  await updateVoiceSettings({ voice: null, fetched: false });
+  await updateVoiceSettings({ fetchedInto: null, ...(voice === 'natural' && { voice: null }) });
   return true;
 }
 

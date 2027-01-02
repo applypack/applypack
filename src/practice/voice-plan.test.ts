@@ -23,9 +23,9 @@ test('with nothing chosen the best voice already here speaks, and never one that
 });
 
 test('stored settings are read back, and what cannot be read is the default', () => {
-  assert.deepEqual(readVoiceSettings(null), { voice: null, speed: 'normal', fetched: false });
-  assert.deepEqual(readVoiceSettings({ voice: 'online', speed: 'slower', fetched: true }), { voice: 'online', speed: 'slower', fetched: true });
-  assert.deepEqual(readVoiceSettings({ voice: 'robot', speed: 'faster' }), { voice: null, speed: 'faster', fetched: false });
+  assert.deepEqual(readVoiceSettings(null), { voice: null, speed: 'normal', fetchedInto: null });
+  assert.deepEqual(readVoiceSettings({ voice: 'online', speed: 'slower', fetchedInto: 'http://localhost:11434' }), { voice: 'online', speed: 'slower', fetchedInto: 'http://localhost:11434' });
+  assert.deepEqual(readVoiceSettings({ voice: 'robot', speed: 'faster' }), { voice: null, speed: 'faster', fetchedInto: null });
 });
 
 test('a round keeps its own voice while the model has it', () => {

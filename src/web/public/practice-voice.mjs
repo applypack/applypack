@@ -30,6 +30,8 @@ export const sentencesOf = (text) => text.match(/[^.!?]+[.!?]*\s*/g)?.map((s) =>
 /** A browser may never say that a sentence ended: this is longer than any voice takes over it. */
 const waitFor = (sentence) => 3000 + sentence.split(/\s+/).length * 700;
 const VOICES_WAIT_MS = 1000;
+/** How far past its own length a recording may run. */
+const STUCK_MS = 3000;
 
 async function voices() {
   if (!globalThis.speechSynthesis) return [];
@@ -61,14 +63,20 @@ export function createVoice({ url, onFallback = () => {} }) {
     new Promise((resolve) => {
       const audio = new Audio(url);
       audio.playbackRate = audio.defaultPlaybackRate = choice.rate;
+      let limit;
       const end = (said) => {
-        audio.onended = audio.onerror = null;
+        clearTimeout(limit);
+        audio.onended = audio.onerror = audio.onpause = audio.onloadedmetadata = null;
         audio.pause();
         sound = null;
         resolve(said);
       };
       sound = { end };
-      audio.onended = () => end(true);
+      // Paused from outside the page (a media key), or stuck: the line is over, or the round would wait for it for ever.
+      audio.onended = audio.onpause = () => end(true);
+      audio.onloadedmetadata = () => {
+        if (Number.isFinite(audio.duration)) limit = setTimeout(() => end(true), (audio.duration / choice.rate) * 1000 + STUCK_MS);
+      };
       audio.onerror = () => end(false);
       audio.play().catch(() => sound?.end === end && end(false));
     });
