@@ -1231,6 +1231,11 @@ shown to a browser that can hear: this computer's, a natural one (Ollama's
 - `GET /practice/:sid/voice` is the line the round stands at, as WAV, or 404
   when the voice did not answer; the page then uses the computer's.
 
+**The Practice page** (`/practice`, ADR 0074) starts a round for one of forty
+jobs, lists the latest twenty rounds, and holds **Download everything**
+(`GET /practice/export.md`) and **Delete everything** (`POST
+/practice/delete`: every round and every practice answer).
+
 ## Link safety (ADR 0068, 0069)
 
 A link from outside (a feed's apply link, a verifier's finding, a careers

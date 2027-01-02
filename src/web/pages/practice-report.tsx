@@ -37,7 +37,7 @@ export const PracticeReportPage: FC<{
   const checking = [...checks.values()].filter((state) => state === 'checking').length;
   const title = t('round.report.title', { round: t(ROUND_LABEL[round.round]) });
   return (
-    <Layout title={title} active="jobs" refreshWithoutScript={checking > 0 ? REFRESH_MS / 1000 : undefined}>
+    <Layout title={title} active="practice" refreshWithoutScript={checking > 0 ? REFRESH_MS / 1000 : undefined}>
       <PageHeader title={title} back={{ href: jobHref(round.jobId, 'interview'), label: jobTitle, labelIsData: true }}>
         {t('round.answered', { n: round.answers.length, of: round.questions.length })} · {roundLength(round.seconds)} · <When at={round.createdAt} />
       </PageHeader>

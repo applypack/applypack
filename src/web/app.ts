@@ -21,6 +21,7 @@ import { jobsRoute } from './routes/jobs';
 import { packRoute } from './routes/pack';
 import { interviewRoute } from './routes/interview';
 import { practiceRoute } from './routes/practice';
+import { practiceHomeRoute } from './routes/practice-home';
 import { practiceRoundsRoute } from './routes/practice-rounds';
 import { practiceSpeechRoute } from './routes/practice-speech';
 import { practiceVoiceRoute } from './routes/practice-voice';
@@ -241,6 +242,8 @@ app.route('/', interviewRoute);
 app.route('/', practiceRoute);
 app.route('/', practiceSpeechRoute);
 app.route('/', practiceVoiceRoute);
+// Before the rounds: /practice/export.md is not a round.
+app.route('/', practiceHomeRoute);
 app.route('/', practiceRoundsRoute);
 app.route('/', applicationsRoute);
 app.route('/', resumesRoute);

@@ -132,6 +132,7 @@ of truth when the two disagree.
 - 0071 A spoken answer is heard by a model in the person's own browser
 - 0072 A practice round asks prepared questions and follows up by counting
 - 0073 The interviewer's voice is the best one already on the computer
+- 0074 Practice has a page of its own, and one way to take it away
 
 Check a proposal against these before touching process layout, sources,
 scheduling, profiles, how the AI is called, the resume score or employer

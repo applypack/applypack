@@ -19,6 +19,7 @@ export type NavKey =
   | 'resumes'
   | 'target'
   | 'letter'
+  | 'practice'
   | 'companies'
   | 'discovery'
   | 'runs'
@@ -46,6 +47,8 @@ interface LayoutProps {
 interface NavItem {
   key: NavKey;
   href: string;
+  /** New enough that it may change; said beside its name. */
+  beta?: true;
 }
 
 /** Overview stands alone above the groups; Settings is pinned below them. */
@@ -69,6 +72,7 @@ const NAV_GROUPS: { key: 'work' | 'tools' | 'research' | 'system'; items: NavIte
       { key: 'resumes', href: '/resumes' },
       { key: 'target', href: '/target' },
       { key: 'letter', href: '/letter' },
+      { key: 'practice', href: '/practice', beta: true },
     ],
   },
   {
@@ -289,6 +293,7 @@ const NAV_ICON: Record<NavKey, IconName> = {
   resumes: 'file-text',
   target: 'target',
   letter: 'mail',
+  practice: 'mic',
   companies: 'building',
   discovery: 'radar',
   runs: 'activity',
@@ -322,6 +327,7 @@ const NavLink: FC<{ item: NavItem; active?: NavKey }> = ({ item, active }) => {
     >
       <Icon name={NAV_ICON[item.key]} size={18} />
       <span class="truncate md:hidden lg:block">{label}</span>
+      {item.beta && <span class="text-meta font-normal text-ink-faint md:hidden lg:block">{t('nav.beta')}</span>}
     </a>
   );
 };
