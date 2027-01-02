@@ -21,6 +21,7 @@ import { jobsRoute } from './routes/jobs';
 import { packRoute } from './routes/pack';
 import { interviewRoute } from './routes/interview';
 import { practiceRoute } from './routes/practice';
+import { practiceSpeechRoute } from './routes/practice-speech';
 import { jobsImportRoute } from './routes/jobs-import';
 import { companiesRoute } from './routes/companies';
 import { foldersRoute } from './routes/folders';
@@ -65,6 +66,14 @@ const app = new Hono();
 // that asks for gzip. Hono's content-type list keeps fonts, PDFs and .docx
 // files as they are; no route streams a response that must be flushed.
 app.use('*', compress());
+
+// The one file that may compile WebAssembly: the worker that hears a spoken
+// answer (ADR 0071). A worker is held to the policy its own response carries,
+// so the pages keep theirs. Outside secureHeaders, which would overwrite it.
+app.use('/static/practice-ears-worker.mjs', async (c, next) => {
+  await next();
+  c.header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'");
+});
 
 app.use(
   '*',
@@ -228,6 +237,7 @@ app.route('/', jobsRoute);
 app.route('/', packRoute);
 app.route('/', interviewRoute);
 app.route('/', practiceRoute);
+app.route('/', practiceSpeechRoute);
 app.route('/', applicationsRoute);
 app.route('/', resumesRoute);
 app.route('/', resumeRenderRoute);

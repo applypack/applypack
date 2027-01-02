@@ -81,6 +81,9 @@ export const ConfigSchema = z.object({
   // server these are the only ones; `npm start` also reads a folder inside
   // the home directory. Set by whoever runs the machine, never in the browser.
   APPLYPACK_INBOX_ROOTS: z.string().default(''),
+  // Where the speech model of the practice answers is kept (ADR 0071). Empty:
+  // `npm start` keeps it in its data folder, and a server offers none.
+  APPLYPACK_SPEECH_DIR: z.string().default(''),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

@@ -90,6 +90,8 @@ services:
       # reach it. Safe here, and only here: the port below is loopback-only.
       # .env keeps 127.0.0.1 so a no-Docker run is not exposed by default.
       WEB_HOST: 0.0.0.0
+      # The speech model, when somebody presses Download on an Interview tab.
+      APPLYPACK_SPEECH_DIR: /speech
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -108,7 +110,8 @@ services:
     # CLAUDE_CODE_OAUTH_TOKEN / GEMINI_API_KEY in .env instead.
     # The folder of job files, the same read-only mount as in the worker:
     # the dashboard previews it and runs "Check now".
-    # volumes:
+    volumes:
+      - speech:/speech
     #   - ~/.claude:/home/node/.claude
     #   - ~/.gemini:/home/node/.gemini
     #   - ~/.codex:/home/node/.codex
@@ -117,3 +120,4 @@ services:
 
 volumes:
   pgdata:
+  speech:

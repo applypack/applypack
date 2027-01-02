@@ -51,6 +51,8 @@ COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/package.json ./package.json
 # The dashboard's "What's new" reads it (web/whats-new.ts); nothing is fetched.
 COPY --from=build /app/CHANGELOG.md ./CHANGELOG.md
+# A new volume takes the owner of the folder it is mounted on: the speech model's (ADR 0071).
+RUN mkdir /speech && chown node:node /speech
 USER node
 ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "dist/index.js"]
