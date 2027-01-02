@@ -20,7 +20,9 @@ when it is off.
 - One user: the self-hosting engineer running their own job search.
 - Checked briefly a few times a day, mostly on a desktop browser at 1440–1920px,
   occasionally on a phone. Daylight, indoor work light — a light theme suits the scene.
-- The user is technical; density and precision beat hand-holding.
+- The user is technical; density and precision beat hand-holding. Technical
+  is not patient: a feature that needs explaining before its first press is
+  not used (CLAUDE.md, "Simple for the person first").
 
 ## The task (Operate mode)
 
@@ -34,6 +36,12 @@ taking the decision away from the user? The model marks facts and code scores
 whom to interview (ADR 0047) and calibration never tunes the rubric by itself
 (ADR 0052). Another AI output that adds no evidence, feedback or control is not
 the priority.
+
+The second test, since 2027-01-01: does it work at the first press, with
+nothing to download, set up or read first? A default that works comes before
+a choice, a choice states its cost (disk, memory, money, what leaves the
+computer), and a feature that passes the first test and fails this one is
+not ready.
 
 ## Brand commitments (standing)
 
