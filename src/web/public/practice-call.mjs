@@ -104,7 +104,8 @@ export async function init(round) {
   /** What was heard goes after what the box holds already. */
   function keepInBox(pieces, spans) {
     const text = joinHeard(pieces, t('browser.speak.gap'));
-    if (!pieces.some(Boolean)) return;
+    // A gap marks a place in an answer: with nothing around it there is none.
+    if (!text || (!box.value.trim() && !pieces.some(Boolean))) return;
     box.value = [box.value.trim(), text].filter(Boolean).join(' ');
     // Each recording counts from its own start: the later one goes after the earlier.
     const shift = said.spans.length > 0 && spans.length > 0 ? said.spans.at(-1).to - spans[0].from : 0;
@@ -186,10 +187,14 @@ export async function init(round) {
     const { pieces, spans, then } = recording;
     keepInBox(pieces, spans);
     if (then === 'repeat') return void ask();
-    if (then === 'type') return typeInstead(null);
+    if (then === 'type') return typeInstead(box.value.includes(t('browser.speak.gap')) ? 'browser.round.gap' : null);
     if (!box.value.trim()) return typeInstead('browser.round.nothing');
-    // Only the person knows what stood in the gap: nothing is sent with a guess in it.
-    if (pieces.includes(null)) return typeInstead('browser.round.gap');
+    submit();
+  }
+
+  /** What the box holds is the answer. Only the person knows what stood in a gap: nothing is sent with one in it. */
+  function submit() {
+    if (box.value.includes(t('browser.speak.gap'))) return typeInstead('browser.round.gap');
     void send(box.value.trim());
   }
 
@@ -315,8 +320,11 @@ export async function init(round) {
   });
   part('form').addEventListener('submit', (event) => {
     event.preventDefault();
-    const text = box.value.trim();
-    if (text) void send(text);
+    if (box.value.trim()) submit();
+  });
+  // An emptied box starts a new answer: what was heard before is no part of it.
+  box.addEventListener('input', () => {
+    if (!box.value.trim()) said = { heard: '', spans: [] };
   });
   part('repeat').addEventListener('click', () => (view === 'listening' ? finish('repeat') : void ask()));
   part('skip').addEventListener('click', () => void send(null));
