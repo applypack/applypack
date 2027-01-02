@@ -7,6 +7,8 @@ import {
   formatPlaceLine,
   formatSalary,
   hasApplyLink,
+  interviewAheadLine,
+  type InterviewAhead,
   jobPageLink,
   type MessageLine,
   type PageChangeNotice,
@@ -91,16 +93,19 @@ export function formatDiscordDigest(
   more = 0,
   unscored = 0,
   address: string | null = null,
+  ahead: readonly InterviewAhead[] = [],
 ): string[] {
   const health = formatDiscordHealthLine(quiet);
   const waiting = unscored > 0 ? discordText('digest.unscored', { n: unscored }) : '';
+  const practise = ahead.map((job) => plainLine(interviewAheadLine(job, address)));
   if (jobs.length === 0) {
-    return [[discordText('digest.empty'), waiting, health].filter((part) => part !== '').join('\n\n')];
+    return [[discordText('digest.empty'), waiting, ...practise, health].filter((part) => part !== '').join('\n\n')];
   }
   const header = `**${discordText('digest.header', { title, n: jobs.length + more })}**${health ? `\n${health}` : ''}`;
   const blocks = jobs.map((job) => formatDiscordAlert(job, address));
   if (more > 0) blocks.push(discordText('digest.more', { n: more }));
   if (waiting) blocks.push(waiting);
+  blocks.push(...practise);
   return packMessages(header, blocks, '\n\n———\n\n', DISCORD_MAX_LENGTH);
 }
 
@@ -111,9 +116,11 @@ export function formatDiscordPageChanges(pages: readonly PageChangeNotice[]): st
   return [header, ...lines, discordText('pageChange.footer')].join('\n');
 }
 
+const plainLine = (l: MessageLine): string => escapeDiscord(l.text) + (l.link ? `\n  <${l.link}>` : '');
+
 /** The packs message in Discord's markup: each line escaped, under a pack's line its tab, packed under the 2000-character limit. */
 export function formatDiscordPackNotice(lines: readonly MessageLine[]): string[] {
-  const blocks = lines.map((l) => escapeDiscord(l.text) + (l.link ? `\n  <${l.link}>` : ''));
+  const blocks = lines.map(plainLine);
   return packMessages('', blocks, '\n', DISCORD_MAX_LENGTH);
 }
 

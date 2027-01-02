@@ -45,6 +45,9 @@ export const DEFAULT_WORK_STAGES: StageDef[] = [
   named('offer', 'stages.default.offer'),
 ];
 
+/** Columns where no interview is being waited for; any other is the person's own step of an interview. */
+export const NO_INTERVIEW_STAGES: readonly string[] = ['applied', 'offer', ...TERMINAL_KEYS];
+
 export const MAX_WORK_STAGES = 10;
 /** A column's name, at most: the stored list's schema, and the inputs' `maxlength`. */
 export const MAX_STAGE_LABEL = 40;

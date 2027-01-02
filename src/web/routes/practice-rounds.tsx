@@ -11,9 +11,10 @@ import { sayNaturally } from '../../practice/natural-voice';
 import { MIN_ANSWER_WORDS } from '../../practice/prompts';
 import { skillsOf, warmUp } from '../../practice/progress';
 import { isRound, planRound, roundMinutes, suggestRound } from '../../practice/rounds';
+import { kindAsked, MAX_REAL_CHARS, ownQuestions, readQuestionLines } from '../../practice/real-questions';
 import { readTurns } from '../../practice/session';
 import { spokenLanguage } from '../../practice/spoken';
-import { answerTo, deleteRound, endRound, getRound, keepTurn, listAskedQuestions, listMarkedAnswers, listPracticeAnswers, listRounds, mendTurns, roundAsks, startRound, type StoredAnswer, type StoredRound } from '../../practice/store';
+import { answerTo, deleteRound, endRound, getRound, keepTurn, deleteRealQuestion, listRealQuestions, listRealQuestionsElsewhere, saveRealQuestions, listAskedQuestions, listMarkedAnswers, listPracticeAnswers, listRounds, mendTurns, roundAsks, startRound, type StoredAnswer, type StoredRound } from '../../practice/store';
 import { questionKeyOf } from '../../practice/view';
 import { countWords } from '../../resume/prompts';
 import { toStringArray } from '../../text-utils';
@@ -45,14 +46,21 @@ async function begin(c: Context, jobId: number, back: string): Promise<Response>
   if (!Number.isFinite(jobId)) return c.text(t('http.badId'), 400);
   if (!isRound(round)) return c.text(t('http.noChoice'), 400);
   const minutes = roundMinutes(form.minutes);
-  const [job, prep, answers] = await Promise.all([prisma.job.findUnique({ where: { id: jobId }, select: { id: true } }), getInterviewPrep(jobId), listPracticeAnswers(jobId)]);
+  const [job, prep, answers, here, elsewhere] = await Promise.all([
+    prisma.job.findUnique({ where: { id: jobId }, select: { id: true } }),
+    getInterviewPrep(jobId),
+    listPracticeAnswers(jobId),
+    listRealQuestions(jobId),
+    listRealQuestionsElsewhere(jobId),
+  ]);
   if (!job) return c.text(t('http.notFound'), 404);
   const marked = round === 'warmup' ? await listMarkedAnswers() : [];
   // A warm-up asks for no language: it goes on in the one practised last.
   const language = spokenLanguage(form.language) ?? spokenLanguage(marked.at(-1)?.language) ?? 'en';
-  // Questions prepared in another language are not read out by this one's voice.
-  const prepared = prep && prep.language === language ? readQuestions(prep.questions) : [];
-  const questions = round === 'warmup' ? warmUp(skillsOf(marked), await listAskedQuestions(), language) : planRound(round, minutes, prepared, new Set(answers.map((a) => a.questionKey)), language);
+  // Questions written in another language are not read out by this one's voice.
+  const spoken = <T extends { language: string }>(rows: readonly T[]) => rows.filter((q) => q.language === language);
+  const own = ownQuestions(spoken(here), prep && prep.language === language ? readQuestions(prep.questions) : [], spoken(elsewhere));
+  const questions = round === 'warmup' ? warmUp(skillsOf(marked), await listAskedQuestions(), language) : planRound(round, minutes, own, new Set(answers.map((a) => a.questionKey)), language);
   // Everything practised was deleted since the page was drawn.
   if (questions.length === 0) return c.redirect(back, 303);
   const id = await once(`practice-round:${jobId}`, () => startRound({ jobId, round, minutes, language, questions }), () => null);
@@ -196,12 +204,36 @@ practiceRoundsRoute.post('/practice/:sid/delete', async (c) => {
   return flashRedirect(jobHref(found.round.jobId, 'interview', {}, ROUNDS_ANCHOR), 'ok', t('round.flash.deleted'));
 });
 
+/** What a real interview brought, written down on the Interview tab (ADR 0077). */
+practiceRoundsRoute.post('/jobs/:id/real-questions', async (c) => {
+  const id = idParam(c.req.param('id'));
+  if (!Number.isFinite(id)) return c.text(t('http.badId'), 400);
+  const form = await c.req.parseBody();
+  const language = spokenLanguage(form.language);
+  const round = form.round;
+  if (!language || !isRound(round) || round === 'warmup') return c.text(t('http.noChoice'), 400);
+  if (!(await prisma.job.findUnique({ where: { id }, select: { id: true } }))) return c.text(t('http.notFound'), 404);
+  const back = jobHref(id, 'interview', {}, ROUNDS_ANCHOR);
+  const questions = readQuestionLines(answerOf(form.questions).slice(0, MAX_REAL_CHARS));
+  if (questions.length === 0) return flashRedirect(back, 'err', t('real.flash.none'));
+  await saveRealQuestions(id, questions, kindAsked(round), language);
+  return flashRedirect(back, 'ok', t('real.flash.saved', { n: questions.length }));
+});
+
+practiceRoundsRoute.post('/jobs/:id/real-questions/:question/delete', async (c) => {
+  const [id, question] = [idParam(c.req.param('id')), idParam(c.req.param('question'))];
+  if (!Number.isFinite(id) || !Number.isFinite(question)) return c.text(t('http.badId'), 400);
+  await deleteRealQuestion(id, question);
+  return flashRedirect(jobHref(id, 'interview', {}, ROUNDS_ANCHOR), 'ok', t('real.flash.deleted'));
+});
+
 /** What the Interview tab shows of a job's rounds. */
 export async function loadRounds(job: { id: number; pipelineStage: string | null }, prepLanguage: string | null): Promise<RoundsProps> {
   const prepared = spokenLanguage(prepLanguage);
-  const [last, rounds, costHint, privacy] = await Promise.all([lastInterviewLanguage(), listRounds(job.id), spendHint('practice-review'), answerPrivacy()]);
+  const [last, real, rounds, costHint, privacy] = await Promise.all([lastInterviewLanguage(), listRealQuestions(job.id), listRounds(job.id), spendHint('practice-review'), answerPrivacy()]);
   return {
     jobId: job.id,
+    real,
     rounds,
     suggested: suggestRound(job.pipelineStage, rounds.map((r) => r.round)),
     language: prepared ?? spokenLanguage(last) ?? 'en',

@@ -364,18 +364,21 @@ model Job {
   crossListedOf      Job?    @relation("CrossListing", fields: [crossListedOfJobId], references: [id], onDelete: SetNull)
   crossListings      Job[]   @relation("CrossListing")
 
-  resumeMatches    ResumeMatch[]
-  verifications    JobVerification[]
-  briefs           PostingBrief[]
-  coverLetters     CoverLetter[]
-  stageEvents      JobStageEvent[]
-  scores           JobScore[]
-  screenings       Screening[]
-  pack             ApplicationPack?
-  interviewPrep    InterviewPrep?
-  practiceAnswers  PracticeAnswer[]
-  practiceSessions PracticeSession[]
-  tailored         TailoredResume?
+  resumeMatches      ResumeMatch[]
+  verifications      JobVerification[]
+  briefs             PostingBrief[]
+  coverLetters       CoverLetter[]
+  stageEvents        JobStageEvent[]
+  scores             JobScore[]
+  screenings         Screening[]
+  pack               ApplicationPack?
+  interviewPrep      InterviewPrep?
+  practiceAnswers    PracticeAnswer[]
+  practiceSessions   PracticeSession[]
+  realQuestions      RealQuestion[]
+  // ADR 0077: when the daily recap said that an interview is coming and nothing was practised. Once a job.
+  practiceRemindedAt DateTime?
+  tailored           TailoredResume?
 
   @@unique([companyId, externalId])
   // Postgres does not index the referencing side of a foreign key: without
@@ -1004,6 +1007,21 @@ model PracticeAnswer {
   @@index([jobId, questionKey])
   @@index([sessionId])
   @@map("practice_answer")
+}
+
+// ADR 0077: a question from a real interview, as the person wrote it down.
+model RealQuestion {
+  id          Int      @id @default(autoincrement())
+  jobId       Int
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  questionKey String
+  question    String   @db.Text
+  kind        String
+  language    String
+  createdAt   DateTime @default(now())
+
+  @@unique([jobId, questionKey])
+  @@map("real_question")
 }
 
 // ADR 0072: one practice round. `questions` are the ones it asks, copied when

@@ -3,6 +3,8 @@ import { companyForMessage } from '../employer';
 import { prisma } from '../db';
 import { logger } from '../logger';
 import { sendDigest, type QuietSourceAlert } from '../notifier';
+import type { InterviewAhead } from '../notify/lines';
+import { NO_INTERVIEW_STAGES } from '../web/stage-config';
 import { sourceLine } from '../web/pages/attribution';
 import { alertsOff } from '../datasets/map';
 import { QUIET_STREAK } from '../fetchers/source-health';
@@ -98,7 +100,8 @@ export async function runDigestJob() {
   // Broadcast, not routed: the digest spans every search, so it goes to every
   // active target rather than to any one search's chat. A send every chat
   // refused throws, and the failed run keeps the mark where it was.
-  const delivery = await sendDigest(alerts, undefined, await quietSources(), undefined, 0, unscored);
+  const unpractised = await interviewsNotPractised();
+  const delivery = await sendDigest(alerts, undefined, await quietSources(), undefined, 0, unscored, unpractised);
   const durationMs = Date.now() - started;
   if (delivery.skipped !== null) {
     // Alerts off, or no chat: nothing to recap into. The matches found
@@ -106,8 +109,29 @@ export async function runDigestJob() {
     logger.info({ reason: delivery.skipped, durationMs }, 'digest-job: nothing sent');
     return { stats: { skipped: 1, reason: delivery.skipped, durationMs } };
   }
-  logger.info({ count: alerts.length, unscored, durationMs }, 'digest-job: done');
+  await prisma.job.updateMany({ where: { id: { in: unpractised.map((j) => j.jobId) } }, data: { practiceRemindedAt: new Date() } });
+  logger.info({ count: alerts.length, unscored, reminded: unpractised.length, durationMs }, 'digest-job: done');
   return { stats: { count: alerts.length, unscored, durationMs } };
+}
+
+/** How many of them one recap names; the rest wait for the next. */
+const REMIND_MAX = 3;
+
+/**
+ * Jobs at an interview stage nobody has practised for, each named once in
+ * its life (ADR 0077). Empty for a person who never practised at all: a
+ * reminder is for something they do. Its own query, since the worker imports
+ * nothing of src/practice/.
+ */
+async function interviewsNotPractised(): Promise<InterviewAhead[]> {
+  if ((await prisma.practiceAnswer.count()) === 0) return [];
+  const rows = await prisma.job.findMany({
+    where: { pipelineStage: { not: null, notIn: [...NO_INTERVIEW_STAGES] }, practiceRemindedAt: null, practiceAnswers: { none: {} } },
+    orderBy: { appliedAt: 'desc' },
+    take: REMIND_MAX,
+    select: { id: true, title: true, employer: true, company: { select: { name: true, atsType: true } } },
+  });
+  return rows.map((j) => ({ jobId: j.id, title: j.title, companyName: companyForMessage(j.employer, j.company) }));
 }
 
 /**

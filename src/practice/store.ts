@@ -1,4 +1,4 @@
-import { Prisma, type PracticeAnswer, type PracticeSession } from '@prisma/client';
+import { Prisma, type PracticeAnswer, type PracticeSession, type RealQuestion } from '@prisma/client';
 import { prisma } from '../db';
 import { readQuestions, type PrepQuestion, type QuestionKind } from '../interview/prompts';
 import { readMarks, type AnswerMarks } from './anchor';
@@ -8,7 +8,7 @@ import { askedNow, joinSpans, pendingFollowup, readTurns, wordsSaid, type Asked,
 import { spokenLanguage, type Spoken } from './spoken';
 import { questionKeyOf, type Attempt } from './view';
 
-/* The only file that touches `practice_answer` (ADR 0070) and `practice_session` (ADR 0072). */
+/* The only file that touches `practice_answer` (ADR 0070), `practice_session` (ADR 0072) and `real_question` (ADR 0077). */
 
 export interface StoredAnswer extends Attempt {
   jobId: number;
@@ -236,4 +236,24 @@ export async function mendTurns(answer: StoredAnswer, texts: readonly string[]):
     data: { turns, answer: wordsSaid(turns), marks: Prisma.DbNull, model: null, promptVersion: null, checkedAt: null },
   });
   return toAnswer(row);
+}
+
+/** The questions a real interview for this job brought, in the order they were written down. */
+export function listRealQuestions(jobId: number): Promise<RealQuestion[]> {
+  return prisma.realQuestion.findMany({ where: { jobId }, orderBy: { id: 'asc' } });
+}
+
+/** The ones other jobs brought, newest first. */
+export function listRealQuestionsElsewhere(jobId: number): Promise<RealQuestion[]> {
+  return prisma.realQuestion.findMany({ where: { jobId: { not: jobId } }, orderBy: { id: 'desc' } });
+}
+
+/** How many of them were new. */
+export async function saveRealQuestions(jobId: number, questions: readonly string[], kind: QuestionKind, language: Spoken): Promise<number> {
+  const { count } = await prisma.realQuestion.createMany({ data: questions.map((question) => ({ jobId, questionKey: questionKeyOf(question), question, kind, language })), skipDuplicates: true });
+  return count;
+}
+
+export async function deleteRealQuestion(jobId: number, id: number): Promise<void> {
+  await prisma.realQuestion.deleteMany({ where: { id, jobId } });
 }

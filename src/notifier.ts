@@ -8,6 +8,8 @@ import {
   formatPlaceLine,
   formatSalary,
   hasApplyLink,
+  interviewAheadLine,
+  type InterviewAhead,
   jobPageLink,
   quietSourceList,
   type MessageLine,
@@ -120,12 +122,14 @@ export async function sendDigest(
   more = 0,
   /** New jobs stored without a score (found while paused): one line, never a match and never in the count. */
   unscored = 0,
+  /** Interviews ahead with nothing practised: a line each at the end (ADR 0077). */
+  ahead: readonly InterviewAhead[] = [],
 ): Promise<Delivery> {
   const address = await dashboardAddress();
   return broadcast(
     {
-      telegram: formatTelegramDigest(jobs, quiet, title, more, unscored, address),
-      discord: formatDiscordDigest(jobs, quiet, title, more, unscored, address),
+      telegram: formatTelegramDigest(jobs, quiet, title, more, unscored, address, ahead),
+      discord: formatDiscordDigest(jobs, quiet, title, more, unscored, address, ahead),
     },
     targetId,
   );
@@ -140,17 +144,20 @@ export function formatTelegramDigest(
   unscored = 0,
   /** The dashboard's address: each match then links to its page there (#487). */
   address: string | null = null,
+  ahead: readonly InterviewAhead[] = [],
 ): string[] {
   const healthLine = formatSourceHealthLine([...quiet]);
   const waiting = unscored > 0 ? telegramText('digest.unscored', { n: unscored }) : '';
+  const practise = ahead.map((job) => plainLine(interviewAheadLine(job, address)));
   if (jobs.length === 0) {
-    return [[telegramText('digest.empty'), waiting, healthLine].filter((part) => part !== '').join('\n\n')];
+    return [[telegramText('digest.empty'), waiting, ...practise, healthLine].filter((part) => part !== '').join('\n\n')];
   }
   const header = `*${telegramText('digest.header', { title, n: jobs.length + more })}*${healthLine ? `\n${healthLine}` : ''}`;
   const blocks = jobs.map((job) => formatJobMessage(job, address));
   // The last line of a delivery that lists only the best of a long wait; the rest are still New on the dashboard.
   if (more > 0) blocks.push(telegramText('digest.more', { n: more }));
   if (waiting) blocks.push(waiting);
+  blocks.push(...practise);
   return packMessages(header, blocks, '\n\n———\n\n', MAX_MESSAGE_LENGTH);
 }
 
@@ -352,9 +359,11 @@ export async function sendStaleReminder(lines: readonly MessageLine[]): Promise<
  * needs, since Telegram refuses a longer one whole. Pure.
  */
 export function formatPackNotice(lines: readonly MessageLine[]): string[] {
-  const blocks = lines.map((l) => escapeMarkdownV2(l.text) + (l.link ? `\n  ${escapeMarkdownV2(l.link)}` : ''));
+  const blocks = lines.map(plainLine);
   return packMessages('', blocks, '\n', MAX_MESSAGE_LENGTH);
 }
+
+const plainLine = (l: MessageLine): string => escapeMarkdownV2(l.text) + (l.link ? `\n  ${escapeMarkdownV2(l.link)}` : '');
 
 export function escapeMarkdownV2(text: string): string {
   return text.replace(/([_*\[\]()~`>#+\-=|{}.!\\])/g, '\\$1');
