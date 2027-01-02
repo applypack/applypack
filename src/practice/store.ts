@@ -78,6 +78,9 @@ export interface StoredRound {
   answers: StoredAnswer[];
 }
 
+const JOB_NAME = { title: true, employer: true, company: { select: { name: true, atsType: true } } } as const satisfies Prisma.JobSelect;
+export type JobName = Prisma.JobGetPayload<{ select: typeof JOB_NAME }>;
+
 const WITH_ANSWERS = { answers: { orderBy: { id: 'asc' } } } as const satisfies Prisma.PracticeSessionInclude;
 
 function toRound(row: PracticeSession & { answers: PracticeAnswer[] }): StoredRound {
@@ -88,6 +91,23 @@ function toRound(row: PracticeSession & { answers: PracticeAnswer[] }): StoredRo
 export async function listRounds(jobId: number): Promise<StoredRound[]> {
   const rows = await prisma.practiceSession.findMany({ where: { jobId }, orderBy: { id: 'desc' }, include: WITH_ANSWERS });
   return rows.map(toRound);
+}
+
+/** The latest rounds of every job, newest first, each with its job. */
+export async function listRecentRounds(take?: number): Promise<(StoredRound & { job: JobName })[]> {
+  const rows = await prisma.practiceSession.findMany({ orderBy: { id: 'desc' }, take, include: { ...WITH_ANSWERS, job: { select: JOB_NAME } } });
+  return rows.map((row) => ({ ...toRound(row), job: row.job }));
+}
+
+/** Every answer written outside a round, newest first, each with its job. */
+export async function listSingleAnswers(): Promise<(StoredAnswer & { job: JobName })[]> {
+  const rows = await prisma.practiceAnswer.findMany({ where: { sessionId: null }, orderBy: { id: 'desc' }, include: { job: { select: JOB_NAME } } });
+  return rows.map((row) => ({ ...toAnswer(row), job: row.job }));
+}
+
+/** Everything practised, for every job. Notes and prepared questions are not practice. */
+export async function deleteAllPractice(): Promise<void> {
+  await prisma.$transaction([prisma.practiceAnswer.deleteMany(), prisma.practiceSession.deleteMany()]);
 }
 
 export async function getRound(id: number): Promise<StoredRound | null> {

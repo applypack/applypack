@@ -51,7 +51,7 @@ export function applicationsCsv(rows: readonly ApplicationExportRow[], timeZone:
 }
 
 /** Characters that would turn a job title or a note into Markdown it never was. */
-function mdText(s: string): string {
+export function mdText(s: string): string {
   return s.replace(/([\\`*_[\]<>#|])/g, '\\$1');
 }
 

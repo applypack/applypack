@@ -1,5 +1,5 @@
 /** @jsxImportSource hono/jsx */
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { prisma } from '../../db';
 import { t } from '../../i18n/t';
@@ -36,11 +36,11 @@ export const practiceRoundsRoute = new Hono();
 
 const ROUNDS_ANCHOR = 'rounds';
 
-practiceRoundsRoute.post('/jobs/:id/practice', async (c) => {
-  const jobId = idParam(c.req.param('id'));
-  if (!Number.isFinite(jobId)) return c.text(t('http.badId'), 400);
+/** Starts a round for the job and answers with its page; `back` is where a second press of the same button lands. */
+async function begin(c: Context, jobId: number, back: string): Promise<Response> {
   const form = await c.req.parseBody();
   const round = form.round;
+  if (!Number.isFinite(jobId)) return c.text(t('http.badId'), 400);
   if (!isRound(round)) return c.text(t('http.noChoice'), 400);
   const minutes = roundMinutes(form.minutes);
   const [job, prep, answers] = await Promise.all([prisma.job.findUnique({ where: { id: jobId }, select: { id: true } }), getInterviewPrep(jobId), listPracticeAnswers(jobId)]);
@@ -49,8 +49,15 @@ practiceRoundsRoute.post('/jobs/:id/practice', async (c) => {
   const prepared = prep?.language === SPOKEN_LANGUAGE ? readQuestions(prep.questions) : [];
   const questions = planRound(round, minutes, prepared, new Set(answers.map((a) => a.questionKey)));
   const id = await once(`practice-round:${jobId}`, () => startRound({ jobId, round, minutes, language: SPOKEN_LANGUAGE, questions }), () => null);
-  return c.redirect(id === null ? jobHref(jobId, 'interview', {}, ROUNDS_ANCHOR) : `/practice/${id}`, 303);
+  return c.redirect(id === null ? back : `/practice/${id}`, 303);
+}
+
+practiceRoundsRoute.post('/jobs/:id/practice', (c) => {
+  const jobId = idParam(c.req.param('id'));
+  return begin(c, jobId, jobHref(jobId, 'interview', {}, ROUNDS_ANCHOR));
 });
+
+practiceRoundsRoute.post('/practice', async (c) => begin(c, idParam(String((await c.req.parseBody()).jobId ?? '')), '/practice'));
 
 /** The round an address names, with what its pages and its checks need of the job. */
 async function load(param: string): Promise<{ round: StoredRound; job: { title: string; description: string } } | null> {

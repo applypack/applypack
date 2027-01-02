@@ -888,6 +888,14 @@ async function main(): Promise<void> {
       expect: (res) => res.status === 200 && res.headers.get('content-security-policy') === "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
     },
     {
+      name: 'GET /practice/export.md (everything practised, the follow-ups and the marks in it)',
+      init: { headers: ORIGIN },
+      expect: async (res) => {
+        const text = res.status === 200 ? await res.text() : '';
+        return text.startsWith('# Interview practice') && text.includes('To change: Say why you chose that column') && text.includes('## One question');
+      },
+    },
+    {
       name: 'POST /practice/voice (the choice kept)',
       init: json({ voice: 'online', speed: 'slower' }),
       expect: async (res) => {
@@ -968,6 +976,17 @@ async function main(): Promise<void> {
       expect: (res) => res.status === 400,
     },
     {
+      // ADR 0074: from the menu, for the job picked there.
+      name: 'POST /practice (a round for the job picked)',
+      init: form({ jobId: String(f.jobId), round: 'recruiter', minutes: '5' }),
+      expect: (res) => res.status === 303 && /^\/practice\/\d+$/.test(res.headers.get('location') ?? ''),
+    },
+    {
+      name: 'POST /practice with no such job (refused)',
+      init: form({ jobId: '999999', round: 'recruiter', minutes: '5' }),
+      expect: (res) => res.status === 404,
+    },
+    {
       name: 'POST /career/notes with no text (refused, nothing stored)',
       init: form({ jobId: String(f.jobId), title: 'Empty', text: '  ' }),
       expect: async (res) => res.status === 303 && flashOf(res).includes('not saved') && (await prisma.careerNote.count({ where: { title: 'Empty' } })) === 0,
@@ -1036,6 +1055,7 @@ async function main(): Promise<void> {
     '/practice/speech/state',
     '/practice/speech/files/..%2f..%2fdb.json',
     '/static/practice-ears-worker.mjs',
+    '/practice/export.md',
     '/practice/voice',
     '/practice/voice',
     '/practice/voice/remove',
@@ -1049,6 +1069,8 @@ async function main(): Promise<void> {
     `/practice/${f.roundId}`,
     `/jobs/${f.jobId}/practice`,
     `/jobs/${f.jobId}/practice`,
+    '/practice',
+    '/practice',
     '/career/notes',
   ];
   for (const [i, p] of posts.entries()) {

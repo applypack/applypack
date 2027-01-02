@@ -135,6 +135,8 @@ const PARTS: Record<PartKey, Part> = {
   },
 };
 
+export const partName = (key: PartKey): string => PARTS[key].name;
+
 const PARTS_OF: Record<QuestionKind, readonly PartKey[]> = {
   behavioral: ['episode', 'own_part', 'result', 'answers_question'],
   technical: ['correct', 'mechanism', 'tradeoffs', 'own_work'],

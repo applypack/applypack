@@ -228,7 +228,7 @@ instead when the schedule is empty and `TZ` reads UTC
 | `mm * * * *` | fetch              | full fetch + filter + classify + alert — gated by the user's schedule; held alerts and the France Travail check run first, even while paused |
 | `0 * * * *` | digest             | Recap of the NEW / ALERTED jobs stored since the last recap, to every active target; only on the digest hours |
 | `0 * * * *` | stale-applications | Nudge for jobs in the Applied column for more than 14 days with no recruiter contact; only on the first digest hour of the day |
-| `0 3 * * 0` | cleanup            | Delete DISMISSED jobs older than 30 days (never one with a pipeline stage or a screening on it), keeping each one's source and id for 180 days from when it was found so the tick does not score it again (`dismissed_posting`, #474), screenings past `retainUntil`, finished run rows older than 90 days and AI ledger rows older than 400 days |
+| `0 3 * * 0` | cleanup            | Delete DISMISSED jobs older than 30 days (never one with a pipeline stage, a screening or a practice answer on it), keeping each one's source and id for 180 days from when it was found so the tick does not score it again (`dismissed_posting`, #474), screenings past `retainUntil`, finished run rows older than 90 days and AI ledger rows older than 400 days |
 | `mm 4 * * 0` | discovery         | Re-probe the pending Greenhouse, Lever and Ashby CompanyCandidates |
 | `mm 6 1 * *` | hn-hiring         | Pull latest HN Who-is-hiring + extract candidates |
 | `* * * * *`  | pack               | Prepare the queued application packs one at a time and send one message for the finished ones (ADR 0063); a beat with nothing queued and no message owed writes no run row |
@@ -1230,6 +1230,11 @@ shown to a browser that can hear: this computer's, a natural one (Ollama's
   `GET /practice/voice/state` says where it stands.
 - `GET /practice/:sid/voice` is the line the round stands at, as WAV, or 404
   when the voice did not answer; the page then uses the computer's.
+
+**The Practice page** (`/practice`, ADR 0074) starts a round for one of forty
+jobs, lists the latest twenty rounds, and holds **Download everything**
+(`GET /practice/export.md`) and **Delete everything** (`POST
+/practice/delete`: every round and every practice answer).
 
 ## Link safety (ADR 0068, 0069)
 

@@ -31,45 +31,62 @@ export const RoundsCard: FC<RoundsProps> = ({ jobId, rounds, suggested, ownQuest
     <Hint class="mb-3">{t(ownQuestions ? 'round.intro.own' : 'round.intro.stock')}</Hint>
     <form method="post" action={`/jobs/${jobId}/practice`} class="space-y-2">
       <div class="flex flex-wrap items-end gap-3">
-        <label class="block min-w-0">
-          <span class="block text-label text-ink">{t('round.kind')}</span>
-          <Select name="round" class="mt-1.5">
-            {ROUNDS.map((round) => (
-              <option value={round} selected={round === suggested}>
-                {t(ROUND_LABEL[round])}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label class="block">
-          <span class="block text-label text-ink">{t('round.length')}</span>
-          <Select name="minutes" class="mt-1.5">
-            {ROUND_MINUTES.map((minutes) => (
-              <option value={minutes} selected={minutes === DEFAULT_MINUTES}>
-                {t('round.minutes', { n: minutes })}
-              </option>
-            ))}
-          </Select>
-        </label>
+        <RoundFields suggested={suggested} />
         <Button variant="violet">{t('round.start')}</Button>
       </div>
       <Hint>{privacy ? [t('round.cost'), costHint, privacy].filter(Boolean).join(' ') : t('round.noEngine')}</Hint>
     </form>
     {rounds.length > 0 && (
-      <ul class="mt-4 divide-y divide-line border-t border-line">
-        {rounds.map((round) => (
-          <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
-            <a href={`/practice/${round.id}`} class="font-medium text-accent-strong hover:underline">
-              {t(ROUND_LABEL[round.round])}
-            </a>
-            <span class="text-meta text-ink-faint">
-              {round.endedAt ? t('round.answered', { n: round.answers.length, of: round.questions.length }) : t('round.unfinished')} · <When at={round.createdAt} />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <RoundList rounds={rounds} class="mt-4 border-t border-line" />
     )}
   </Card>
+);
+
+/** Which kind, and how long. */
+export const RoundFields: FC<{ suggested: Round }> = ({ suggested }) => (
+  <>
+    <label class="block min-w-0">
+      <span class="block text-label text-ink">{t('round.kind')}</span>
+      <Select name="round" class="mt-1.5">
+        {ROUNDS.map((round) => (
+          <option value={round} selected={round === suggested}>
+            {t(ROUND_LABEL[round])}
+          </option>
+        ))}
+      </Select>
+    </label>
+    <label class="block">
+      <span class="block text-label text-ink">{t('round.length')}</span>
+      <Select name="minutes" class="mt-1.5">
+        {ROUND_MINUTES.map((minutes) => (
+          <option value={minutes} selected={minutes === DEFAULT_MINUTES}>
+            {t('round.minutes', { n: minutes })}
+          </option>
+        ))}
+      </Select>
+    </label>
+  </>
+);
+
+/** Rounds to go on with or to read; `job` names the job where a list holds several. */
+export const RoundList: FC<{ rounds: readonly (StoredRound & { jobName?: string })[]; class?: string }> = ({ rounds, class: className = '' }) => (
+  <ul class={`divide-y divide-line ${className}`}>
+    {rounds.map((round) => (
+      <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
+        <a href={`/practice/${round.id}`} class="font-medium text-accent-strong hover:underline">
+          {t(ROUND_LABEL[round.round])}
+        </a>
+        {round.jobName && (
+          <span translate="no" class="min-w-0 break-words text-ink">
+            {round.jobName}
+          </span>
+        )}
+        <span class="text-meta text-ink-faint">
+          {round.endedAt ? t('round.answered', { n: round.answers.length, of: round.questions.length }) : t('round.unfinished')} · <When at={round.createdAt} />
+        </span>
+      </li>
+    ))}
+  </ul>
 );
 
 export const roundLength = (seconds: number): string => t('round.lasted', { n: Math.max(1, Math.round(seconds / 60)) });

@@ -87,6 +87,7 @@ gets a dated addendum at the end of the ADR.
 - [0071 — A spoken answer is heard by a model in the person's own browser](./0071-a-spoken-answer-is-heard-in-the-browser.md)
 - [0072 — A practice round asks prepared questions and follows up by counting](./0072-a-practice-round-is-held-without-a-plan-call.md)
 - [0073 — The interviewer's voice is the best one already on the computer](./0073-the-interviewers-voice-is-picked-from-what-is-here.md)
+- [0074 — Practice has a page of its own, and one way to take it away](./0074-practice-has-a-page-of-its-own.md)
 
 ## When to write a new one
 

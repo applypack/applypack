@@ -30,7 +30,7 @@ export const PracticeCallPage: FC<{
   privacy: string;
   flash?: FlashMessage | null;
 }> = ({ round, jobTitle, asked, speech, terms, voice, privacy, flash }) => (
-  <Layout title={t('round.pageTitle', { round: t(ROUND_LABEL[round.round]) })} active="jobs">
+  <Layout title={t('round.pageTitle', { round: t(ROUND_LABEL[round.round]) })} active="practice">
     <PageHeader title={t(ROUND_LABEL[round.round])} back={{ href: jobHref(round.jobId, 'interview'), label: jobTitle, labelIsData: true }}>
       {t('round.withAi')}
     </PageHeader>
