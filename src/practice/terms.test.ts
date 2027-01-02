@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { speechTerms } from './terms';
+import { learnedTerms, speechTerms } from './terms';
 
-const NONE = { question: '', points: [], keywords: [], skills: [] };
+const NONE = { question: '', points: [], learned: [], keywords: [], skills: [] };
 
 test('the question and its points give their names first, then their long words, never the short ones', () => {
   const terms = speechTerms({
@@ -22,4 +22,13 @@ test('the list stays inside what the model reads, and a whole phrase is no term'
   const terms = speechTerms({ ...NONE, keywords: ['x'.repeat(41), ...many] });
   assert.ok(terms.length <= 60 && terms.join(', ').length <= 500);
   assert.equal(terms[0], 'term0');
+});
+
+test('a name the person put right is expected from then on, and a plain word is not', () => {
+  const learned = learnedTerms([
+    { heard: 'We moved from larval to coffee. It was slow.', answer: 'We moved from Laravel to Kafka. It was slower.' },
+    { heard: 'I used Redis.', answer: 'I used Redis, then Kafka.' },
+  ]);
+  assert.deepEqual(learned, ['Laravel', 'Kafka']);
+  assert.deepEqual(speechTerms({ ...NONE, question: 'Why did you choose Postgres?', learned }), ['Postgres', 'Laravel', 'Kafka']);
 });

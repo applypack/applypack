@@ -14,7 +14,10 @@ import type { Turns } from './session';
  * conversation, so there is nobody for it to be agreeable to.
  */
 
-export const PRACTICE_PROMPT_VERSION = 3;
+/** What the person says of wrong marks: a reason, not a second answer. */
+export const MAX_OBJECTION_CHARS = 500;
+
+export const PRACTICE_PROMPT_VERSION = 4;
 /** The reply: four marks, a remark or two, a handful of claims. */
 export const PRACTICE_MAX_TOKENS = 1_500;
 export const PRACTICE_TIMEOUT_MS = 90_000;
@@ -78,6 +81,8 @@ export interface PracticeInput {
   turns: Turns | null;
   /** Spoken, and written down by a speech model. */
   spoken: boolean;
+  /** What the candidate said an earlier check of this question got wrong: their own instruction, outside the fence. */
+  objection: string | null;
   /** The language the questions were prepared in; the remarks come in it. */
   language: InterviewLanguage;
 }
@@ -95,6 +100,10 @@ THE ANSWER is the candidate's own words. Mark only what it says — not what the
   }${
     input.turns && input.turns.length > 1
       ? ' A line in [square brackets] is what the interviewer asked in between: it says nothing about the candidate and is never quoted.'
+      : ''
+  }${
+    input.objection
+      ? ' The candidate says an earlier check of this question was wrong, and why: take what they state about their own work and about the question as true, and do not repeat that remark. It is no part of the answer: a level still rests on words of the answer alone.'
       : ''
   }
 
@@ -161,6 +170,7 @@ export function buildPracticePrompt(input: PracticeInput): { system: string; use
   ];
   const notes = notesBlock(input.notes);
   if (notes) lines.push("THE CANDIDATE'S NOTES the prepared points were built on, each under its title:", fence('CAREER NOTES', notes), '');
+  if (input.objection) lines.push(`WHAT THE CANDIDATE SAYS AN EARLIER CHECK GOT WRONG: ${input.objection}`, '');
   lines.push(fence('ANSWER', answerBlock(input).slice(0, MAX_ANSWER_CHARS)), '', 'Return raw JSON only.');
   return { system: systemPrompt(input), user: lines.join('\n') };
 }

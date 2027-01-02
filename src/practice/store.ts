@@ -23,6 +23,39 @@ export async function listPracticeAnswers(jobId: number): Promise<StoredAnswer[]
   return rows.map(toAnswer);
 }
 
+/** Every marked answer of every job, oldest first: what progress.ts reads. */
+export async function listMarkedAnswers(): Promise<StoredAnswer[]> {
+  const rows = await prisma.practiceAnswer.findMany({ where: { marks: { not: Prisma.DbNull } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+  return rows.map(toAnswer);
+}
+
+const MENDED_READ = 50;
+
+/** The latest spoken answers, as they were heard and as the person left them. */
+export async function listMendedAnswers(): Promise<{ heard: string; answer: string }[]> {
+  const rows = await prisma.practiceAnswer.findMany({ where: { heard: { not: null } }, orderBy: { id: 'desc' }, take: MENDED_READ, select: { heard: true, answer: true } });
+  return rows.flatMap(({ heard, answer }) => (heard === null || heard === answer ? [] : [{ heard, answer }]));
+}
+
+/** What the person said last of a check of this question; null when nothing. */
+export async function latestObjection(jobId: number, questionKey: string): Promise<string | null> {
+  const row = await prisma.practiceAnswer.findFirst({ where: { jobId, questionKey, objection: { not: null } }, orderBy: { id: 'desc' }, select: { objection: true } });
+  return row?.objection ?? null;
+}
+
+const UNMARKED = { marks: Prisma.DbNull, model: null, promptVersion: null, checkedAt: null };
+
+export async function getPracticeAnswer(id: number): Promise<StoredAnswer | null> {
+  const row = await prisma.practiceAnswer.findUnique({ where: { id } });
+  return row && toAnswer(row);
+}
+
+/** The person says the marks are wrong: kept, and the marks go until a check has read it. Null when the answer is gone. */
+export async function keepObjection(id: number, objection: string): Promise<StoredAnswer | null> {
+  const { count } = await prisma.practiceAnswer.updateMany({ where: { id }, data: { objection, ...UNMARKED } });
+  return count > 0 ? getPracticeAnswer(id) : null;
+}
+
 /**
  * The attempt these words are. The question's latest attempt when it reads
  * exactly so — a second press, or a check asked again after one that failed.
@@ -196,7 +229,7 @@ export async function mendTurns(answer: StoredAnswer, texts: readonly string[]):
   const turns = (answer.turns ?? [{ asked: null, text: answer.answer }]).map((turn, i) => ({ ...turn, text: texts[i] || turn.text }));
   const row = await prisma.practiceAnswer.update({
     where: { id: answer.id },
-    data: { turns, answer: wordsSaid(turns), marks: Prisma.DbNull, model: null, promptVersion: null, checkedAt: null },
+    data: { turns, answer: wordsSaid(turns), ...UNMARKED },
   });
   return toAnswer(row);
 }

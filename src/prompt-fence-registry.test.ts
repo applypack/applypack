@@ -337,6 +337,7 @@ const CASES: Record<string, Case> = {
         answer: 'ANSWER-NEEDLE',
         turns: null,
         spoken: true,
+        objection: null,
         language: { code: 'uk', name: 'Українська', english: 'Ukrainian' },
       }),
     fenced: [

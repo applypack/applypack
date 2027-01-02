@@ -9,9 +9,10 @@ import { getInterviewPrep } from '../../interview/store';
 import { readSpans } from '../../practice/delivery';
 import { sayNaturally } from '../../practice/natural-voice';
 import { MIN_ANSWER_WORDS } from '../../practice/prompts';
+import { skillsOf, warmUp } from '../../practice/progress';
 import { isRound, planRound, roundMinutes, suggestRound } from '../../practice/rounds';
 import { readTurns } from '../../practice/session';
-import { answerTo, deleteRound, endRound, getRound, keepTurn, listPracticeAnswers, listRounds, mendTurns, roundAsks, startRound, type StoredAnswer, type StoredRound } from '../../practice/store';
+import { answerTo, deleteRound, endRound, getRound, keepTurn, listMarkedAnswers, listPracticeAnswers, listRounds, mendTurns, roundAsks, startRound, type StoredAnswer, type StoredRound } from '../../practice/store';
 import { questionKeyOf } from '../../practice/view';
 import { countWords } from '../../resume/prompts';
 import { toStringArray } from '../../text-utils';
@@ -47,7 +48,10 @@ async function begin(c: Context, jobId: number, back: string): Promise<Response>
   if (!job) return c.text(t('http.notFound'), 404);
   // Questions prepared in another language are not read out by an English voice.
   const prepared = prep?.language === SPOKEN_LANGUAGE ? readQuestions(prep.questions) : [];
-  const questions = planRound(round, minutes, prepared, new Set(answers.map((a) => a.questionKey)));
+  const marked = round === 'warmup' ? await listMarkedAnswers() : [];
+  const questions = round === 'warmup' ? warmUp(skillsOf(marked), marked) : planRound(round, minutes, prepared, new Set(answers.map((a) => a.questionKey)));
+  // Everything practised was deleted since the page was drawn.
+  if (questions.length === 0) return c.redirect(back, 303);
   const id = await once(`practice-round:${jobId}`, () => startRound({ jobId, round, minutes, language: SPOKEN_LANGUAGE, questions }), () => null);
   return c.redirect(id === null ? back : `/practice/${id}`, 303);
 }

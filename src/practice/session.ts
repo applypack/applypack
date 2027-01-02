@@ -46,6 +46,7 @@ const GREETING: Record<Round, string> = {
   recruiter: 'Hello, and thanks for making the time. I will ask a few questions about you and this role.',
   behavioral: 'Hello, and thanks for making the time. I would like to hear about your past work, one situation at a time.',
   technical: 'Hello, and thanks for making the time. I will ask how you work and why you do it that way.',
+  warmup: 'Hello. Let us warm up with three questions.',
 };
 const BRIDGES = ['Thank you.', 'All right. Next question.', 'Okay, thank you.'];
 const CLOSING = 'That is all from my side. Thank you for your time.';

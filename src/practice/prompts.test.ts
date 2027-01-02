@@ -8,6 +8,7 @@ const INPUT: PracticeInput = {
   answer: 'In my last project I moved billing to Stripe and cut deploy time.',
   turns: null,
   spoken: false,
+  objection: null,
   language: { code: 'uk', name: 'Українська', english: 'Ukrainian' },
 };
 

@@ -5,7 +5,8 @@ import { companyForPage } from '../../employer';
 import { t } from '../../i18n/t';
 import { withLocale } from '../../i18n/locale';
 import { isRound } from '../../practice/rounds';
-import { deleteAllPractice, listRecentRounds, listSingleAnswers, type JobName } from '../../practice/store';
+import { habitsOf, skillsOf } from '../../practice/progress';
+import { deleteAllPractice, listMarkedAnswers, listRecentRounds, listSingleAnswers, type JobName } from '../../practice/store';
 import { dayIn } from '../../zoned-day';
 import { spendHint } from '../cost-hint';
 import { displayZone } from '../display-zone';
@@ -60,9 +61,9 @@ async function loadJobs(): Promise<PracticeJob[]> {
 practiceHomeRoute.get('/practice', async (c) => {
   const flash = parseFlashCookie(c.req.header('cookie'));
   c.header('Set-Cookie', clearFlashCookie());
-  const [jobs, rounds, single, costHint, privacy] = await Promise.all([loadJobs(), listRecentRounds(ROUNDS_SHOWN), prisma.practiceAnswer.count({ where: { sessionId: null } }), spendHint('practice-review'), answerPrivacy()]);
+  const [jobs, marked, rounds, single, costHint, privacy] = await Promise.all([loadJobs(), listMarkedAnswers(), listRecentRounds(ROUNDS_SHOWN), prisma.practiceAnswer.count({ where: { sessionId: null } }), spendHint('practice-review'), answerPrivacy()]);
   return c.html(
-    <PracticeHomePage jobs={jobs} rounds={rounds.map((round) => ({ ...round, jobName: nameOf(round.job) }))} anything={rounds.length > 0 || single > 0} costHint={costHint} privacy={privacy} flash={flash} />,
+    <PracticeHomePage jobs={jobs} habits={habitsOf(skillsOf(marked))} rounds={rounds.map((round) => ({ ...round, jobName: nameOf(round.job) }))} anything={rounds.length > 0 || single > 0} costHint={costHint} privacy={privacy} flash={flash} />,
   );
 });
 

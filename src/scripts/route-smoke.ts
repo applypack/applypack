@@ -176,6 +176,8 @@ interface Fixtures {
   /** TASKS N8: a watched careers page drawn in the browser, for the paste box. */
   browserPageId: number;
   doomedAnswerId: number;
+  /** A marked answer given on the job's page. */
+  practiceAnswerId: number;
   /** ADR 0072: a round that is over, one still being held, and one nothing was said in. */
   roundId: number;
   openRoundId: number;
@@ -334,6 +336,7 @@ async function fixtures(): Promise<Fixtures> {
     applicantId: applicant.id,
     browserPageId: browserPage.id,
     doomedAnswerId: doomed.id,
+    practiceAnswerId: checked.id,
     ...(await rounds(job.job.id)),
   };
 }
@@ -888,6 +891,11 @@ async function main(): Promise<void> {
       expect: (res) => res.status === 200 && res.headers.get('content-security-policy') === "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
     },
     {
+      name: 'POST /practice/answers/:id/objection with no engine (refused, and the marks stay)',
+      init: form({ objection: 'There is no number in this story.' }),
+      expect: async (res) => res.status === 303 && (await prisma.practiceAnswer.count({ where: { id: f.practiceAnswerId, objection: null, checkedAt: { not: null } } })) === 1,
+    },
+    {
       name: 'GET /practice/export.md (everything practised, the follow-ups and the marks in it)',
       init: { headers: ORIGIN },
       expect: async (res) => {
@@ -982,6 +990,12 @@ async function main(): Promise<void> {
       expect: (res) => res.status === 303 && /^\/practice\/\d+$/.test(res.headers.get('location') ?? ''),
     },
     {
+      // ADR 0075: what the marked answers call for, with no kind or length picked.
+      name: 'POST /practice (a warm-up from the answers so far)',
+      init: form({ jobId: String(f.jobId), round: 'warmup' }),
+      expect: (res) => res.status === 303 && /^\/practice\/\d+$/.test(res.headers.get('location') ?? ''),
+    },
+    {
       name: 'POST /practice with no such job (refused)',
       init: form({ jobId: '999999', round: 'recruiter', minutes: '5' }),
       expect: (res) => res.status === 404,
@@ -1055,6 +1069,7 @@ async function main(): Promise<void> {
     '/practice/speech/state',
     '/practice/speech/files/..%2f..%2fdb.json',
     '/static/practice-ears-worker.mjs',
+    `/practice/answers/${f.practiceAnswerId}/objection`,
     '/practice/export.md',
     '/practice/voice',
     '/practice/voice',
@@ -1069,6 +1084,7 @@ async function main(): Promise<void> {
     `/practice/${f.roundId}`,
     `/jobs/${f.jobId}/practice`,
     `/jobs/${f.jobId}/practice`,
+    '/practice',
     '/practice',
     '/practice',
     '/career/notes',

@@ -6,12 +6,13 @@ import { DEFAULT_INTERVIEW_LANGUAGE, interviewLanguage, type InterviewLanguage }
 import { readQuestions, type PrepQuestion } from '../../interview/prompts';
 import { getInterviewPrep } from '../../interview/store';
 import { logger } from '../../logger';
-import { MAX_ANSWER_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
+import { MAX_ANSWER_CHARS, MAX_OBJECTION_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
 import { checkPracticeAnswer } from '../../practice/review';
 import { readSpans } from '../../practice/delivery';
 import { speechState } from '../../practice/speech-store';
-import { deletePracticeAnswer, keepPracticeAnswer, listPracticeAnswers, type StoredAnswer } from '../../practice/store';
-import { speechTerms } from '../../practice/terms';
+import { deletePracticeAnswer, getPracticeAnswer, getRound, keepObjection, keepPracticeAnswer, listMendedAnswers, listPracticeAnswers, type StoredAnswer } from '../../practice/store';
+import { learnedTerms, speechTerms } from '../../practice/terms';
+import { bareQuestion } from '../../practice/rounds';
 import { groupAttempts, questionKeyOf } from '../../practice/view';
 import { countWords, readKeywords } from '../../resume/prompts';
 import { effectiveKeywords } from '../../resume/keyword-overrides';
@@ -115,6 +116,26 @@ practiceRoute.post('/jobs/:id/interview/answers/:answerId/delete', async (c) => 
   return flashRedirect(backTo(id, form.question), 'ok', t('practice.flash.deleted'));
 });
 
+/** The person says the marks are wrong and why: kept, and the answer is checked again with it in sight. */
+practiceRoute.post('/practice/answers/:id/objection', async (c) => {
+  const id = idParam(c.req.param('id'));
+  if (!Number.isFinite(id)) return c.text(t('http.badId'), 400);
+  const form = await c.req.parseBody();
+  const objection = answerOf(form.objection).slice(0, MAX_OBJECTION_CHARS);
+  if (!objection) return c.text(t('http.noChoice'), 400);
+  const answer = await getPracticeAnswer(id);
+  if (!answer) return c.text(t('http.notFound'), 404);
+  const back = answer.sessionId === null ? backTo(answer.jobId, answer.questionKey) : `/practice/${answer.sessionId}#a-${id}`;
+  if (checkState(id) === 'checking') return c.redirect(back, 303);
+  // The marks go at the press: not for a check nobody can make.
+  if (!(await answeringEngine('practice-review'))) return flashRedirect(back, 'err', t('practice.objection.noEngine'));
+  const [round, prep, job] = await Promise.all([answer.sessionId === null ? null : getRound(answer.sessionId), getInterviewPrep(answer.jobId), prisma.job.findUnique({ where: { id: answer.jobId }, select: { description: true } })]);
+  const question = [...(round?.questions ?? []), ...readQuestions(prep?.questions)].find((q) => questionKeyOf(q.question) === answer.questionKey) ?? bareQuestion(answer);
+  const kept = await keepObjection(id, objection);
+  if (kept && job) beginCheck(kept, question, interviewLanguage(answer.language) ?? interviewLanguage(DEFAULT_INTERVIEW_LANGUAGE)!, job.description);
+  return c.redirect(back, 303);
+});
+
 /** The one language the speech model was measured in (ADR 0071). */
 export const SPOKEN_LANGUAGE = 'en';
 
@@ -125,10 +146,11 @@ export const SPOKEN_LANGUAGE = 'en';
  */
 export async function loadSpeaking(jobId: number, questions: readonly PrepQuestion[], language: string | null, beside: readonly string[] = []): Promise<PracticeProps['speaking']> {
   if (language !== SPOKEN_LANGUAGE || questions.length === 0) return null;
-  const [state, matches, resumes] = await Promise.all([speechState(), listMatchesForJob(jobId), listResumes()]);
+  const [state, matches, resumes, mended] = await Promise.all([speechState(), listMatchesForJob(jobId), listResumes(), listMendedAnswers()]);
+  const learned = learnedTerms(mended);
   const keywords = effectiveKeywords(readKeywords(matches[0]?.keywords)).map((k) => k.term);
   const skills = resumes.flatMap((r) => r.skills);
-  return { state, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: [...q.answer, ...beside], keywords, skills })])) };
+  return { state, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: [...q.answer, ...beside], learned, keywords, skills })])) };
 }
 
 /** Where the words of an answer go when it is checked: said before the press, not after. Empty while no engine is available. */

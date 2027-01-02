@@ -24,12 +24,13 @@ test('a round and a single answer, with what was asked again and the marks, and 
               claims: [{ said: 'It was the index', verdict: 'check', why: 'Nothing shows it.' }],
               unbacked: ['200'],
             },
+            objection: 'It was a spike.',
             createdAt: at,
           },
         ],
       },
     ],
-    [{ job: 'Engineer at Acme', question: 'Why us?', answer: 'The product.', turns: null, marks: null, createdAt: at }],
+    [{ job: 'Engineer at Acme', question: 'Why us?', answer: 'The product.', turns: null, marks: null, objection: null, createdAt: at }],
     'UTC',
     at,
   );
@@ -39,5 +40,6 @@ test('a round and a single answer, with what was asked again and the marks, and 
   assert.match(md, /- One real episode: solid\. One release\.\n  > It broke\n/);
   assert.match(md, /- You stated "It was the index": check\. Nothing shows it\.\n- Left out of the prepared points: The rollback plan\n- Not in the history or resume: 200\n/);
   assert.ok(!md.includes('The result:'));
+  assert.match(md, /\nYou said of a check of it: It was a spike\.\n/);
   assert.match(md, /## One question — Engineer at Acme, 2027-01-02\n\n### Why us\?\n\n> The product\.\n$/);
 });

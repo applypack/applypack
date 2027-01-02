@@ -33,6 +33,8 @@ export interface Attempt {
   turns: Turns | null;
   /** Null until a check has answered. */
   marks: AnswerMarks | null;
+  /** What the person said an earlier check of it got wrong. */
+  objection: string | null;
   createdAt: Date;
 }
 
