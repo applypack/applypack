@@ -1197,6 +1197,29 @@ elsewhere one line says why not.
   `APPLYPACK_SPEECH_DIR`. Settings → General → **Speech model** removes them
   (the row is there only when there is something to remove).
 
+### Practice rounds (ADR 0072)
+
+The card **Practise with an interviewer** stands on the Interview tab: above
+the preparation once there is one, under it before that.
+
+- **Start practising** (`POST /jobs/:id/practice`, `round` + `minutes`)
+  stores a `practice_session` with its questions and opens `/practice/:sid`.
+  No AI call. English only.
+- **Start and answer out loud** (a browser that can run the speech model) or
+  **Start and type my answers**. Each answer goes to `POST
+  /practice/:sid/turns` with its place (`topic`, `turn`); the reply is the
+  next line, the question on the page and that place. A repeated send is
+  stored once.
+- An answer with at least 25 words is checked when its question is over
+  (`practice-review`, ADR 0070). `topic` past the last question, the time run
+  out at a question's end, or **End the round** ends it; a round with no
+  answer is deleted.
+- The same address is then the report: what to work on (up to three, when
+  more than one answer was marked), then each question, what was said, its
+  follow-ups, its marks, and **This is not what I said**, which mends the
+  words and checks them again. **Check them** appears when answers have no
+  marks. **Delete this round** removes it with its answers.
+
 ## Link safety (ADR 0068, 0069)
 
 A link from outside (a feed's apply link, a verifier's finding, a careers
