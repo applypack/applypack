@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.84.0] — 2027-01-02
+
+### Added
+- **After the real interview, write down what they asked.** One question a
+  line on the job's Interview tab. Your next practice of that kind asks them
+  first, and your other jobs get the ones on past work and the technical ones
+  ([ADR 0077](./docs/adr/0077-questions-from-a-real-interview-are-typed-and-asked-again.md)).
+- The daily recap says once when an interview is ahead and you have not
+  practised for it, if you have practised before.
+
+### Fixed
+- An offer France Travail withdrew was deleted together with your practice
+  answers for it. It is now emptied as the licence asks, and the answers stay.
+
 ## [2.83.0] — 2027-01-02
 
 ### Added

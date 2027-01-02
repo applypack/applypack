@@ -38,6 +38,17 @@ export interface MessageLine {
   link: string | null;
 }
 
+/** A job with an interview ahead and no practice behind it: one line of the daily recap (ADR 0077). */
+export interface InterviewAhead {
+  jobId: number;
+  title: string;
+  companyName: string;
+}
+
+export function interviewAheadLine(job: InterviewAhead, address: string | null): MessageLine {
+  return { text: t('digest.practise', { title: job.title, company: job.companyName }), link: dashboardLink(address, jobHref(job.jobId, 'interview', {}, 'rounds')) };
+}
+
 /** Arrangement words a location string may already carry. */
 const WORKPLACE_WORDS = '\\b(remote|hybrid|on-?site|in-office)\\b';
 

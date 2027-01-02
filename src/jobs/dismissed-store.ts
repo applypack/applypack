@@ -33,6 +33,7 @@ export async function deleteDismissed(cutoff: Date): Promise<number> {
       WHERE "status" = 'DISMISSED' AND "pipelineStage" IS NULL AND "fetchedAt" < (${cutoff}::timestamptz AT TIME ZONE 'UTC')
         AND NOT EXISTS (SELECT 1 FROM "screening" WHERE "screening"."jobId" = "job"."id")
         AND NOT EXISTS (SELECT 1 FROM "practice_answer" WHERE "practice_answer"."jobId" = "job"."id")
+        AND NOT EXISTS (SELECT 1 FROM "real_question" WHERE "real_question"."jobId" = "job"."id")
       RETURNING "companyId", "externalId", "fetchedAt"
     )
     INSERT INTO "dismissed_posting" ("companyId", "externalId", "seenAt")

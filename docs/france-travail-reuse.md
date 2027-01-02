@@ -47,6 +47,8 @@ decisions behind it.
   commune are gone; the title and the user's notes remain. A screening
   (employer mode) keeps its offer's row the same way: its applicants, scores
   and decisions stay, and its own copy of the offer's text is removed too.
+  So does an offer the user practised an interview for, or wrote down
+  interview questions of.
 
 ## Who sees it
 

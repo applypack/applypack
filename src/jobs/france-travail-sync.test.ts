@@ -15,14 +15,16 @@ import {
   unverifiedSince,
 } from './france-travail-sync';
 
+const NOTHING = { screenings: 0, practiceAnswers: 0, realQuestions: 0 };
+
 describe('planSync', () => {
   const stored = [
-    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null, _count: { screenings: 0 } },
-    { id: 2, externalId: 'B', status: JobStatus.ALERTED, pipelineStage: null, _count: { screenings: 0 } },
-    { id: 3, externalId: 'C', status: JobStatus.APPLIED, pipelineStage: null, _count: { screenings: 0 } },
-    { id: 4, externalId: 'D', status: JobStatus.DISMISSED, pipelineStage: 'applied', _count: { screenings: 0 } },
-    { id: 5, externalId: 'E', status: JobStatus.SAVED, pipelineStage: null, _count: { screenings: 0 } },
-    { id: 6, externalId: 'F', status: JobStatus.DISMISSED, pipelineStage: null, _count: { screenings: 0 } },
+    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null, _count: NOTHING },
+    { id: 2, externalId: 'B', status: JobStatus.ALERTED, pipelineStage: null, _count: NOTHING },
+    { id: 3, externalId: 'C', status: JobStatus.APPLIED, pipelineStage: null, _count: NOTHING },
+    { id: 4, externalId: 'D', status: JobStatus.DISMISSED, pipelineStage: 'applied', _count: NOTHING },
+    { id: 5, externalId: 'E', status: JobStatus.SAVED, pipelineStage: null, _count: NOTHING },
+    { id: 6, externalId: 'F', status: JobStatus.DISMISSED, pipelineStage: null, _count: NOTHING },
   ];
 
   it('deletes a withdrawn offer unless it is the user\'s own record, which it anonymises', () => {
@@ -38,8 +40,15 @@ describe('planSync', () => {
   });
 
   it('anonymises an offer a screening stands on, whatever its status (#833)', () => {
-    const screened = { id: 7, externalId: 'G', status: JobStatus.DISMISSED, pipelineStage: null, _count: { screenings: 1 } };
+    const screened = { id: 7, externalId: 'G', status: JobStatus.DISMISSED, pipelineStage: null, _count: { ...NOTHING, screenings: 1 } };
     assert.deepEqual(planSync([screened], new Set(['G'])), [{ action: 'anonymise', id: 7 }]);
+  });
+
+  it('anonymises an offer the person practised for, or wrote down questions of', () => {
+    const job = { id: 8, externalId: 'H', status: JobStatus.NEW, pipelineStage: null };
+    for (const own of [{ practiceAnswers: 1 }, { realQuestions: 1 }]) {
+      assert.deepEqual(planSync([{ ...job, _count: { ...NOTHING, ...own } }], new Set(['H'])), [{ action: 'anonymise', id: 8 }]);
+    }
   });
 
   it('keeps everything the board still lists', () => {
@@ -105,9 +114,9 @@ describe('refreshedOffer', () => {
 
 describe('planExpiry', () => {
   const stored = [
-    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null, _count: { screenings: 0 } },
-    { id: 2, externalId: 'B', status: JobStatus.APPLIED, pipelineStage: null, _count: { screenings: 0 } },
-    { id: 3, externalId: 'C', status: JobStatus.DISMISSED, pipelineStage: 'screening', _count: { screenings: 0 } },
+    { id: 1, externalId: 'A', status: JobStatus.NEW, pipelineStage: null, _count: NOTHING },
+    { id: 2, externalId: 'B', status: JobStatus.APPLIED, pipelineStage: null, _count: NOTHING },
+    { id: 3, externalId: 'C', status: JobStatus.DISMISSED, pipelineStage: 'screening', _count: NOTHING },
   ];
 
   it('withdraws every offer it is given — the deadline decided, not the board', () => {

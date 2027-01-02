@@ -1215,6 +1215,12 @@ the preparation once there is one, under it before that.
   (`practice-review`, ADR 0070). `topic` past the last question, the time run
   out at a question's end, or **End the round** ends it; a round with no
   answer is deleted.
+- **Had the real interview? Write down what they asked** (`POST
+  /jobs/:id/real-questions`, ADR 0077) keeps questions, one a line, in
+  `real_question`. The next round of that kind for the job asks them first;
+  ones on past work and technical ones come up for other jobs too. The daily
+  recap says once that an interview is ahead with nothing practised, to a
+  person who has practised before.
 - The same address is then the report: what to work on (up to three, when
   more than one answer was marked), then each question, what was said, its
   follow-ups, its marks, and **This is not what I said**, which mends the

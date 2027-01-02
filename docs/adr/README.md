@@ -90,6 +90,7 @@ gets a dated addendum at the end of the ADR.
 - [0074 — Practice has a page of its own, and one way to take it away](./0074-practice-has-a-page-of-its-own.md)
 - [0075 — What practice shows about a person is counted from the answers, never stored](./0075-what-practice-shows-is-counted-from-the-answers.md)
 - [0076 — A practice interview can be held in Ukrainian](./0076-a-round-can-be-held-in-ukrainian.md)
+- [0077 — Questions from a real interview are typed in and asked again](./0077-questions-from-a-real-interview-are-typed-and-asked-again.md)
 
 ## When to write a new one
 

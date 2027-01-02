@@ -97,6 +97,14 @@ describe('formatTelegramDigest', () => {
     assert.equal(formatTelegramDigest([], [], 'Daily digest')[0], 'No new matches since the last digest\\.');
   });
 
+  it('names an interview ahead with nothing practised in a line of its own, with the way there', () => {
+    const ahead = [{ jobId: 7, title: 'Backend Engineer', companyName: 'Acme' }];
+    const [only] = formatTelegramDigest([], [], 'Daily digest', 0, 0, 'http://127.0.0.1:4747', ahead);
+    assert.ok(only!.includes('Backend Engineer — Acme'));
+    assert.ok(only!.includes('jobs/7?tab\\=interview\\#rounds'), only);
+    assert.ok(formatTelegramDigest([job], [], 'Daily digest', 0, 0, null, ahead).at(-1)!.includes('not practised'));
+  });
+
   it('writes no Apply line for a job that has no link, in the alert and in the recap (#360)', () => {
     // A posting saved as text or a PDF has no page address, and its alert ended "[Apply →]()".
     for (const url of ['', '   ', 'N/A', 'javascript:alert(1)']) {
