@@ -55,8 +55,8 @@ async function begin(c: Context, jobId: number, back: string): Promise<Response>
   ]);
   if (!job) return c.text(t('http.notFound'), 404);
   const marked = round === 'warmup' ? await listMarkedAnswers() : [];
-  // A warm-up asks for no language: it goes on in the one practised last.
-  const language = spokenLanguage(form.language) ?? spokenLanguage(marked.at(-1)?.language) ?? 'en';
+  // A warm-up asks for no language: it goes on in the one practised last that can be spoken.
+  const language = spokenLanguage(form.language) ?? marked.map((a) => spokenLanguage(a.language)).filter((l) => l !== null).at(-1) ?? 'en';
   // Questions written in another language are not read out by this one's voice.
   const spoken = <T extends { language: string }>(rows: readonly T[]) => rows.filter((q) => q.language === language);
   const own = ownQuestions(spoken(here), prep && prep.language === language ? readQuestions(prep.questions) : [], spoken(elsewhere));

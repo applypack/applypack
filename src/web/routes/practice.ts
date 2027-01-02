@@ -170,11 +170,13 @@ export async function loadPractice(jobId: number, questions: readonly PrepQuesti
   // An answer of a round nothing has marked is still that round's: its report offers the check.
   const answers = stored.filter((a) => a.sessionId === null || a.marks);
   const checks = new Map(answers.map((a) => [a.id, checkState(a.id)] as const));
+  const groups = groupAttempts(questions, answers);
   return {
     jobId,
-    ...groupAttempts(questions, answers),
+    ...groups,
     checks,
-    busy: [...checks.values()].includes('checking'),
+    // Only a check the tab draws a line for: the poller writes into that line.
+    busy: [...groups.byQuestion.values()].some(([latest]) => latest !== undefined && checks.get(latest.id) === 'checking'),
     speaking,
     open,
     costHint,

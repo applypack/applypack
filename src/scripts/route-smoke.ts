@@ -979,6 +979,30 @@ async function main(): Promise<void> {
       },
     },
     {
+      // ADR 0077: a line each, the same one once, and the next round of that kind opens with them.
+      name: 'POST /jobs/:id/real-questions (kept, a line each)',
+      init: form({ questions: '1. Як ви шукаєте витік пам’яті?\n- Чому не Kafka?\nЧому не Kafka?\n', round: 'technical', language: 'uk' }),
+      expect: async (res) => res.status === 303 && flashOf(res).includes('2 questions saved') && (await prisma.realQuestion.count({ where: { jobId: f.jobId } })) === 2,
+    },
+    {
+      name: 'POST /jobs/:id/practice (what was really asked comes first)',
+      init: form({ round: 'technical', language: 'uk', minutes: '5' }),
+      expect: async (res) => {
+        const round = await getRound(Number(/^\/practice\/(\d+)$/.exec(res.headers.get('location') ?? '')?.[1]));
+        return round?.questions.map((q) => q.question).join('|') === 'Як ви шукаєте витік пам’яті?|Чому не Kafka?';
+      },
+    },
+    {
+      name: 'POST /jobs/:id/real-questions with no question in it (said so)',
+      init: form({ questions: '---', round: 'technical', language: 'uk' }),
+      expect: (res) => res.status === 303 && flashOf(res).includes('No question was found'),
+    },
+    {
+      name: 'POST /jobs/:id/real-questions/:question/delete of another job’s (nothing goes)',
+      init: form({}),
+      expect: async (res) => res.status === 303 && (await prisma.realQuestion.count({ where: { jobId: f.jobId } })) === 2,
+    },
+    {
       name: 'POST /jobs/:id/practice with no such round (refused)',
       init: form({ round: 'nonsense' }),
       expect: (res) => res.status === 400,
@@ -1083,6 +1107,10 @@ async function main(): Promise<void> {
     `/practice/${f.roundId}/state`,
     `/practice/${f.roundId}`,
     `/jobs/${f.jobId}/practice`,
+    `/jobs/${f.jobId}/real-questions`,
+    `/jobs/${f.jobId}/practice`,
+    `/jobs/${f.jobId}/real-questions`,
+    '/jobs/999999/real-questions/1/delete',
     `/jobs/${f.jobId}/practice`,
     '/practice',
     '/practice',
