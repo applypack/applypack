@@ -1,5 +1,6 @@
 import { logger } from '../logger';
 import { prisma } from '../db';
+import { idsFromArgs, missingIds } from '../id-args';
 import { scanResume } from '../resume/scan';
 
 /*
@@ -11,14 +12,15 @@ import { scanResume } from '../resume/scan';
  * Usage: node dist/scripts/rescan-resumes.js [--only <id>]
  */
 
-const only = Number(process.argv[process.argv.indexOf('--only') + 1]);
-
 async function main(): Promise<void> {
+  const only = idsFromArgs(process.argv, '--only');
   const resumes = await prisma.resume.findMany({
-    where: Number.isFinite(only) && only > 0 ? { id: only } : { hidden: false },
+    where: only ? { id: { in: only } } : { hidden: false },
     select: { id: true, name: true, text: true },
     orderBy: { id: 'asc' },
   });
+  const missing = only ? missingIds(only, resumes.map((r) => r.id)) : [];
+  if (missing.length > 0) throw new Error(`No such resume: ${missing.join(', ')}`);
   for (const resume of resumes) {
     const scan = await scanResume(resume);
     logger.info(

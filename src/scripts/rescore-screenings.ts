@@ -1,4 +1,5 @@
 import { prisma } from '../db';
+import { idsFromArgs, missingIds } from '../id-args';
 import { logger } from '../logger';
 import { loadKeywordMatcher } from '../resume/keyword-matcher';
 import { anchorScreenReply } from '../screening/anchor';
@@ -20,9 +21,11 @@ import { listApplicantsWithText, rubricOf, updateVerdictScore } from '../screeni
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const write = args.includes('--write');
-  const only = args.includes('--screening') ? Number(args[args.indexOf('--screening') + 1]) : null;
+  const only = idsFromArgs(args, '--screening');
   const matcher = await loadKeywordMatcher();
-  const screenings = await prisma.screening.findMany({ where: only ? { id: only } : {}, orderBy: { id: 'asc' } });
+  const screenings = await prisma.screening.findMany({ where: only ? { id: { in: only } } : {}, orderBy: { id: 'asc' } });
+  const missing = only ? missingIds(only, screenings.map((s) => s.id)) : [];
+  if (missing.length > 0) throw new Error(`No such screening: ${missing.join(', ')}`);
   let changed = 0;
   for (const s of screenings) {
     const rubric = rubricOf(s);
