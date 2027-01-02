@@ -4624,7 +4624,7 @@
   "practice.story.hint": "Vos propres mots, que vous pouvez modifier. Les réponses préparées pour d’autres offres s’appuieront aussi dessus.",
   "practice.objection.open": "Cette évaluation est fausse",
   "practice.objection.send": "Vérifier de nouveau",
-  "practice.objection.failed": "La réponse n’a pas été revérifiée : aucun moteur d’IA n’a répondu. L’évaluation précédente reste, et ce que vous avez écrit est conservé.",
+  "practice.objection.failed": "La réponse n’a pas été revérifiée : l’IA n’a pas donné de réponse exploitable. L’évaluation précédente reste, et ce que vous avez écrit est conservé.",
   "practice.objection.label": "Sur quoi la vérification s’est-elle trompée ?",
   "practice.objection.hint": "La réponse est vérifiée de nouveau avec un appel à l’IA. Ce que vous écrivez ici est lu aussi à chaque vérification suivante de cette question pour cette offre.",
   "practice.objection.said": "Vous avez dit d’une vérification précédente :",

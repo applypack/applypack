@@ -23,6 +23,7 @@ export async function checkPracticeAnswer(
 ): Promise<boolean> {
   const started = Date.now();
   const [notes, facts, resumes, earlier] = await Promise.all([listCareerNotes(), listFacts(), listResumes(), attempt.objection ? null : latestObjection(attempt.jobId, attempt.questionKey)]);
+  const said = attempt.objection ?? earlier;
   const cited = new Set(question.based_on.filter((name) => name !== FROM_RESUME));
   const ai = await getAiRuntime();
   const answer = await askForJson(
@@ -34,7 +35,8 @@ export async function checkPracticeAnswer(
         answer: attempt.answer,
         turns: attempt.turns,
         spoken: attempt.heard !== null,
-        objection: attempt.objection ? { text: attempt.objection, ofThis: true } : earlier ? { text: earlier, ofThis: false } : null,
+        // Words mended since carry no marks: the check that was wrong read other ones.
+        objection: said ? { text: said, ofThis: attempt.objection !== null && attempt.marks !== null } : null,
         language,
       }),
       maxTokens: PRACTICE_MAX_TOKENS,

@@ -68,3 +68,8 @@ test('questions about the person and about the company are one line of a warm-up
   const answers = [answer(1, 0, 'A?', { result: 0, answers_question: 2 })];
   assert.deepEqual(warmUp(skillsOf(answers), answers).map((q) => q.kind).filter((k) => k === 'behavioral').length, 2);
 });
+
+test('the answer a habit points at is one there is a page to read on', () => {
+  const [skill] = skillsOf([answer(1, 0, 'A?', { result: 0 }, { sessionId: 1 }), answer(2, 1, 'B?', { result: 0 }, { sessionId: 2, open: true })]);
+  assert.deepEqual([skill!.weak, skill!.lastWeak?.id], [2, 1]);
+});
