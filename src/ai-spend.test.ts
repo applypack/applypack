@@ -5,7 +5,6 @@ import {
   budgetAlert,
   budgetAlertText,
   billingHint,
-  chainBillingHint,
   costHintText,
   failureWords,
   featureLabel,
@@ -254,17 +253,6 @@ test('before any call is on record, the hint says what kind of money and no figu
   assert.equal(billingHint('billed'), 'Billed per token on your API key.');
   assert.equal(billingHint('plan'), 'Your plan covers it.');
   assert.equal(billingHint('local'), 'Runs on your local model: free.');
-});
-
-test('chainBillingHint — the first engine that can run, and nothing while none can', () => {
-  const billing = (id: string) => (id === 'anthropic_api' ? 'billed' : id === 'local_api' ? 'local' : 'plan');
-  // A fresh install: the chain holds only its last resort, and its program is not there.
-  assert.equal(chainBillingHint(['claude_code'], () => false, billing), '');
-  assert.equal(chainBillingHint([], () => true, billing), '');
-  assert.equal(chainBillingHint(['claude_code'], () => true, billing), 'Your plan covers it.');
-  // The first engine is not installed, so the call goes to the key behind it — and is billed.
-  assert.equal(chainBillingHint(['claude_code', 'anthropic_api'], (id) => id === 'anthropic_api', billing), 'Billed per token on your API key.');
-  assert.equal(chainBillingHint(['local_api', 'claude_code'], () => true, billing), 'Runs on your local model: free.');
 });
 
 test('the rows by the model that answered: the busiest model first, and inside it the busiest task', () => {

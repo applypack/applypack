@@ -1,7 +1,7 @@
 import { billingFacts, getAiEngineEnv, probeAiProviders } from '../ai-runtime';
 import { resolveAiEngine, type AiProviderId } from '../ai-engine';
 import { recentPackSpends, typicalCost } from '../ai-ledger';
-import { billingHint, chainBillingHint, costHintText, formatUsd, packCostHint } from '../ai-spend';
+import { billingHint, costHintText, formatUsd, packCostHint } from '../ai-spend';
 import { taskOf } from '../ai-tasks';
 import { billingOf, type AiBilling, type AiFeature } from '../ai-usage';
 import { t } from '../i18n/t';
@@ -27,17 +27,26 @@ export async function packSpendHint(): Promise<string> {
 }
 
 /**
- * What kind of money this feature's task spends, with no figure: that of the
- * first engine of its chain the probe finds available — the AI tab's own
- * reading, so the two never disagree. Nothing while no engine is.
+ * The engine that answers this feature's task first: the first of its chain
+ * the probe finds available — the AI tab's own reading, so the two never
+ * disagree — and whose money it spends. Null while no engine is: the chain
+ * names its last resort even when nothing is set up (#559), and a sentence
+ * about an engine under a button none can answer told a new user an AI was
+ * connected.
  */
-async function kindHint(feature: AiFeature): Promise<string> {
+export async function answeringEngine(feature: AiFeature): Promise<{ id: AiProviderId; billing: AiBilling } | null> {
   const [settings, keys] = await Promise.all([getSettings(), getAiKeys()]);
   const chain = resolveAiEngine(settings.aiEngine, getAiEngineEnv(keys, settings.openAiBaseUrl)).chainFor(taskOf(feature));
-  if (chain.length === 0) return '';
+  if (chain.length === 0) return null;
   const statuses = await probeAiProviders(keys);
-  const facts = billingFacts(keys, settings.openAiBaseUrl);
-  return chainBillingHint(chain, (id) => statuses[id].ok, (id) => billingOf(id, facts));
+  const first = chain.find((id) => statuses[id].ok);
+  return first ? { id: first, billing: billingOf(first, billingFacts(keys, settings.openAiBaseUrl)) } : null;
+}
+
+/** What kind of money this feature's task spends, with no figure; nothing while no engine is available. */
+async function kindHint(feature: AiFeature): Promise<string> {
+  const engine = await answeringEngine(feature);
+  return engine ? billingHint(engine.billing) : '';
 }
 
 /**

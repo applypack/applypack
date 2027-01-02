@@ -104,6 +104,7 @@ const AI_FEATURES = [
   'resume-review',
   'cover-letter',
   'interview-prep',
+  'practice-review',
   'job-verify',
   'screening',
   'screening-compare',

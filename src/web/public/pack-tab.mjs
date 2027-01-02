@@ -8,7 +8,7 @@
  * The decisions are pure and tested from src/web/pack-tab.test.ts.
  */
 
-/** How often the state is asked for: the reload's own pace. */
+/** How often a pack's state is asked for: the reload's own pace. */
 const POLL_MS = 8000;
 
 /** Whether one form field holds something the page did not load with. */
@@ -35,8 +35,12 @@ export function nextMove(state, unsaved) {
   return unsaved ? { text: state.wait, reload: false, again: false } : { text: null, reload: true, again: false };
 }
 
-/** Wires the tab: `line` is the element that carries the pack's progress sentence. */
-export function init({ url, line }) {
+/**
+ * Wires the tab: `line` is the element that carries the progress sentence,
+ * `every` how often the state is asked for — the Interview tab watches a
+ * practice answer's check with it, which is done in half a minute.
+ */
+export function init({ url, line, every = POLL_MS }) {
   const fields = () => [...document.querySelectorAll('input, textarea, select')];
   const tick = async () => {
     let state;
@@ -46,7 +50,7 @@ export function init({ url, line }) {
       state = res.status === 404 ? { busy: false, wait: line.textContent } : await res.json();
     } catch {
       // The dashboard is restarting or the network blinked: ask again.
-      setTimeout(tick, POLL_MS);
+      setTimeout(tick, every);
       return;
     }
     const move = nextMove(state, unsavedWork(fields(), document.activeElement));
@@ -55,7 +59,7 @@ export function init({ url, line }) {
       return;
     }
     if (move.text && line.textContent !== move.text) line.textContent = move.text;
-    if (move.again) setTimeout(tick, POLL_MS);
+    if (move.again) setTimeout(tick, every);
   };
-  setTimeout(tick, POLL_MS);
+  setTimeout(tick, every);
 }

@@ -1149,6 +1149,33 @@ in hand. Nothing runs on a visit.
   it. When the posting or the history changes after it was written, the tab
   says so.
 
+### Practice answers (ADR 0070)
+
+Under each prepared question: **Answer this question** opens a text box.
+
+- **Check my answer** (`POST /jobs/:id/interview/answers`): the answer (25
+  words at least, 12 000 characters at most) is stored as an attempt
+  (`practice_answer`) and one AI call (`practice-review`, Resume analysis)
+  marks it. The call reads the question with its prepared points, the notes
+  those points name and the answer. The tab stays where it is and asks
+  `GET /jobs/:id/interview/answers/state` until the check is done; without
+  a script it reloads itself.
+- **The marks**: four parts for the kind of question, each Missing, Partial,
+  Solid or Strong with the words of the answer it rests on; one thing to
+  change; one thing that worked; the prepared points left out; on a
+  technical question the claims stated, each Right, Wrong or "Check this
+  yourself".
+- **Checked in code:** a level with no quote found in the answer reads "Not
+  shown"; "Wrong" needs a prepared point it contradicts; a figure that is
+  in none of the person's material, the question or the posting is marked.
+- **Try again** keeps the earlier attempt and says, part by part, what
+  changed. **Delete this attempt**
+  (`POST /jobs/:id/interview/answers/:answerId/delete`) removes one.
+- The same words sent twice are one attempt, and an answer no check has
+  marked is replaced by the next one. When no engine answers, the answer is
+  kept and the tab says so. Attempts at questions a later
+  preparation dropped are listed at the foot of the card.
+
 ## Link safety (ADR 0068, 0069)
 
 A link from outside (a feed's apply link, a verifier's finding, a careers

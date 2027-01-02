@@ -364,16 +364,17 @@ model Job {
   crossListedOf      Job?    @relation("CrossListing", fields: [crossListedOfJobId], references: [id], onDelete: SetNull)
   crossListings      Job[]   @relation("CrossListing")
 
-  resumeMatches ResumeMatch[]
-  verifications JobVerification[]
-  briefs        PostingBrief[]
-  coverLetters  CoverLetter[]
-  stageEvents   JobStageEvent[]
-  scores        JobScore[]
-  screenings    Screening[]
-  pack          ApplicationPack?
-  interviewPrep InterviewPrep?
-  tailored      TailoredResume?
+  resumeMatches   ResumeMatch[]
+  verifications   JobVerification[]
+  briefs          PostingBrief[]
+  coverLetters    CoverLetter[]
+  stageEvents     JobStageEvent[]
+  scores          JobScore[]
+  screenings      Screening[]
+  pack            ApplicationPack?
+  interviewPrep   InterviewPrep?
+  practiceAnswers PracticeAnswer[]
+  tailored        TailoredResume?
 
   @@unique([companyId, externalId])
   // Postgres does not index the referencing side of a foreign key: without
@@ -964,6 +965,29 @@ model InterviewPrep {
   createdAt     DateTime @default(now())
 
   @@map("interview_prep")
+}
+
+// ADR 0070: one answer the person gave to a prepared interview question, and
+// what a check made of it. Kept per attempt, so a second try stands beside the
+// first; `questionKey` holds an attempt to its question across preparations.
+// `marks` is NULL until a check has answered.
+model PracticeAnswer {
+  id            Int       @id @default(autoincrement())
+  jobId         Int
+  job           Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  questionKey   String
+  question      String    @db.Text
+  kind          String
+  language      String
+  answer        String    @db.Text
+  marks         Json?
+  model         String?
+  promptVersion Int?
+  checkedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([jobId, questionKey])
+  @@map("practice_answer")
 }
 
 // F8 (ADR 0021): one generated cover letter, gated by fact-check.ts before it

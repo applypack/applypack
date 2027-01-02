@@ -70,6 +70,7 @@ const TASK_OF: Record<AiFeature, AiTask | null> = {
   'resume-review': 'analysis',
   'cover-letter': 'letters',
   'interview-prep': 'analysis',
+  'practice-review': 'analysis',
   'job-verify': 'verify',
   screening: 'screening',
   'screening-compare': 'screening',

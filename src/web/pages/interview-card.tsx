@@ -6,7 +6,9 @@ import { formatList, formatNumber } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import { INTERVIEW_LANGUAGES, type InterviewLanguage } from '../../interview/languages';
 import { FROM_RESUME, MAX_NOTE_CHARS, type PrepQuestion, type QuestionKind } from '../../interview/prompts';
+import { questionKeyOf } from '../../practice/view';
 import { ACCEPTED_EXTENSIONS } from '../../resume/resume-text';
+import { EarlierQuestions, PracticeBlock, questionAnchor, type PracticeProps } from './practice-answer';
 import { Badge, Button, Card, CardHeader, ConfirmAction, Empty, FILE_INPUT_CLASS, Hint, Input, Notice, Select, Textarea, When } from '../ui';
 import { MAX_UPLOAD_MB } from '../upload';
 
@@ -31,6 +33,7 @@ export interface InterviewCardProps {
     /** The history or the posting changed after it was written. */
     stale: boolean;
   } | null;
+  practice: PracticeProps;
   notes: CareerNote[];
   /** How many of the notes one preparation reads, newest first. */
   notesRead: number;
@@ -46,7 +49,7 @@ const KIND_LABEL = {
 
 const SUBHEAD = 'text-note font-medium text-ink-muted';
 
-export const InterviewCard: FC<InterviewCardProps> = ({ jobId, resumes, suggestedResumeId, languageCode, prep, notes, notesRead, costHint }) => {
+export const InterviewCard: FC<InterviewCardProps> = ({ jobId, resumes, suggestedResumeId, languageCode, prep, practice, notes, notesRead, costHint }) => {
   const nothingToReadFrom = resumes.length === 0 && notes.length === 0;
   return (
     <div class="space-y-4">
@@ -102,11 +105,13 @@ export const InterviewCard: FC<InterviewCardProps> = ({ jobId, resumes, suggeste
                 {t('interview.stale')}
               </Notice>
             )}
+            <Hint class="mb-3">{t('practice.intro')}</Hint>
             <ol class="space-y-5">
               {prep.questions.map((q, i) => (
-                <Question q={q} index={i + 1} lang={prep.language?.code} />
+                <Question q={q} index={i + 1} lang={prep.language?.code} practice={practice} />
               ))}
             </ol>
+            <EarlierQuestions practice={practice} />
           </div>
         )}
       </Card>
@@ -156,10 +161,11 @@ export const InterviewCard: FC<InterviewCardProps> = ({ jobId, resumes, suggeste
 };
 
 /** One likely question: why it is likely, the points to make, where they come from, what is missing. */
-const Question: FC<{ q: PrepQuestion; index: number; lang: string | undefined }> = ({ q, index, lang }) => {
+const Question: FC<{ q: PrepQuestion; index: number; lang: string | undefined; practice: PracticeProps }> = ({ q, index, lang, practice }) => {
   const sources = q.based_on.map((name) => (name === FROM_RESUME ? t('interview.fromResume') : name));
+  const key = questionKeyOf(q.question);
   return (
-    <li>
+    <li id={questionAnchor(key)} class="scroll-mt-4">
       <div class="flex flex-wrap items-baseline gap-2">
         <span class="font-mono text-meta text-ink-faint">{formatNumber(index)}</span>
         <Badge>{t(KIND_LABEL[q.kind])}</Badge>
@@ -199,6 +205,7 @@ const Question: FC<{ q: PrepQuestion; index: number; lang: string | undefined }>
           {t('interview.unbacked')} <span translate="no">{formatList(q.unbacked)}</span>
         </Notice>
       )}
+      <PracticeBlock practice={practice} questionKey={key} lang={lang} />
     </li>
   );
 };

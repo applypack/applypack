@@ -83,6 +83,7 @@ gets a dated addendum at the end of the ADR.
 - [0067 — Read a bounded window of Cerulean listings](./0067-cerulean-luxury-job-source.md)
 - [0068 — A link that deceives is blocked where links are drawn](./0068-dangerous-links-are-blocked-where-links-are-drawn.md)
 - [0069 — Known phishing hosts are an opt-in download, checked locally](./0069-known-phishing-hosts-are-an-opt-in-download.md)
+- [0070 — A practice answer is marked by a model and held to the person's own words by code](./0070-practice-answers-are-marked-on-the-persons-own-words.md)
 
 ## When to write a new one
 

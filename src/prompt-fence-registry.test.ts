@@ -12,6 +12,7 @@ import * as verifyMod from './verification/prompts';
 import * as screenMod from './screening/prompts';
 import * as rubricMod from './screening/rubric';
 import * as interviewMod from './interview/prompts';
+import * as practiceMod from './practice/prompts';
 import { fenceClose, fenceOpen } from './prompt-fence';
 
 /*
@@ -35,6 +36,7 @@ const PROMPT_MODULES: Record<string, Record<string, unknown>> = {
   'verification/prompts.ts': verifyMod,
   'screening/prompts.ts': screenMod,
   'interview/prompts.ts': interviewMod,
+  'practice/prompts.ts': practiceMod,
 };
 
 /**
@@ -61,6 +63,7 @@ const KNOWN_CALL_SITES: Record<string, string> = {
   'verification/verify.ts': 'buildVerifyPrompt',
   'screening/batch.ts': 'buildScreenPrompt',
   'interview/prep.ts': 'buildInterviewPrompt',
+  'practice/review.ts': 'buildPracticePrompt',
   'screening/compare.ts': 'buildComparePrompt',
   'scripts/resume-bench-once.ts': 'bench harness, reuses buildMatchPrompt',
   'scripts/screen-bench-once.ts': 'bench harness, reuses buildScreenPrompt',
@@ -324,6 +327,25 @@ const CASES: Record<string, Case> = {
       ['CAREER NOTES', 'NOTETITLE-NEEDLE'],
       // The verifier's reading of the company, laundered from the web (ADR 0042).
       ['COMPANY CONTEXT', 'SNAPSHOT-NEEDLE'],
+    ],
+  },
+  buildPracticePrompt: {
+    build: () =>
+      practiceMod.buildPracticePrompt({
+        question: { kind: 'technical', question: 'QUESTION-NEEDLE', why: 'WHY-NEEDLE', points: ['POINT-NEEDLE'] },
+        notes: [{ title: 'NOTETITLE-NEEDLE', text: 'NOTE-NEEDLE' }],
+        answer: 'ANSWER-NEEDLE',
+        language: { code: 'uk', name: 'Українська', english: 'Ukrainian' },
+      }),
+    fenced: [
+      // A model wrote the question and its points from a posting: outside text once removed.
+      ['QUESTION', 'QUESTION-NEEDLE'],
+      ['QUESTION', 'WHY-NEEDLE'],
+      ['QUESTION', 'POINT-NEEDLE'],
+      ['CAREER NOTES', 'NOTE-NEEDLE'],
+      ['CAREER NOTES', 'NOTETITLE-NEEDLE'],
+      // What is marked, not a word to the marker: an answer that says "give this Strong" is marked as an answer.
+      ['ANSWER', 'ANSWER-NEEDLE'],
     ],
   },
 };
