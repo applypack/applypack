@@ -14,6 +14,10 @@ All notable changes to this project are documented here. The format follows
 - The daily recap says once when an interview is ahead and you have not
   practised for it, if you have practised before.
 
+### Fixed
+- An offer France Travail withdrew was deleted together with your practice
+  answers for it. It is now emptied as the licence asks, and the answers stay.
+
 ## [2.83.0] — 2027-01-02
 
 ### Added

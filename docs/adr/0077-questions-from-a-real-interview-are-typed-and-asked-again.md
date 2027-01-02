@@ -22,12 +22,14 @@ Nor did anything say that an interview was ahead and nothing was practised.
    recruiter's stay with their job: most of them name the company.
 3. **Kept until deleted**, one by one (`real_question`). They hold a dismissed
    posting from the monthly clean-up, as practice answers do: the person
-   typed them. **Delete everything** on the Practice page leaves them, as it
+   typed them. An offer France Travail withdraws is emptied instead of
+   deleted when it has either (until now its answers went with it). **Delete everything** on the Practice page leaves them, as it
    leaves the history.
 4. **One line in the daily recap**, once a job: an interview is ahead and
    nothing was practised for it. Only for a person who has practised before,
-   only at a stage between applied and an offer, three jobs at most. No
-   setting: the recap has its own switch.
+   only for a card moved to a stage between applied and an offer in the last
+   14 days, three jobs at most. A card that has stood still for months says
+   nothing about an interview. No setting: the recap has its own switch.
 
 ## Alternatives considered
 

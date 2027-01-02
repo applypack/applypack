@@ -116,17 +116,25 @@ export async function runDigestJob() {
 
 /** How many of them one recap names; the rest wait for the next. */
 const REMIND_MAX = 3;
+/** A card that has not moved for longer than this says nothing about an interview still ahead. */
+const STAGE_FRESH_MS = 14 * 24 * 60 * 60 * 1000;
 
 /**
- * Jobs at an interview stage nobody has practised for, each named once in
- * its life (ADR 0077). Empty for a person who never practised at all: a
+ * Jobs moved to an interview stage lately that nobody has practised for, each
+ * named once in its life (ADR 0077). Empty for a person who never practised at all: a
  * reminder is for something they do. Its own query, since the worker imports
  * nothing of src/practice/.
  */
 async function interviewsNotPractised(): Promise<InterviewAhead[]> {
   if ((await prisma.practiceAnswer.count()) === 0) return [];
   const rows = await prisma.job.findMany({
-    where: { pipelineStage: { not: null, notIn: [...NO_INTERVIEW_STAGES] }, practiceRemindedAt: null, practiceAnswers: { none: {} } },
+    where: {
+      pipelineStage: { not: null, notIn: [...NO_INTERVIEW_STAGES] },
+      stageEvents: { some: { toStage: { not: null, notIn: [...NO_INTERVIEW_STAGES] }, source: { not: 'backfill' }, recordedAt: { gte: new Date(Date.now() - STAGE_FRESH_MS) } } },
+      status: { not: JobStatus.DISMISSED },
+      practiceRemindedAt: null,
+      practiceAnswers: { none: {} },
+    },
     orderBy: { appliedAt: 'desc' },
     take: REMIND_MAX,
     select: { id: true, title: true, employer: true, company: { select: { name: true, atsType: true } } },

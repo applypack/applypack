@@ -248,10 +248,9 @@ export function listRealQuestionsElsewhere(jobId: number): Promise<RealQuestion[
   return prisma.realQuestion.findMany({ where: { jobId: { not: jobId } }, orderBy: { id: 'desc' } });
 }
 
-/** How many of them were new. */
-export async function saveRealQuestions(jobId: number, questions: readonly string[], kind: QuestionKind, language: Spoken): Promise<number> {
-  const { count } = await prisma.realQuestion.createMany({ data: questions.map((question) => ({ jobId, questionKey: questionKeyOf(question), question, kind, language })), skipDuplicates: true });
-  return count;
+/** One written down before stays as it was. */
+export async function saveRealQuestions(jobId: number, questions: readonly string[], kind: QuestionKind, language: Spoken): Promise<void> {
+  await prisma.realQuestion.createMany({ data: questions.map((question) => ({ jobId, questionKey: questionKeyOf(question), question, kind, language })), skipDuplicates: true });
 }
 
 export async function deleteRealQuestion(jobId: number, id: number): Promise<void> {

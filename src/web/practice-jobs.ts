@@ -6,7 +6,6 @@ import { NO_INTERVIEW_STAGES, TERMINAL_KEYS } from './stage-config';
  * interview is coming for, by where it stands on the applications board.
  */
 
-
 export interface PracticeJob {
   id: number;
   /** Title and company, as it is listed. */

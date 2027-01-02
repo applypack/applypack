@@ -27,7 +27,7 @@ import type { NormalizedJob } from '../types';
  *      not to keep showing it and hope.
  *
  * A withdrawn offer is deleted, unless it is the user's own record (applied,
- * saved, moved on the board, or with a screening on it), in which case it
+ * saved, moved on the board, screened, or practised for), in which case it
  * stays with its content anonymised as art. 7 lists: employer, contact,
  * description, offer URL, commune. A screening keeps its applicants, scores
  * and decisions, and loses its copy of the offer's text (#833).
@@ -67,7 +67,7 @@ export interface StoredOffer {
   externalId: string;
   status: JobStatus;
   pipelineStage: string | null;
-  _count: { screenings: number };
+  _count: { screenings: number; practiceAnswers: number; realQuestions: number };
 }
 
 export type SyncPlan = { action: 'delete' | 'anonymise' | 'keep'; id: number }[];
@@ -86,8 +86,9 @@ export function planSync(stored: readonly StoredOffer[], gone: ReadonlySet<strin
     if (!gone.has(job.externalId)) return { action: 'keep', id: job.id };
     // The same line the cleanup job draws: an application's history is the
     // user's, never garbage-collected, and neither are a screening's
-    // applicants — so it is anonymised, not deleted.
-    const own = job.pipelineStage !== null || job.status === JobStatus.APPLIED || job.status === JobStatus.SAVED || job._count.screenings > 0;
+    // applicants or what the person said and wrote down for an interview —
+    // so it is anonymised, not deleted.
+    const own = job.pipelineStage !== null || job.status === JobStatus.APPLIED || job.status === JobStatus.SAVED || Object.values(job._count).some((n) => n > 0);
     return { action: own ? 'anonymise' : 'delete', id: job.id };
   });
 }
@@ -174,11 +175,11 @@ export function unverifiedSince(before: Date): Prisma.JobWhereInput {
 /**
  * `planSync`'s rule again, asked of the row as it is deleted: the plan was
  * made before a minute or more of calls to the board, and an offer saved,
- * applied to or screened meanwhile waits for the next tick, which keeps it.
+ * applied to, screened or practised for meanwhile waits for the next tick, which keeps it.
  */
-const NOT_OWN = { pipelineStage: null, status: { notIn: [JobStatus.APPLIED, JobStatus.SAVED] }, screenings: { none: {} } } satisfies Prisma.JobWhereInput;
+const NOT_OWN = { pipelineStage: null, status: { notIn: [JobStatus.APPLIED, JobStatus.SAVED] }, screenings: { none: {} }, practiceAnswers: { none: {} }, realQuestions: { none: {} } } satisfies Prisma.JobWhereInput;
 
-const OFFER_COLUMNS = { id: true, externalId: true, status: true, pipelineStage: true, _count: { select: { screenings: true } } } as const;
+const OFFER_COLUMNS = { id: true, externalId: true, status: true, pipelineStage: true, _count: { select: { screenings: true, practiceAnswers: true, realQuestions: true } } } as const;
 
 /**
  * The daily mirror. Runs on every tick and does the work that is due, so a
