@@ -49,6 +49,7 @@ import { getPack, markPackSent, type PackRow } from '../../pack/store';
 import { packFact, tailorSeed } from '../../pack/view';
 import { loadPackView } from './pack';
 import { loadInterviewView } from './interview';
+import { questionKeyParam } from './practice';
 import { JobDetailPage } from '../pages/job-detail';
 import { JobNewPage } from '../pages/job-new';
 import { TargetPage } from '../pages/target';
@@ -585,7 +586,7 @@ jobsRoute.get('/jobs/:id', async (c) => {
       ? { matchId: coverMatch.id, resumeName: coverMatch.resume.name }
       : null;
 
-  const interview = await loadInterviewView(job, resumeOptions, suggested?.id ?? null);
+  const interview = await loadInterviewView(job, resumeOptions, suggested?.id ?? null, questionKeyParam(c.req.query('q')));
 
   const flashCookie = parseFlashCookie(c.req.header('cookie'));
   const selectedKeywords = await orderedKeywords(selected, job.description);

@@ -327,6 +327,7 @@ const FEATURE_LABEL = {
   'resume-review': 'spend.feature.resumeReview',
   'cover-letter': 'spend.feature.coverLetter',
   'interview-prep': 'spend.feature.interviewPrep',
+  'practice-review': 'spend.feature.practiceReview',
   'job-verify': 'spend.feature.jobVerify',
   screening: 'spend.feature.screening',
   'screening-compare': 'spend.feature.screeningCompare',
@@ -487,21 +488,6 @@ export function costHintText(typical: { micro: number; billing: AiBilling } | nu
 export function billingHint(billing: AiBilling): string {
   if (billing === 'local') return t('cost.local');
   return t(billing === 'plan' ? 'cost.kind.plan' : 'cost.kind.billed');
-}
-
-/**
- * `billingHint` for a chain: the kind of money of the first engine that can
- * run here. The chain names its last resort even when nothing is set up
- * (#559), and "Your plan covers it" under a button no engine can answer told
- * a new user an AI was connected. With none that can run it says nothing.
- */
-export function chainBillingHint(
-  chain: readonly AiProviderId[],
-  canRun: (id: AiProviderId) => boolean,
-  billingFor: (id: AiProviderId) => AiBilling,
-): string {
-  const first = chain.find(canRun);
-  return first ? billingHint(billingFor(first)) : '';
 }
 
 /** "$0.12 billed · ≈ $0.30 covered by your plan" — the Details row on a posting; null when nothing was recorded for it. */

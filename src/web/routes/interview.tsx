@@ -13,6 +13,7 @@ import { spendHint } from '../cost-hint';
 import { flashRedirect } from '../flash';
 import { once } from '../inflight';
 import { jobHref } from '../job-tabs';
+import { loadPractice } from './practice';
 import type { InterviewCardProps } from '../pages/interview-card';
 import { idParam } from '../params';
 import { runFailure } from '../run-failure';
@@ -130,8 +131,11 @@ export async function loadInterviewView(
   job: { id: number; description: string },
   resumes: { id: number; label: string }[],
   suggestedResumeId: number | null,
+  /** The question whose practice answer stands open, by its key. */
+  openQuestion: string | null = null,
 ): Promise<InterviewCardProps> {
   const [prep, notes, lastLanguage, costHint] = await Promise.all([getInterviewPrep(job.id), listCareerNotes(), lastInterviewLanguage(), spendHint('interview-prep')]);
+  const questions = readQuestions(prep?.questions);
   const language = interviewLanguage(prep?.language ?? lastLanguage) ?? interviewLanguage(DEFAULT_INTERVIEW_LANGUAGE);
   return {
     jobId: job.id,
@@ -140,10 +144,11 @@ export async function loadInterviewView(
     languageCode: language?.code ?? DEFAULT_INTERVIEW_LANGUAGE,
     prep: prep && {
       language: interviewLanguage(prep.language),
-      questions: readQuestions(prep.questions),
+      questions,
       createdAt: prep.createdAt,
       stale: prep.sourceKey !== sourceKeyOf(job.description, notes),
     },
+    practice: await loadPractice(job.id, questions, openQuestion),
     notes,
     notesRead: notesThatFit(notes).length,
     costHint,

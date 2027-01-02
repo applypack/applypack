@@ -1,0 +1,115 @@
+import { Hono } from 'hono';
+import { AI_PROVIDER_LABELS } from '../../ai-engine';
+import { prisma } from '../../db';
+import { t } from '../../i18n/t';
+import { DEFAULT_INTERVIEW_LANGUAGE, interviewLanguage } from '../../interview/languages';
+import { readQuestions, type PrepQuestion } from '../../interview/prompts';
+import { getInterviewPrep } from '../../interview/store';
+import { logger } from '../../logger';
+import { MAX_ANSWER_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
+import { checkPracticeAnswer } from '../../practice/review';
+import { deletePracticeAnswer, keepPracticeAnswer, listPracticeAnswers } from '../../practice/store';
+import { groupAttempts, questionKeyOf } from '../../practice/view';
+import { countWords } from '../../resume/prompts';
+import { clipText, storableText } from '../../text-utils';
+import { answeringEngine, spendHint } from '../cost-hint';
+import { flashRedirect } from '../flash';
+import { jobHref } from '../job-tabs';
+import { questionAnchor, type PracticeProps } from '../pages/practice-answer';
+import { idParam } from '../params';
+import { checkState, forgetCheck, jobChecking, startCheck } from '../practice-checks';
+
+/*
+ * Practice answers on a job's Interview tab (ADR 0070): the person answers a
+ * prepared question, the answer is kept, and one call marks it. Nothing here
+ * runs on a visit — a check is spent on a press.
+ */
+
+export const practiceRoute = new Hono();
+
+const KEY_RE = /^[0-9a-f]{16}$/;
+
+/** A hex key a form or an address names; null for anything else. */
+export function questionKeyParam(v: unknown): string | null {
+  return typeof v === 'string' && KEY_RE.test(v) ? v : null;
+}
+
+/** The tab, open at the question a form was sent from. */
+function backTo(jobId: number, v: unknown): string {
+  const key = questionKeyParam(v);
+  return key ? jobHref(jobId, 'interview', { q: key }, questionAnchor(key)) : jobHref(jobId, 'interview');
+}
+
+/** The answer as it is kept: the textarea's line ends made one kind, nothing a column cannot hold, no more than a check reads. */
+function answerOf(v: unknown): string {
+  return typeof v === 'string' ? clipText(storableText(v.replace(/\r\n?/g, '\n')).trim(), MAX_ANSWER_CHARS) : '';
+}
+
+practiceRoute.post('/jobs/:id/interview/answers', async (c) => {
+  const id = idParam(c.req.param('id'));
+  if (!Number.isFinite(id)) return c.text(t('http.badId'), 400);
+  const form = await c.req.parseBody();
+  const back = backTo(id, form.question);
+  const [job, prep] = await Promise.all([prisma.job.findUnique({ where: { id }, select: { description: true } }), getInterviewPrep(id)]);
+  if (!job) return c.text(t('http.notFound'), 404);
+  const question = readQuestions(prep?.questions).find((q) => questionKeyOf(q.question) === form.question);
+  if (!prep || !question) return flashRedirect(jobHref(id, 'interview'), 'err', t('practice.flash.questionGone'));
+  const answer = answerOf(form.answer);
+  if (countWords(answer) < MIN_ANSWER_WORDS) return flashRedirect(back, 'err', t('practice.tooShort', { n: MIN_ANSWER_WORDS }));
+
+  const language = interviewLanguage(prep.language) ?? interviewLanguage(DEFAULT_INTERVIEW_LANGUAGE)!;
+  const attempt = await keepPracticeAnswer({
+    jobId: id,
+    questionKey: questionKeyOf(question.question),
+    question: question.question,
+    kind: question.kind,
+    language: language.code,
+    answer,
+  });
+  // The same words, already marked: a second press, not a second answer.
+  if (attempt.marks) return flashRedirect(back, 'warn', t('practice.flash.sameAnswer'));
+  startCheck(attempt.id, id, () =>
+    checkPracticeAnswer(attempt, question, language, job.description).catch((err: unknown) => {
+      logger.error({ err, jobId: id, practiceAnswerId: attempt.id }, 'practice: check failed');
+      return false;
+    }),
+  );
+  return c.redirect(back, 303);
+});
+
+/**
+ * Whether a check of this job's answers is at work, for public/pack-tab.mjs:
+ * the tab asks instead of reloading, so an answer being typed under another
+ * question is never thrown away.
+ */
+practiceRoute.get('/jobs/:id/interview/answers/state', (c) => {
+  const id = idParam(c.req.param('id'));
+  if (!Number.isFinite(id)) return c.json({ gone: true }, 400);
+  const busy = jobChecking(id);
+  return c.json({ busy, line: busy ? t('practice.checking') : '', wait: t('practice.checkedUnsaved') });
+});
+
+practiceRoute.post('/jobs/:id/interview/answers/:answerId/delete', async (c) => {
+  const id = idParam(c.req.param('id'));
+  const answerId = idParam(c.req.param('answerId'));
+  if (!Number.isFinite(id) || !Number.isFinite(answerId)) return c.text(t('http.badId'), 400);
+  const form = await c.req.parseBody();
+  await deletePracticeAnswer(id, answerId);
+  forgetCheck(answerId);
+  return flashRedirect(backTo(id, form.question), 'ok', t('practice.flash.deleted'));
+});
+
+/** What the Interview tab shows of the practice answers; no call is spent to render it. */
+export async function loadPractice(jobId: number, questions: readonly PrepQuestion[], open: string | null): Promise<PracticeProps> {
+  const [answers, costHint, engine] = await Promise.all([listPracticeAnswers(jobId), spendHint('practice-review'), answeringEngine('practice-review')]);
+  return {
+    jobId,
+    ...groupAttempts(questions, answers),
+    checks: new Map(answers.flatMap((a) => (a.marks ? [] : [[a.id, checkState(a.id)] as const]))),
+    busy: jobChecking(jobId),
+    open,
+    costHint,
+    // Where the words of an answer go when it is checked: said before the press, not after.
+    privacy: !engine ? '' : engine.billing === 'local' ? t('practice.privacy.local') : t('practice.privacy.sent', { engine: AI_PROVIDER_LABELS[engine.id] }),
+  };
+}

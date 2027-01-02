@@ -60,6 +60,7 @@ import { linkDanger, type LinkDanger } from '../../link-safety';
 import { tRich } from '../rich';
 import { ApplicationPackCard, PACK_LINE_ID, type ApplicationPackProps } from './application-pack-card';
 import { InterviewCard, type InterviewCardProps } from './interview-card';
+import { PRACTICE_LINE, questionAnchor } from './practice-answer';
 import { packBusy } from '../../pack/view';
 import { NOT_A_POSTING_FLAG } from '../../datasets/posting-file';
 import { STACK_NOT_STATED_FLAG, tooShortToJudge } from '../../jobs/verdict-merge';
@@ -199,6 +200,8 @@ export interface JobDetailProps {
 
 /** How often the pack tab reloads while a pack is being prepared; a step takes from a second to a few minutes. */
 const PACK_REFRESH_SECONDS = 8;
+/** A check of a practice answer is one call of half a minute. */
+const PRACTICE_REFRESH_SECONDS = 4;
 
 /** The id the out-of-form select and the in-row button both post through. */
 const MARK_APPLIED_FORM = 'mark-applied';
@@ -240,7 +243,9 @@ export const JobDetailPage: FC<JobDetailProps> = ({
     title={job.title}
     titleIsData
     active="jobs"
-    refreshWithoutScript={tab === 'pack' && packBusy(applicationPack.pack) ? PACK_REFRESH_SECONDS : undefined}
+    refreshWithoutScript={
+      tab === 'pack' && packBusy(applicationPack.pack) ? PACK_REFRESH_SECONDS : tab === 'interview' && interview.practice.busy ? PRACTICE_REFRESH_SECONDS : undefined
+    }
   >
     {/* One solid button a tab: the comparison and the letter bring their own
         ("Tailor resume", "Copy letter"), so the header's steps back on those. */}
@@ -364,6 +369,8 @@ export const JobDetailPage: FC<JobDetailProps> = ({
         server-rendered, so this is all the JavaScript this page needs. */}
     <script type="module" dangerouslySetInnerHTML={{ __html: COPY_BOOT }} />
     {tab === 'pack' && packBusy(applicationPack.pack) && <script type="module" dangerouslySetInnerHTML={{ __html: packBoot(job.id) }} />}
+    {tab === 'interview' && interview.practice.busy && <script type="module" dangerouslySetInnerHTML={{ __html: practiceBoot(job.id) }} />}
+    {tab === 'interview' && interview.practice.open && <script dangerouslySetInnerHTML={{ __html: showQuestion(interview.practice.open) }} />}
   </Layout>
 );
 
@@ -495,6 +502,15 @@ const packBoot = (jobId: number): string => `
 import { init } from '/static/pack-tab.mjs';
 init({ url: '/jobs/${jobId}/pack/state', line: document.getElementById('${PACK_LINE_ID}') });
 `;
+
+/** The Interview tab while a practice answer is being checked: the same asking, at the pace of one call. */
+const practiceBoot = (jobId: number): string => `
+import { init } from '/static/pack-tab.mjs';
+init({ url: '/jobs/${jobId}/interview/answers/state', line: document.querySelector('[${PRACTICE_LINE}]'), every: ${PRACTICE_REFRESH_SECONDS * 1000} });
+`;
+
+/** A reload keeps the address and not always the place: the question a press came from is brought back into view. The key is hex, read by `questionKeyParam`. */
+const showQuestion = (key: string): string => `document.getElementById('${questionAnchor(key)}')?.scrollIntoView();`;
 
 const COPY_BOOT = `
 import { wireCopy } from '/static/copy.mjs';

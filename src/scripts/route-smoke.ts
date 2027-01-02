@@ -51,6 +51,10 @@ import { SETTINGS_ID, setLocale } from '../settings';
 import { interviewLanguage } from '../interview/languages';
 import { INTERVIEW_PROMPT_VERSION, settleQuestions } from '../interview/prompts';
 import { createCareerNote, saveInterviewPrep } from '../interview/store';
+import { settleReview } from '../practice/anchor';
+import { PRACTICE_PROMPT_VERSION } from '../practice/prompts';
+import { keepPracticeAnswer, savePracticeMarks } from '../practice/store';
+import { questionKeyOf } from '../practice/view';
 
 /** What a page may answer: itself, or a redirect to where the state lives. */
 const ACCEPT = new Set([200, 302, 303]);
@@ -152,6 +156,11 @@ const RESUME = [
   'moved it from MySQL to PostgreSQL, cut p95 latency by 40%. Education: BSc Computer Science.',
 ].join('\n');
 
+/** ADR 0070: the prepared question the fixtures practise, and the answer a check has marked. */
+const PRACTICE_QUESTION = 'Як ви масштабували черги?';
+const PRACTICE_ANSWER =
+  'На попередньому проєкті бронювання оброблялися надто повільно, і клієнти кидали оплату на півдорозі. Я переписав чергу бронювань, і час обробки впав з 900 мс до 120 мс. Після цього скарг від підтримки стало помітно менше.';
+
 interface Fixtures {
   jobId: number;
   companyId: number;
@@ -160,6 +169,7 @@ interface Fixtures {
   applicantId: number;
   /** TASKS N8: a watched careers page drawn in the browser, for the paste box. */
   browserPageId: number;
+  doomedAnswerId: number;
 }
 
 /** The smoke resume as the one applicant of a screening, through the intake's own write path. */
@@ -269,13 +279,39 @@ async function fixtures(): Promise<Fixtures> {
     jobId: job.job.id,
     language: 'uk',
     questions: settleQuestions(
-      [{ kind: 'technical', question: 'Як ви масштабували черги?', why: 'Вакансія наголошує на чергах.', answer: ['Я переписав чергу бронювань і підняв конверсію на 35%.'], based_on: [note.title, 'resume'], missing: 'Пригадайте розмір команди.' }],
+      [{ kind: 'technical', question: PRACTICE_QUESTION, why: 'Вакансія наголошує на чергах.', answer: ['Я переписав чергу бронювань і підняв конверсію на 35%.'], based_on: [note.title, 'resume'], missing: 'Пригадайте розмір команди.' }],
       interviewInput,
     ),
     sourceKey: 'smoke',
     model: 'smoke',
     promptVersion: INTERVIEW_PROMPT_VERSION,
   });
+  // ADR 0070: a checked answer under that question, an unchecked one to a question of an earlier preparation, and one to delete.
+  const practised = { jobId: job.job.id, question: PRACTICE_QUESTION, questionKey: questionKeyOf(PRACTICE_QUESTION), kind: 'technical' as const, language: 'uk' };
+  // The checked one is kept last: a question's latest answer is the one a repeated press is held against.
+  const doomed = await keepPracticeAnswer({ ...practised, answer: 'Відповідь, яку буде видалено.' });
+  const checked = await keepPracticeAnswer({ ...practised, answer: PRACTICE_ANSWER });
+  await savePracticeMarks(
+    checked.id,
+    settleReview(
+      {
+        marks: [
+          { part: 'correct', level: 2, quote: 'переписав чергу бронювань', note: 'Названо, що саме зроблено.' },
+          { part: 'mechanism', level: 0, quote: null, note: 'Не сказано, як черга працює.' },
+          { part: 'tradeoffs', level: 3, quote: 'цього в моїй відповіді немає', note: 'Без слів відповіді.' },
+        ],
+        change: 'Скажіть, чому обрали саме таку чергу.',
+        worked: 'Є число до і після.',
+        points: [{ n: 1, said: false, quote: null }],
+        claims: [{ said: 'час обробки впав з 900 мс до 120 мс', verdict: 'wrong', why: 'Перевірте число.', against: null }],
+      },
+      { kind: 'technical', answer: PRACTICE_ANSWER, points: ['Я переписав чергу бронювань і підняв конверсію на 35%.'], sources: [note.text] },
+    ),
+    'smoke',
+    PRACTICE_PROMPT_VERSION,
+  );
+  const earlierQuestion = 'Чому ви йдете з поточної роботи?';
+  await keepPracticeAnswer({ ...practised, question: earlierQuestion, questionKey: questionKeyOf(earlierQuestion), kind: 'about_you', answer: 'Хочу більше відповідальності.' });
   const browserPage = await prisma.company.create({
     data: { name: 'Smoke Page', atsType: 'BROWSER_PAGE', atsToken: 'https://smoke.example/careers', watched: true, active: false },
   });
@@ -286,6 +322,7 @@ async function fixtures(): Promise<Fixtures> {
     screeningId: screening.id,
     applicantId: applicant.id,
     browserPageId: browserPage.id,
+    doomedAnswerId: doomed.id,
   };
 }
 
@@ -735,6 +772,44 @@ async function main(): Promise<void> {
         (await prisma.careerNote.count({ where: { title: 'Переписав чергу бронювань.' } })) === 1,
     },
     {
+      // ADR 0070: an answer too short to mark is refused before it is kept, and no call is spent.
+      name: 'POST /jobs/:id/interview/answers with a few words (refused, nothing stored)',
+      init: form({ question: questionKeyOf(PRACTICE_QUESTION), answer: 'Не знаю.' }),
+      expect: async (res) => {
+        const key = questionKeyOf(PRACTICE_QUESTION);
+        return (
+          res.status === 303 &&
+          res.headers.get('location') === `/jobs/${f.jobId}?tab=interview&q=${key}#q-${key}` &&
+          flashOf(res).includes('too short') &&
+          (await prisma.practiceAnswer.count({ where: { answer: 'Не знаю.' } })) === 0
+        );
+      },
+    },
+    {
+      name: 'POST /jobs/:id/interview/answers with the answer already checked (no second row, no second call)',
+      init: form({ question: questionKeyOf(PRACTICE_QUESTION), answer: `${PRACTICE_ANSWER}\r\n` }),
+      expect: async (res) => res.status === 303 && flashOf(res).includes('already been checked') && (await prisma.practiceAnswer.count({ where: { answer: PRACTICE_ANSWER } })) === 1,
+    },
+    {
+      name: 'POST /jobs/:id/interview/answers for a question nobody prepared (refused)',
+      init: form({ question: '0123456789abcdef', answer: PRACTICE_ANSWER }),
+      expect: (res) => res.status === 303 && res.headers.get('location') === `/jobs/${f.jobId}?tab=interview` && flashOf(res).includes('no longer among'),
+    },
+    {
+      name: 'POST /jobs/:id/interview/answers/:answerId/delete (that attempt only)',
+      init: form({ question: questionKeyOf(PRACTICE_QUESTION) }),
+      expect: async (res) => res.status === 303 && (await prisma.practiceAnswer.count({ where: { id: f.doomedAnswerId } })) === 0 && (await prisma.practiceAnswer.count({ where: { jobId: f.jobId } })) === 2,
+    },
+    {
+      // The checked answer stands open after a press, with its marks: one the answer's words back, one they do not.
+      name: 'GET /jobs/:id?tab=interview&q= (the practised question open, marks held to the answer)',
+      init: { headers: ORIGIN },
+      expect: async (res) => {
+        const html = res.status === 200 ? await res.text() : '';
+        return html.includes('Solid') && html.includes('Not shown') && html.includes('Check this yourself') && html.includes('Try again') && !html.includes('pack-tab.mjs');
+      },
+    },
+    {
       name: 'POST /career/notes with no text (refused, nothing stored)',
       init: form({ jobId: String(f.jobId), title: 'Empty', text: '  ' }),
       expect: async (res) => res.status === 303 && flashOf(res).includes('not saved') && (await prisma.careerNote.count({ where: { title: 'Empty' } })) === 0,
@@ -795,6 +870,11 @@ async function main(): Promise<void> {
     `/jobs/${f.jobId}/pack/state`,
     `/jobs/${f.jobId}/status`,
     '/career/notes',
+    `/jobs/${f.jobId}/interview/answers`,
+    `/jobs/${f.jobId}/interview/answers`,
+    `/jobs/${f.jobId}/interview/answers`,
+    `/jobs/${f.jobId}/interview/answers/${f.doomedAnswerId}/delete`,
+    `/jobs/${f.jobId}?tab=interview&q=${questionKeyOf(PRACTICE_QUESTION)}`,
     '/career/notes',
   ];
   for (const [i, p] of posts.entries()) {
