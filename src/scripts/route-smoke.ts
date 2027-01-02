@@ -342,7 +342,7 @@ async function rounds(jobId: number): Promise<Pick<Fixtures, 'roundId' | 'openRo
   const roundId = await start(10);
   const answer = async (topic: number, turn: number, text: string | null) => {
     const round = await getRound(roundId);
-    return round && keepTurn(round, { topic, turn, text, speech: text ? [{ from: 200, to: 9_000 }] : null, seconds: 60 * (topic + 1) });
+    return round && (await keepTurn(round, { topic, turn, text, spoken: text ? { heard: text, speech: [{ from: 200, to: 9_000 }] } : null, seconds: 60 * (topic + 1) })).round;
   };
   const plain = 'An index keeps the values sorted in a tree, so the database walks down the tree and reads a few pages and not the whole table, and that is why a lookup stays fast when the table grows a lot.';
   await answer(0, 0, plain);
@@ -887,7 +887,7 @@ async function main(): Promise<void> {
     },
     {
       name: 'POST /practice/:sid/turns (the answer kept, the next question back)',
-      init: json({ topic: 0, turn: 0, text: 'We fixed it.', speech: null, seconds: 20 }),
+      init: json({ topic: 0, turn: 0, text: 'We fixed it.', heard: null, speech: null, seconds: 20 }),
       expect: async (res) => {
         const next = res.status === 200 ? ((await res.json()) as { topic?: unknown; turn?: unknown; question?: unknown }) : {};
         return next.topic === 0 && next.turn === 1 && typeof next.question === 'string';
@@ -895,12 +895,17 @@ async function main(): Promise<void> {
     },
     {
       name: 'POST /practice/:sid/turns with the same answer again (stored once)',
-      init: json({ topic: 0, turn: 0, text: 'We fixed it.', speech: null, seconds: 20 }),
+      init: json({ topic: 0, turn: 0, text: 'We fixed it.', heard: null, speech: null, seconds: 20 }),
       expect: async (res) => res.status === 200 && (await getRound(f.openRoundId))?.answers[0]?.turns?.length === 1,
     },
     {
+      name: 'POST /practice/:sid/turns for a place the round has left (said so, and nothing changed)',
+      init: json({ topic: 0, turn: 0, text: 'Other words.', heard: null, speech: null, seconds: 20 }),
+      expect: async (res) => ((await res.json()) as { kept?: unknown }).kept === false && (await getRound(f.openRoundId))?.answers[0]?.answer === 'We fixed it.',
+    },
+    {
       name: 'POST /practice/:sid/turns with no words (refused)',
-      init: json({ topic: 0, turn: 1, text: '  ', speech: null, seconds: 20 }),
+      init: json({ topic: 0, turn: 1, text: '  ', heard: null, speech: null, seconds: 20 }),
       expect: (res) => res.status === 400,
     },
     {
@@ -1005,6 +1010,7 @@ async function main(): Promise<void> {
     '/practice/speech/state',
     '/practice/speech/files/..%2f..%2fdb.json',
     '/static/practice-ears-worker.mjs',
+    `/practice/${f.openRoundId}/turns`,
     `/practice/${f.openRoundId}/turns`,
     `/practice/${f.openRoundId}/turns`,
     `/practice/${f.openRoundId}/turns`,

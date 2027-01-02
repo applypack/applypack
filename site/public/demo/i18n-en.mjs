@@ -204,4 +204,8 @@ export const ENGLISH = {
   "browser.round.pause": "Pause",
   "browser.round.goOn": "Go on",
   "browser.round.paused": "Paused. Nothing is heard until you go on.",
+  "browser.round.kept": "What you said so far is kept. Go on from there.",
+  "browser.round.gap": "Part of your answer could not be made out. Fill in the gap in the box, or delete it, then press Send.",
+  "browser.round.movedOn": "The round had already moved on, so this answer was not kept. Your words are still in the box.",
+  "browser.round.gone": "This round is over or was deleted in another window, so this was not saved. Your words are in the box: copy them if you need them.",
 };

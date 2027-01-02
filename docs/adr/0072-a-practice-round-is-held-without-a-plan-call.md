@@ -48,12 +48,17 @@ person reads at the end exist already, one call an answer.
    no call for a summary, no total and no number.
 6. **A misheard answer is mended in the report** and marked again. During
    the round the words are not shown: reading a transcript is not what an
-   interview is, and the person would stop to edit.
+   interview is, and the person would stop to edit. One exception: a piece
+   nobody could make out is never sent as if it were said; the answer comes
+   back in the box with the gap marked.
 7. **Two ways to start, no settings.** *Start and answer out loud*: the
    question is read out, the microphone opens after it, and **Done**, Space
    or four seconds of silence after a three-two-one end the answer. *Start
    and type my answers*: the same round, silent, in any browser. One turns
-   into the other at any question.
+   into the other at any question, and what was said stays: typing instead,
+   hearing the question again, a pause or a failed save all keep it in the
+   box. An answer for a place the round has left (a second window) is not
+   stored, and the page says so and keeps the words.
 8. **The interviewer is called an AI, and has no name and no face.** Its
    voice is the best English one installed on the computer. A browser's
    online voices are not used: they send the text away.

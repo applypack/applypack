@@ -3,6 +3,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* `hidden` means hidden, whatever display a class gives the element. */
+@layer base {
+  [hidden] { display: none !important; }
+}
+
 /* A status pill's ground (ui.tsx TONE_SOFT): the tone at 12 % painted over
    white, so the pill reads the same on every surface (tokens.test.ts holds
    the tone's text to AA on exactly this tint). */

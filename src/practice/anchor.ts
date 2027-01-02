@@ -55,7 +55,8 @@ function located(answer: string, quote: string | null): string | null {
   if (!quote) return null;
   const needle = fold(quote);
   if (needle.split(' ').length < MIN_QUOTE_WORDS || !` ${answer} `.includes(` ${needle} `)) return null;
-  return quote.slice(0, MAX_QUOTE_CHARS);
+  // Cut at a word, so the quote is still found in the turn it came from (session.ts:cameLater).
+  return quote.length > MAX_QUOTE_CHARS ? quote.slice(0, MAX_QUOTE_CHARS).replace(/\s+\S*$/, '') : quote;
 }
 
 export interface SettleContext {

@@ -41,6 +41,8 @@ export async function init(round) {
   /** Everything said or sent belongs to one of these; a later one makes the earlier ones stale. */
   let run = 0;
   let recording = null;
+  /** What was said to this question and waits in the box: not sent yet, so a change of mind loses none of it. */
+  let said = { heard: '', spans: [] };
   let seconds = round.seconds;
   let leaving = false;
 
@@ -66,7 +68,7 @@ export async function init(round) {
   }, 1000);
 
   window.addEventListener('beforeunload', (event) => {
-    if (!leaving && (view === 'listening' || view === 'busy' || (view === 'typing' && box.value.trim()))) event.preventDefault();
+    if (!leaving && view !== 'over' && (view === 'listening' || view === 'busy' || box.value.trim())) event.preventDefault();
   });
 
   /** The question as it stands now: read out when the person answers aloud, then theirs to answer. */
@@ -92,12 +94,24 @@ export async function init(round) {
     box.focus();
   }
 
-  /** Back to typing, with what was heard so far in the box. */
-  function typeInstead(key, text = '') {
+  /** Back to typing. */
+  function typeInstead(key) {
     stopAll();
     mode = 'type';
-    if (text) box.value = text;
     void answer(key);
+  }
+
+  /** What was heard goes after what the box holds already. */
+  function keepInBox(pieces, spans) {
+    const text = joinHeard(pieces, t('browser.speak.gap'));
+    if (!pieces.some(Boolean)) return;
+    box.value = [box.value.trim(), text].filter(Boolean).join(' ');
+    // Each recording counts from its own start: the later one goes after the earlier.
+    const shift = said.spans.length > 0 && spans.length > 0 ? said.spans.at(-1).to - spans[0].from : 0;
+    said = {
+      heard: [said.heard, joinHeard(pieces, '')].filter(Boolean).join(' '),
+      spans: [...said.spans, ...spans.map((s) => ({ from: s.from + shift, to: s.to + shift }))],
+    };
   }
 
   function stopAll() {
@@ -108,6 +122,7 @@ export async function init(round) {
   }
 
   async function listen() {
+    setPaused(false);
     stopAll();
     const mine = run;
     show('busy');
@@ -121,9 +136,9 @@ export async function init(round) {
         mic.close();
         return typeInstead(state === 'slow' ? 'browser.speak.slow' : 'browser.speak.failed');
       }
-      recording = { run: mine, mic, cutter: createCutter(), pieces: [], waiting: 0, spans: null };
+      recording = { run: mine, mic, cutter: createCutter(), pieces: [], waiting: 0, spans: null, then: 'send', forgiven: 0 };
       show('listening');
-      say(null);
+      say(box.value.trim() ? 'browser.round.kept' : null);
       part('done').focus();
       await mic.listen(onFrame, () => run === mine && finish());
     } catch (err) {
@@ -135,7 +150,7 @@ export async function init(round) {
   function hear(samples) {
     if (!samples) return;
     ears.hear({ kind: 'hear', run: recording.run, n: recording.pieces.length, samples, terms: round.terms[asked.topic] ?? [] });
-    recording.pieces.push('');
+    recording.pieces.push(null);
     recording.waiting++;
   }
 
@@ -145,14 +160,17 @@ export async function init(round) {
     hear(cutter.push(frame));
     part('level').style.width = meterWidth(cutter.level());
     part('clock').textContent = clock(cutter.seconds());
-    const left = countdown(cutter.quietFor());
+    const quiet = cutter.quietFor();
+    if (quiet < recording.forgiven) recording.forgiven = 0;
+    const left = countdown(quiet - recording.forgiven);
     part('countdown').textContent = left === null ? '' : t('browser.round.endingIn', { n: left });
     if (left === 0 || cutter.seconds() >= MAX_SECONDS) finish();
   }
 
-  /** The person is done: the last piece goes to be written down. */
-  function finish() {
+  /** Listening ends and the last piece goes to be written down; `then` is what comes after: 'send', 'type' or 'repeat'. */
+  function finish(then = 'send') {
     if (!recording?.cutter) return;
+    recording.then = then;
     const last = recording.cutter.finish();
     recording.mic.close();
     recording.cutter = null;
@@ -163,18 +181,24 @@ export async function init(round) {
     settle();
   }
 
-  const heardText = () => joinHeard(recording.pieces, t('browser.speak.gap'));
-
   function settle() {
     if (!recording?.spans || recording.waiting > 0) return;
-    const text = heardText();
-    if (!text) return typeInstead('browser.round.nothing');
-    void send(text, recording.spans);
+    const { pieces, spans, then } = recording;
+    keepInBox(pieces, spans);
+    if (then === 'repeat') return void ask();
+    if (then === 'type') return typeInstead(null);
+    if (!box.value.trim()) return typeInstead('browser.round.nothing');
+    // Only the person knows what stood in the gap: nothing is sent with a guess in it.
+    if (pieces.includes(null)) return typeInstead('browser.round.gap');
+    void send(box.value.trim());
   }
 
   ears.onMessage((message) => {
     if (!recording) return;
-    if (message.kind === 'failed') return typeInstead('browser.speak.failed', heardText());
+    if (message.kind === 'failed') {
+      keepInBox(recording.pieces, recording.spans ?? recording.cutter?.finish().spans ?? []);
+      return typeInstead('browser.speak.failed');
+    }
     if (message.kind !== 'heard' || message.run !== recording.run) return;
     recording.pieces[message.n] = message.text;
     recording.waiting--;
@@ -182,7 +206,8 @@ export async function init(round) {
   });
 
   /** `text` null skips the question. The same answer sent twice is stored once: it names the place it was given at. */
-  async function send(text, spans = null) {
+  async function send(text) {
+    setPaused(false);
     stopAll();
     const mine = run;
     show('busy');
@@ -191,19 +216,24 @@ export async function init(round) {
       const res = await fetch(`/practice/${round.id}/turns`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ topic: asked.topic, turn: asked.turn, text, speech: spans, seconds }),
+        body: JSON.stringify({ topic: asked.topic, turn: asked.turn, text, heard: said.heard || null, speech: said.spans.length > 0 ? said.spans : null, seconds }),
       });
+      if (res.status === 404) return typeInstead('browser.round.gone');
       if (!res.ok) throw new Error(String(res.status));
-      const next = await res.json();
+      const { kept, ...next } = await res.json();
       if (run !== mine) return;
+      if (!kept && !next.question) return typeInstead('browser.round.gone');
       asked = next;
+      if (!kept) {
+        draw();
+        return typeInstead('browser.round.movedOn');
+      }
       box.value = '';
+      said = { heard: '', spans: [] };
     } catch {
       if (run !== mine) return;
-      // The words stay in the box: Send tries again.
-      mode = 'type';
-      if (text) box.value = text;
-      return void answer('browser.round.notSent');
+      // The words are in the box: Send tries again.
+      return typeInstead('browser.round.notSent');
     }
     if (asked.question) return void ask();
     await over();
@@ -218,10 +248,16 @@ export async function init(round) {
     location.assign(`/practice/${round.id}`);
   }
 
-  function pause() {
-    paused = !paused;
+  function setPaused(next) {
+    paused = next;
     part('pause').textContent = t(paused ? 'browser.round.goOn' : 'browser.round.pause');
     for (const name of ['repeat', 'skip', 'done', 'answerNow', 'typeIt']) part(name).disabled = paused;
+  }
+
+  function pause() {
+    setPaused(!paused);
+    // The silence from before the pause does not end the answer after it.
+    if (recording?.cutter) recording.forgiven = recording.cutter.quietFor();
     say(paused ? 'browser.round.paused' : null);
     if (view !== 'asking') return;
     // A sentence is not picked up in the middle: the question is asked again.
@@ -271,10 +307,9 @@ export async function init(round) {
   /* ---------- while it runs ---------- */
 
   part('answerNow').addEventListener('click', () => void listen());
-  part('done').addEventListener('click', finish);
-  part('typeIt').addEventListener('click', () => typeInstead(null));
+  part('done').addEventListener('click', () => finish());
+  part('typeIt').addEventListener('click', () => finish('type'));
   part('sayIt').addEventListener('click', () => {
-    // What was typed stays in the box until an answer is sent.
     mode = 'speak';
     void listen();
   });
@@ -283,7 +318,7 @@ export async function init(round) {
     const text = box.value.trim();
     if (text) void send(text);
   });
-  part('repeat').addEventListener('click', () => void ask());
+  part('repeat').addEventListener('click', () => (view === 'listening' ? finish('repeat') : void ask()));
   part('skip').addEventListener('click', () => void send(null));
   part('pause').addEventListener('click', pause);
   for (const form of document.querySelectorAll('form[action]')) form.addEventListener('submit', () => (leaving = true));

@@ -29,6 +29,7 @@ export async function listPracticeAnswers(jobId: number): Promise<StoredAnswer[]
  * When that attempt was never marked its words are replaced: an answer no
  * check has read is a draft, not a try to keep beside the next. Else a new
  * row. An answer given in a round is that round's and is never replaced.
+ * "Latest" is what the tab shows as the latest: a round's answer once marked.
  */
 export async function keepPracticeAnswer(input: {
   jobId: number;
@@ -43,7 +44,7 @@ export async function keepPracticeAnswer(input: {
   const { spoken, ...typed } = input;
   const { jobId, questionKey, answer } = typed;
   const how = { heard: spoken?.heard ?? null, speech: spoken?.speech ?? Prisma.DbNull };
-  const latest = await prisma.practiceAnswer.findFirst({ where: { jobId, questionKey, sessionId: null }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
+  const latest = await prisma.practiceAnswer.findFirst({ where: { jobId, questionKey, OR: [{ sessionId: null }, { marks: { not: Prisma.DbNull } }] }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
   if (latest?.answer === answer) return toAnswer(latest);
   if (latest && latest.marks === null) return toAnswer(await prisma.practiceAnswer.update({ where: { id: latest.id }, data: { answer, ...how, createdAt: new Date() } }));
   return toAnswer(await prisma.practiceAnswer.create({ data: { ...typed, ...how } }));
@@ -117,7 +118,8 @@ export interface TurnInput {
   turn: number;
   /** Null when the question was skipped. */
   text: string | null;
-  speech: SpeechSpans | null;
+  /** What the speech model wrote of it, and when there was speech; null for a typed one. */
+  spoken: { heard: string; speech: SpeechSpans } | null;
   /** How long the round has lasted, as the page counted. */
   seconds: number;
 }
@@ -125,20 +127,25 @@ export interface TurnInput {
 /**
  * One answer of a round, kept, and the round moved to what comes next. An
  * answer for a place the round is no longer at — sent twice, or from a second
- * window — changes nothing. Past its minutes a round asks no new question.
+ * window — changes nothing, and `kept` is false unless these very words are
+ * already there. Past its minutes a round asks no new question.
  */
-export async function keepTurn(round: StoredRound, input: TurnInput): Promise<StoredRound> {
+export async function keepTurn(round: StoredRound, input: TurnInput): Promise<{ round: StoredRound; kept: boolean }> {
   const asks = roundAsks(round);
   const question = round.questions[round.topic];
-  if (round.endedAt || !question || input.topic !== asks.topic || input.turn !== asks.turn) return round;
+  if (round.endedAt || !question || input.topic !== asks.topic || input.turn !== asks.turn) {
+    return { round, kept: input.text === null || answerTo(round, input.topic)?.turns?.[input.turn]?.text === input.text };
+  }
   const before = answerTo(round, round.topic);
   let done = input.text === null;
   const writes: Prisma.PrismaPromise<unknown>[] = [];
   if (input.text !== null) {
     const asked = before?.turns ? pendingFollowup(question, before.turns) : null;
     const turns: Turns = [...(before?.turns ?? []), { asked, text: input.text }];
-    const speech = joinSpans(before?.speech ?? null, input.speech);
-    const data = { answer: wordsSaid(turns), turns, heard: speech ? wordsSaid(turns) : null, speech: speech ?? Prisma.DbNull };
+    const speech = joinSpans(before?.speech ?? null, input.spoken?.speech ?? null);
+    // Only the words that were spoken: the pace is counted from them.
+    const heard = [before?.heard, input.spoken?.heard].filter(Boolean).join('\n\n');
+    const data = { answer: wordsSaid(turns), turns, heard: heard || null, speech: speech ?? Prisma.DbNull };
     writes.push(
       before
         ? prisma.practiceAnswer.update({ where: { id: before.id }, data })
@@ -151,9 +158,9 @@ export async function keepTurn(round: StoredRound, input: TurnInput): Promise<St
   const seconds = Math.max(round.seconds, input.seconds);
   const topic = !done ? round.topic : seconds >= round.minutes * 60 ? round.questions.length : round.topic + 1;
   const over = topic >= round.questions.length;
-  writes.push(prisma.practiceSession.update({ where: { id: round.id }, data: { topic, seconds, endedAt: over ? new Date() : null } }));
+  writes.push(prisma.practiceSession.update({ where: { id: round.id }, data: { topic, seconds, endedAt: over ? new Date() : undefined } }));
   await prisma.$transaction(writes);
-  return (await getRound(round.id)) ?? round;
+  return { round: (await getRound(round.id)) ?? round, kept: true };
 }
 
 export async function endRound(id: number): Promise<void> {

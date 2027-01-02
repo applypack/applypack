@@ -76,6 +76,8 @@ practiceRoundsRoute.get('/practice/:sid', async (c) => {
   const { round, job } = found;
   const flash = parseFlashCookie(c.req.header('cookie'));
   c.header('Set-Cookie', clearFlashCookie());
+  // A copy the browser kept would ask a question that was answered since.
+  c.header('Cache-Control', 'no-store');
   if (!round.endedAt) {
     const prep = await getInterviewPrep(round.jobId);
     const beside = prep?.language === round.language ? readQuestions(prep.questions).flatMap((q) => q.answer) : [];
@@ -90,24 +92,34 @@ const TurnSchema = z.object({
   topic: z.number().int().min(0),
   turn: z.number().int().min(0),
   text: z.string().nullable(),
+  heard: z.string().nullable(),
   speech: z.unknown(),
   seconds: z.number().int().min(0).max(24 * 60 * 60),
 });
 
 practiceRoundsRoute.post('/practice/:sid/turns', async (c) => {
-  const found = await load(c.req.param('sid'));
-  if (!found) return c.json({ error: 'gone' }, 404);
   const body = TurnSchema.safeParse(await c.req.json().catch(() => null));
   const text = body.success && body.data.text !== null ? answerOf(body.data.text) : null;
   if (!body.success || text === '') return c.json({ error: 'bad request' }, 400);
-  const { topic, turn, speech, seconds } = body.data;
-  // One answer at a time: two that land together would each be the first.
-  const next = await once(`practice-turn:${found.round.id}`, () => keepTurn(found.round, { topic, turn, text, speech: readSpans(speech), seconds }), () => null);
-  if (!next) return c.json({ error: 'busy' }, 409);
-  const answered = next.topic > topic && answerTo(next, topic);
+  const { topic, turn, seconds } = body.data;
+  const heard = answerOf(body.data.heard);
+  const speech = readSpans(body.data.speech);
+  const sid = c.req.param('sid');
+  // One answer at a time, the round read inside: two that land together would each be the first.
+  const done = await once(
+    `practice-turn:${sid}`,
+    async () => {
+      const found = await load(sid);
+      return found ? { job: found.job, ...(await keepTurn(found.round, { topic, turn, text, spoken: heard && speech ? { heard, speech } : null, seconds })) } : 'gone';
+    },
+    () => null,
+  );
+  if (!done) return c.json({ error: 'busy' }, 409);
+  if (done === 'gone' || (!done.kept && done.round.endedAt)) return c.json({ error: 'gone' }, 404);
+  const answered = done.kept && done.round.topic > topic && answerTo(done.round, topic);
   // Marked while the round goes on, so the report is ready when it ends.
-  if (answered) check(next, found.job.description, [answered]);
-  return c.json(roundAsks(next));
+  if (answered) check(done.round, done.job.description, [answered]);
+  return c.json({ ...roundAsks(done.round), kept: done.kept });
 });
 
 practiceRoundsRoute.post('/practice/:sid/end', async (c) => {
