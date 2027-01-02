@@ -10,7 +10,7 @@
  *   out  { kind: 'ready' } · { kind: 'slow' } · { kind: 'failed', why }
  *        { kind: 'heard', run, n, text }   text is null for a piece it could not make out
  */
-import { promptText, unlikely } from './practice-heard.mjs';
+import { chosen, doubtful, promptText } from './practice-heard.mjs';
 import { RATE } from './practice-pieces.mjs';
 
 /** whisper-large-v3-turbo's own markers: the library's ready-made pipeline takes no prompt, so the start is built by hand. */
@@ -62,12 +62,8 @@ async function fastEnough() {
 
 async function hearPiece({ samples, terms }) {
   const seconds = samples.length / RATE;
-  // Heard badly once, it is heard again without the words before it: they are what a loop feeds on.
-  for (const words of [before, '']) {
-    const text = await hear(samples, promptText(terms, words));
-    if (!unlikely(text, seconds)) return text;
-  }
-  return null;
+  const prompted = await hear(samples, promptText(terms, before));
+  return doubtful(prompted, seconds) ? chosen(prompted, await hear(samples, ''), seconds) : prompted;
 }
 
 async function answer(message) {

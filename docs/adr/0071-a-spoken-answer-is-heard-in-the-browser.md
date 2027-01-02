@@ -25,6 +25,10 @@ seconds for every piece, which is no use.
 1. **The browser hears.** Whisper large-v3-turbo runs in a worker of the
    page, on the person's graphics card. The sound is held in that page's
    memory until it is words, and is never stored or sent, to us included.
+   Each piece is read with the terms the question suggests. Told what to
+   expect, the model skipped whole sentences in three pieces of nineteen,
+   so a piece that came out short for its length is read once more without
+   them, and the fuller reading is kept.
 2. **One press fetches the model.** Nothing is downloaded before
    **Download · 595 MB**. The dashboard's own server fetches eight files at
    a pinned revision from `huggingface.co` (its files are served by

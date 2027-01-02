@@ -5,6 +5,13 @@
 
 /** Nobody says more words a second than this; a model that lost the thread writes them. */
 const MAX_WORDS_A_SECOND = 5.5;
+/**
+ * Fewer words a second than this and some may be missing: a model told what
+ * to expect at times skips whole sentences (measured: 3 pieces of 19).
+ */
+const FEW_WORDS_A_SECOND = 1.5;
+/** One reading holds this much more than the other when the other skipped something, and not when they only word it differently. */
+const MUCH_MORE = 1.25;
 /** The same phrase this many times running is the model's loop, not a person. */
 const LOOPS = 4;
 const MAX_PHRASE = 8;
@@ -28,6 +35,17 @@ function loops(words) {
 export function unlikely(text, seconds) {
   const words = wordsOf(text);
   return words.length > Math.max(3, seconds * MAX_WORDS_A_SECOND) || loops(words);
+}
+
+/** Whether a reading made with a prompt is to be made again without one. */
+export function doubtful(text, seconds) {
+  return unlikely(text, seconds) || wordsOf(text).length < seconds * FEW_WORDS_A_SECOND;
+}
+
+/** Of a piece read with a prompt and without, the one to believe; null when neither can be. */
+export function chosen(prompted, plain, seconds) {
+  if (unlikely(plain, seconds)) return unlikely(prompted, seconds) ? null : prompted;
+  return unlikely(prompted, seconds) || wordsOf(plain).length > wordsOf(prompted).length * MUCH_MORE ? plain : prompted;
 }
 
 /** What the model is told before a piece: the terms to expect, then the words that came before. */

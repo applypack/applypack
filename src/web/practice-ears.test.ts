@@ -13,6 +13,8 @@ const pieces = import('./public/practice-pieces.mjs') as Promise<{ RATE: number;
 // @ts-expect-error — no declaration file.
 const heard = import('./public/practice-heard.mjs') as Promise<{
   unlikely(text: string, seconds: number): boolean;
+  doubtful(text: string, seconds: number): boolean;
+  chosen(prompted: string, plain: string, seconds: number): string | null;
   promptText(terms: string[], before: string): string;
   joinHeard(pieces: (string | null)[], gap: string): string;
 }>;
@@ -73,6 +75,22 @@ test('text nobody could have said in that time, or a loop, is not believed', asy
   assert.equal(unlikely('It was very, very, very fast.', 4), false);
   assert.equal(unlikely('Yes, I did.', 0.6), false);
   assert.equal(unlikely('', 12), false);
+});
+
+test('a piece too short for its sound is read again without the prompt, and the reading that skipped nothing is kept', async () => {
+  const { doubtful, chosen } = await heard;
+  // The two readings of one real piece, 23 seconds of it.
+  const skipped = 'So, in one of my previous projects, we used microservices earlier than we actually needed.';
+  const whole = `Tell me about the technical decisions you made that you would make differently today. Take one to two minutes and stop to think when you need to. ${skipped}`;
+  assert.equal(doubtful(skipped, 23), true);
+  assert.equal(doubtful(whole, 23), false);
+  assert.equal(chosen(skipped, whole, 23), whole);
+  // Worded differently, not skipped: the reading that knew the terms stands.
+  assert.equal(chosen('We used microservices earlier.', 'We used Microsoft devices earlier.', 6), 'We used microservices earlier.');
+  const loop = 'so we shipped it, so we shipped it, so we shipped it, so we shipped it.';
+  assert.equal(chosen(loop, whole, 23), whole);
+  assert.equal(chosen(skipped, loop, 23), skipped);
+  assert.equal(chosen(loop, loop, 23), null);
 });
 
 test('the model is told the terms, then the last words before the piece', async () => {
