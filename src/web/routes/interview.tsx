@@ -148,7 +148,7 @@ export async function loadInterviewView(
       createdAt: prep.createdAt,
       stale: prep.sourceKey !== sourceKeyOf(job.description, notes),
     },
-    practice: await loadPractice(job.id, questions, openQuestion),
+    practice: await loadPractice(job.id, questions, prep?.language ?? null, openQuestion),
     notes,
     notesRead: notesThatFit(notes).length,
     costHint,

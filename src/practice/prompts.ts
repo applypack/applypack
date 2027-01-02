@@ -12,7 +12,7 @@ import { rubricLines } from './rubric';
  * conversation, so there is nobody for it to be agreeable to.
  */
 
-export const PRACTICE_PROMPT_VERSION = 1;
+export const PRACTICE_PROMPT_VERSION = 2;
 /** The reply: four marks, a remark or two, a handful of claims. */
 export const PRACTICE_MAX_TOKENS = 1_500;
 export const PRACTICE_TIMEOUT_MS = 90_000;
@@ -72,6 +72,8 @@ export interface PracticeInput {
   /** The notes the prepared answer was built on. */
   notes: readonly { title: string; text: string }[];
   answer: string;
+  /** Spoken, and written down by a speech model. */
+  spoken: boolean;
   /** The language the questions were prepared in; the remarks come in it. */
   language: InterviewLanguage;
 }
@@ -82,7 +84,11 @@ function systemPrompt(input: PracticeInput): string {
 
 ${untrustedDirective()}
 
-THE ANSWER is the candidate's own words. Mark only what it says — not what the prepared points or the notes say they could have said. A longer answer is not a better one.
+THE ANSWER is the candidate's own words. Mark only what it says — not what the prepared points or the notes say they could have said. A longer answer is not a better one.${
+    input.spoken
+      ? " It was spoken and written down by a machine: an odd word where a technical term belongs is a mishearing, never the candidate's mistake, and how a sentence is punctuated or broken off says nothing about them."
+      : ''
+  }
 
 PARTS. Mark each of these, and only these. "level" is 0 to 3 by the descriptions:
 ${rubricLines(input.question.kind)}

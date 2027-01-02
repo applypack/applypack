@@ -335,6 +335,7 @@ const CASES: Record<string, Case> = {
         question: { kind: 'technical', question: 'QUESTION-NEEDLE', why: 'WHY-NEEDLE', points: ['POINT-NEEDLE'] },
         notes: [{ title: 'NOTETITLE-NEEDLE', text: 'NOTE-NEEDLE' }],
         answer: 'ANSWER-NEEDLE',
+        spoken: true,
         language: { code: 'uk', name: 'Українська', english: 'Ukrainian' },
       }),
     fenced: [

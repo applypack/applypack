@@ -97,6 +97,7 @@ import { checkForUpdate } from '../../update-check';
 import { isNewer } from '../../versions';
 import { isReapplyChoice } from '../../employer';
 import { forgetUpdateNotice } from '../update-notice';
+import { speechState } from '../../practice/speech-store';
 import { dropLinkList, forgetKnownHosts, linkListState, refreshLinkList } from '../../link-list-store';
 import { billingOf, checkLocalAiUrl, checkOpenAiBaseUrl, isLocalUrl, type AiBilling } from '../../ai-usage';
 import { checkDashboardUrl } from '../../notify/dashboard-link';
@@ -437,6 +438,7 @@ async function loadSettingsProps(here: string, tab: SettingsTab) {
       checkedAt: settings.latestCheckedAt,
     },
     linkList: { enabled: settings.linkList, state: await linkListState() },
+    speech: await speechState(),
     sourceHealthAlerts: settings.sourceHealthAlerts,
     disabledSources: settings.disabledSources,
     hnParserEnabled: settings.hnParserEnabled,

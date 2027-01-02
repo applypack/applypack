@@ -1,0 +1,25 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { speechTerms } from './terms';
+
+const NONE = { question: '', points: [], keywords: [], skills: [] };
+
+test('the question and its points give their names first, then their long words, never the short ones', () => {
+  const terms = speechTerms({
+    ...NONE,
+    question: 'How did you move the monolith from PHP to Node.js? What did Kafka change?',
+    points: ['We split billing with PostgreSQL and CI/CD in place.', 'iOS clients kept the v2 contract, e.g. for payments, and I’d do it again.'],
+  });
+  assert.deepEqual(terms, ['PHP', 'Node.js', 'Kafka', 'PostgreSQL', 'CI/CD', 'iOS', 'v2', 'monolith', 'contract', 'payments']);
+});
+
+test('keywords and skills follow, each term once whatever its case', () => {
+  assert.deepEqual(speechTerms({ ...NONE, question: 'Why did you choose Redis?', keywords: ['redis', 'event sourcing'], skills: ['Event Sourcing', 'Vue.js'] }), ['Redis', 'event sourcing', 'Vue.js']);
+});
+
+test('the list stays inside what the model reads, and a whole phrase is no term', () => {
+  const many = Array.from({ length: 200 }, (_, i) => `term${i}`);
+  const terms = speechTerms({ ...NONE, keywords: ['x'.repeat(41), ...many] });
+  assert.ok(terms.length <= 60 && terms.join(', ').length <= 500);
+  assert.equal(terms[0], 'term0');
+});

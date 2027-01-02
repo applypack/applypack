@@ -48,6 +48,7 @@ import { CoverLetterCard, type CoverLetterCardProps } from './cover-letter-card'
 import { notEnglishNotice } from '../../text-language';
 import { ResumeMatchCard, type ResumeMatchCardProps } from './resume-match-card';
 import { VerificationCard, type VerificationCardProps } from './verification-card';
+import type { SpeechState } from '../../practice/speech-store';
 import { livenessCodeLabel } from '../../verification/liveness';
 import type { MessageKey } from '../../i18n/catalog';
 import { oldPostingDays } from '../posting-age';
@@ -60,7 +61,7 @@ import { linkDanger, type LinkDanger } from '../../link-safety';
 import { tRich } from '../rich';
 import { ApplicationPackCard, PACK_LINE_ID, type ApplicationPackProps } from './application-pack-card';
 import { InterviewCard, type InterviewCardProps } from './interview-card';
-import { PRACTICE_LINE, questionAnchor } from './practice-answer';
+import { PRACTICE_LINE, questionAnchor, SpeakTemplate } from './practice-answer';
 import { packBusy } from '../../pack/view';
 import { NOT_A_POSTING_FLAG } from '../../datasets/posting-file';
 import { STACK_NOT_STATED_FLAG, tooShortToJudge } from '../../jobs/verdict-merge';
@@ -370,6 +371,12 @@ export const JobDetailPage: FC<JobDetailProps> = ({
     <script type="module" dangerouslySetInnerHTML={{ __html: COPY_BOOT }} />
     {tab === 'pack' && packBusy(applicationPack.pack) && <script type="module" dangerouslySetInnerHTML={{ __html: packBoot(job.id) }} />}
     {tab === 'interview' && interview.practice.busy && <script type="module" dangerouslySetInnerHTML={{ __html: practiceBoot(job.id) }} />}
+    {tab === 'interview' && interview.practice.speaking && interview.practice.speaking.state.status !== 'nowhere' && (
+      <>
+        <SpeakTemplate />
+        <script type="module" dangerouslySetInnerHTML={{ __html: speakBoot(interview.practice.speaking.state) }} />
+      </>
+    )}
     {tab === 'interview' && interview.practice.open && <script dangerouslySetInnerHTML={{ __html: showQuestion(interview.practice.open) }} />}
   </Layout>
 );
@@ -507,6 +514,12 @@ init({ url: '/jobs/${jobId}/pack/state', line: document.getElementById('${PACK_L
 const practiceBoot = (jobId: number): string => `
 import { init } from '/static/pack-tab.mjs';
 init({ url: '/jobs/${jobId}/interview/answers/state', line: document.querySelector('[${PRACTICE_LINE}]'), every: ${PRACTICE_REFRESH_SECONDS * 1000} });
+`;
+
+/** Answering out loud, where the browser can: the model's state as it is now (ADR 0071). */
+const speakBoot = (state: SpeechState): string => `
+import { init } from '/static/practice-answer.mjs';
+void init(${JSON.stringify(state)});
 `;
 
 /** A reload keeps the address and not always the place: the question a press came from is brought back into view. The key is hex, read by `questionKeyParam`. */

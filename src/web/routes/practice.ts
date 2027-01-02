@@ -8,9 +8,14 @@ import { getInterviewPrep } from '../../interview/store';
 import { logger } from '../../logger';
 import { MAX_ANSWER_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
 import { checkPracticeAnswer } from '../../practice/review';
+import { readSpans } from '../../practice/delivery';
+import { speechState } from '../../practice/speech-store';
 import { deletePracticeAnswer, keepPracticeAnswer, listPracticeAnswers } from '../../practice/store';
+import { speechTerms } from '../../practice/terms';
 import { groupAttempts, questionKeyOf } from '../../practice/view';
-import { countWords } from '../../resume/prompts';
+import { countWords, readKeywords } from '../../resume/prompts';
+import { effectiveKeywords } from '../../resume/keyword-overrides';
+import { listMatchesForJob, listResumes } from '../../resume/store';
 import { clipText, storableText } from '../../text-utils';
 import { answeringEngine, spendHint } from '../cost-hint';
 import { flashRedirect } from '../flash';
@@ -53,20 +58,25 @@ practiceRoute.post('/jobs/:id/interview/answers', async (c) => {
   const back = backTo(id, form.question);
   const [job, prep] = await Promise.all([prisma.job.findUnique({ where: { id }, select: { description: true } }), getInterviewPrep(id)]);
   if (!job) return c.text(t('http.notFound'), 404);
+  const heard = answerOf(form.heard);
+  const speech = readSpans(form.speech);
   const question = readQuestions(prep?.questions).find((q) => questionKeyOf(q.question) === form.question);
   if (!prep || !question) return flashRedirect(jobHref(id, 'interview'), 'err', t('practice.flash.questionGone'));
   const answer = answerOf(form.answer);
-  if (countWords(answer) < MIN_ANSWER_WORDS) return flashRedirect(back, 'err', t('practice.tooShort', { n: MIN_ANSWER_WORDS }));
+  const words = countWords(answer);
+  if (words === 0) return flashRedirect(back, 'err', t('practice.tooShort', { n: MIN_ANSWER_WORDS }));
 
   const language = interviewLanguage(prep.language) ?? interviewLanguage(DEFAULT_INTERVIEW_LANGUAGE)!;
   const questionKey = questionKeyOf(question.question);
   // One press at a time a question: two that land together would each find no attempt and keep one (#799).
   const attempt = await once(
     `practice:${id}:${questionKey}`,
-    () => keepPracticeAnswer({ jobId: id, questionKey, question: question.question, kind: question.kind, language: language.code, answer }),
+    () => keepPracticeAnswer({ jobId: id, questionKey, question: question.question, kind: question.kind, language: language.code, answer, spoken: heard && speech ? { heard, speech } : null }),
     () => null,
   );
   if (!attempt) return c.redirect(back, 303);
+  // Kept all the same: words that were spoken are not asked for twice.
+  if (words < MIN_ANSWER_WORDS) return flashRedirect(back, 'err', t('practice.tooShort', { n: MIN_ANSWER_WORDS }));
   // The same words, already marked: a second press, not a second answer.
   if (attempt.marks) return flashRedirect(back, 'warn', t('practice.flash.sameAnswer'));
   startCheck(attempt.id, id, () =>
@@ -100,14 +110,32 @@ practiceRoute.post('/jobs/:id/interview/answers/:answerId/delete', async (c) => 
   return flashRedirect(backTo(id, form.question), 'ok', t('practice.flash.deleted'));
 });
 
+/** The one language the speech model was measured in (ADR 0071). */
+const SPOKEN_LANGUAGE = 'en';
+
+/** The speech model's state, and the words it is told to expect under each question. */
+async function loadSpeaking(jobId: number, questions: readonly PrepQuestion[], language: string | null): Promise<PracticeProps['speaking']> {
+  if (language !== SPOKEN_LANGUAGE || questions.length === 0) return null;
+  const [state, matches, resumes] = await Promise.all([speechState(), listMatchesForJob(jobId), listResumes()]);
+  const keywords = effectiveKeywords(readKeywords(matches[0]?.keywords)).map((k) => k.term);
+  const skills = resumes.flatMap((r) => r.skills);
+  return { state, terms: new Map(questions.map((q) => [questionKeyOf(q.question), speechTerms({ question: q.question, points: q.answer, keywords, skills })])) };
+}
+
 /** What the Interview tab shows of the practice answers; no call is spent to render it. */
-export async function loadPractice(jobId: number, questions: readonly PrepQuestion[], open: string | null): Promise<PracticeProps> {
-  const [answers, costHint, engine] = await Promise.all([listPracticeAnswers(jobId), spendHint('practice-review'), answeringEngine('practice-review')]);
+export async function loadPractice(jobId: number, questions: readonly PrepQuestion[], language: string | null, open: string | null): Promise<PracticeProps> {
+  const [answers, costHint, engine, speaking] = await Promise.all([
+    listPracticeAnswers(jobId),
+    spendHint('practice-review'),
+    answeringEngine('practice-review'),
+    loadSpeaking(jobId, questions, language),
+  ]);
   return {
     jobId,
     ...groupAttempts(questions, answers),
     checks: new Map(answers.flatMap((a) => (a.marks ? [] : [[a.id, checkState(a.id)] as const]))),
     busy: jobChecking(jobId),
+    speaking,
     open,
     costHint,
     // Where the words of an answer go when it is checked: said before the press, not after.
