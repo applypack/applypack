@@ -27,7 +27,7 @@ test('the list stays inside what the model reads, and a whole phrase is no term'
 test('a name the person put right is expected from then on, and a plain word is not', () => {
   const learned = learnedTerms([
     { heard: 'We moved from larval to coffee. It was slow.', answer: 'We moved from Laravel to Kafka. It was slower.' },
-    { heard: 'I used Redis.', answer: 'I used Redis, then Kafka.' },
+    { heard: 'I used Redis and a Kafka-based queue, GitHub\'s own.', answer: 'I used Redis, then a Kafka-based queue and GitHub\'s own.' },
   ]);
   assert.deepEqual(learned, ['Laravel', 'Kafka']);
   assert.deepEqual(speechTerms({ ...NONE, question: 'Why did you choose Postgres?', learned }), ['Postgres', 'Laravel', 'Kafka']);

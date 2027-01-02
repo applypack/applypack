@@ -40,8 +40,8 @@ const MAX_LEARNED = 20;
 /** Names the person wrote into an answer that the speech model had heard as something else, the latest answer's first. */
 export function learnedTerms(answers: readonly { heard: string; answer: string }[]): string[] {
   const learned = answers.flatMap(({ heard, answer }) => {
-    const had = new Set(heard.toLowerCase().match(/[\p{L}\p{N}+#./]+/gu)?.map((w) => w.replace(/[./]+$/, '')));
-    return wordsIn(answer).names.filter((name) => !had.has(name.toLowerCase()));
+    const had = heard.toLowerCase();
+    return wordsIn(answer).names.filter((name) => !had.includes(name.toLowerCase()));
   });
   return [...new Set(learned)].slice(0, MAX_LEARNED);
 }

@@ -23,23 +23,27 @@ Monday.
    changes the result by itself.
 3. **What counts is said unprompted, on a question not tried that week.** A
    level of Solid or better holds only when its words came before any
-   follow-up. The same question again within seven days is a second try.
+   follow-up. The same question again within seven days of a try that counted
+   is a second try.
 4. **A habit needs three answers.** Weak in at least half of the latest ten,
    it is named as a count with a link to the latest one: "The result — weak,
    or only after a follow-up, in 5 of your last 9 answers". No score, no
    level of the person.
-5. **One button: a warm-up of three common questions.** The kinds of question
-   whose parts are due first, mixed, each the one asked longest ago. A part is
+5. **One button: a warm-up of three common questions.** Two of the kind whose
+   parts are due first and one of the next between them, each the one asked
+   longest ago. A part is
    due 1, 3, 7, 14 or 30 days after it was last shown: two good answers
    running move it on, a weak one back to the first step. The list's wording
    never changes, so a person meets the same question a month later and can
    compare.
 6. **A mark can be contradicted.** "These marks are wrong" takes a reason and
-   has the answer checked again. The reason rides outside the fence, as the
-   person's own instruction, in this check and every later one of that
-   question for that job. It is no evidence: a level still needs the answer's
-   own words (`anchor.ts`), so an objection cannot buy one. With no engine
-   ready nothing is thrown away.
+   has the answer checked again. The marks stay until a check has
+   answered, and the reason is kept whether one does or not. It rides outside
+   the fence, as the person's own instruction. For a later answer to that
+   question it is only what they stated of their work: whether the new answer
+   says it is judged anew. A level still needs words of the answer
+   (`anchor.ts`); that the words carry it is the model's reading, as it always
+   was, and the prompt tells it to ignore a level that is asked for.
 7. **A told story becomes a note on a press**, in the person's words, through
    the form that adds any note (ADR 0065). Offered where the marks found a
    real episode or a fact of their own work.

@@ -1,4 +1,4 @@
-import { QUESTION_KINDS, type PrepQuestion } from '../interview/prompts';
+import type { PrepQuestion, QuestionKind } from '../interview/prompts';
 import type { AnswerMarks } from './anchor';
 import { commonQuestions } from './rounds';
 import { partsFor, type PartKey } from './rubric';
@@ -20,7 +20,6 @@ const RECENT = 10;
 const SAME_QUESTION_MS = 7 * 86_400_000;
 /** Days until a skill is asked for again; two good answers running move it a step on, a weak one back to the first. */
 const LADDER_DAYS = [1, 3, 7, 14, 30] as const;
-const WARM_UP_QUESTIONS = 3;
 const MAX_HABITS = 3;
 
 export interface MarkedAnswer {
@@ -30,6 +29,8 @@ export interface MarkedAnswer {
   questionKey: string;
   turns: Turns | null;
   marks: AnswerMarks | null;
+  /** Its round is still going on: there is no report of it to read. */
+  open: boolean;
   createdAt: Date;
 }
 
@@ -49,8 +50,9 @@ export function skillsOf(answers: readonly MarkedAnswer[]): Skill[] {
     if (!answer.marks) continue;
     const at = answer.createdAt.getTime();
     const before = tried.get(answer.questionKey);
-    tried.set(answer.questionKey, at);
     if (before !== undefined && at - before < SAME_QUESTION_MS) continue;
+    // Counted from the last try that counted: a question practised every day would never count again.
+    tried.set(answer.questionKey, at);
     for (const { part, level, quote } of answer.marks.parts) {
       // A level with no words behind it is not shown to the person, and says nothing here.
       if (level === null) continue;
@@ -87,25 +89,24 @@ export function habitsOf(skills: readonly Skill[]): { weak: Skill[]; holds: Skil
   };
 }
 
+/** Kinds of question marked on the same parts: one line of a warm-up, or they would fill it together. */
+const LINES: readonly (readonly QuestionKind[])[] = [['about_you', 'company'], ['behavioral'], ['technical']];
+
 /**
- * Three common questions on what is due first, a kind of question at a time
- * so they are mixed; of one kind, the one asked longest ago. Empty while
- * nothing was practised.
+ * Three common questions, two on what is due first and one between them on
+ * what is due next, so they are mixed; of each, the one asked longest ago.
+ * Empty while nothing was practised.
  */
-export function warmUp(skills: readonly Skill[], answers: readonly Pick<MarkedAnswer, 'questionKey' | 'createdAt'>[]): PrepQuestion[] {
-  const asked = new Map<string, number>();
-  for (const a of answers) asked.set(a.questionKey, Math.max(asked.get(a.questionKey) ?? 0, a.createdAt.getTime()));
-  const lastAsked = (q: PrepQuestion) => asked.get(questionKeyOf(q.question)) ?? 0;
-  const lines = QUESTION_KINDS.flatMap((kind) => {
-    const due = skills.filter((s) => partsFor(kind, false).includes(s.part)).map((s) => s.due.getTime());
-    const questions = commonQuestions(kind).sort((a, b) => lastAsked(a) - lastAsked(b));
-    return due.length > 0 && questions.length > 0 ? [{ due: Math.min(...due), questions }] : [];
-  }).sort((a, b) => a.due - b.due);
-  const out: PrepQuestion[] = [];
-  while (out.length < WARM_UP_QUESTIONS) {
-    const next = lines.flatMap(({ questions }) => questions.splice(0, 1));
-    if (next.length === 0) break;
-    out.push(...next);
-  }
-  return out.slice(0, WARM_UP_QUESTIONS);
+export function warmUp(skills: readonly Skill[], asked: readonly Pick<MarkedAnswer, 'questionKey' | 'createdAt'>[]): PrepQuestion[] {
+  const times = new Map<string, number>();
+  for (const a of asked) times.set(a.questionKey, Math.max(times.get(a.questionKey) ?? 0, a.createdAt.getTime()));
+  const lastAsked = (q: PrepQuestion) => times.get(questionKeyOf(q.question)) ?? 0;
+  const [first, next] = LINES.flatMap((kinds) => {
+    const own = skills.filter((s) => partsFor(kinds[0]!, false).includes(s.part));
+    if (own.length === 0) return [];
+    return [{ due: Math.min(...own.map((s) => s.due.getTime())), weak: Math.max(...own.map((s) => s.weak / s.of)), questions: kinds.flatMap(commonQuestions).sort((a, b) => lastAsked(a) - lastAsked(b)) }];
+  }).sort((a, b) => a.due - b.due || b.weak - a.weak);
+  if (!first) return [];
+  const [one, two, three] = first.questions;
+  return [one!, next?.questions[0] ?? three!, two!];
 }

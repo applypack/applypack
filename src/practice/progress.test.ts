@@ -12,7 +12,7 @@ const START = Date.UTC(2027, 0, 1);
 function answer(id: number, day: number, question: string, levels: Partial<Record<PartKey, Level | null>>, over: Partial<MarkedAnswer> = {}): MarkedAnswer {
   const parts = Object.entries(levels).map(([part, level]) => ({ part: part as PartKey, level, quote: level ? 'it fell by half' : null, note: '' }));
   const marks: AnswerMarks = { parts, change: '', worked: null, said: [], leftOut: [], claims: [], unbacked: [] };
-  return { id, jobId: 1, sessionId: null, questionKey: questionKeyOf(question), turns: null, marks, createdAt: new Date(START + day * DAY), ...over };
+  return { id, jobId: 1, sessionId: null, questionKey: questionKeyOf(question), turns: null, open: false, marks, createdAt: new Date(START + day * DAY), ...over };
 }
 
 test('a habit is named from three answers on, and says how many were weak', () => {
@@ -56,4 +56,15 @@ test('a warm-up asks three common questions, the kind most due first and the one
   assert.ok(!asked.some((q) => q.question === behavioral[0]));
   assert.equal(new Set(asked.map((q) => q.question)).size, 3);
   assert.deepEqual(warmUp([], []), []);
+});
+
+test('practised every day, a question still counts once a week, so a skill mended since is no longer named', () => {
+  const answers = Array.from({ length: 60 }, (_, day) => [0, 1, 2].map((q) => answer(day * 3 + q, day, `Q${q}?`, { result: day < 7 ? 0 : 3 }))).flat();
+  const { weak, holds } = habitsOf(skillsOf(answers));
+  assert.deepEqual([weak.length, holds.map((s) => s.part)], [0, ['result']]);
+});
+
+test('questions about the person and about the company are one line of a warm-up', () => {
+  const answers = [answer(1, 0, 'A?', { result: 0, answers_question: 2 })];
+  assert.deepEqual(warmUp(skillsOf(answers), answers).map((q) => q.kind).filter((k) => k === 'behavioral').length, 2);
 });

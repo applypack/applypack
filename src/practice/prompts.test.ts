@@ -79,3 +79,10 @@ test('with no prepared points nothing is asked to be marked correct', () => {
   assert.ok(!stock.system.includes('"correct" — Correct'));
   assert.ok(stock.system.includes('"mechanism"'));
 });
+
+test('an objection is the person’s own instruction, outside the fence, and of an earlier answer it excuses nothing', () => {
+  const of = (ofThis: boolean) => buildPracticePrompt({ ...INPUT, objection: { text: 'Nobody measured it.', ofThis } });
+  assert.ok(of(true).user.indexOf('Nobody measured it.') < of(true).user.indexOf('=== BEGIN UNTRUSTED ANSWER'));
+  assert.ok(of(true).system.includes('do not repeat that remark'));
+  assert.ok(!of(false).system.includes('do not repeat that remark') && of(false).system.includes('judged on this answer alone'));
+});

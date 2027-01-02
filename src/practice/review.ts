@@ -22,7 +22,7 @@ export async function checkPracticeAnswer(
   jobDescription: string,
 ): Promise<boolean> {
   const started = Date.now();
-  const [notes, facts, resumes, objection] = await Promise.all([listCareerNotes(), listFacts(), listResumes(), latestObjection(attempt.jobId, attempt.questionKey)]);
+  const [notes, facts, resumes, earlier] = await Promise.all([listCareerNotes(), listFacts(), listResumes(), attempt.objection ? null : latestObjection(attempt.jobId, attempt.questionKey)]);
   const cited = new Set(question.based_on.filter((name) => name !== FROM_RESUME));
   const ai = await getAiRuntime();
   const answer = await askForJson(
@@ -34,7 +34,7 @@ export async function checkPracticeAnswer(
         answer: attempt.answer,
         turns: attempt.turns,
         spoken: attempt.heard !== null,
-        objection,
+        objection: attempt.objection ? { text: attempt.objection, ofThis: true } : earlier ? { text: earlier, ofThis: false } : null,
         language,
       }),
       maxTokens: PRACTICE_MAX_TOKENS,

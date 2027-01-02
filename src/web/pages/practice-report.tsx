@@ -131,7 +131,7 @@ const Answer: FC<{ round: StoredRound; answer: StoredAnswer; state: CheckState |
       {answer.marks ? (
         <>
           <Marks marks={answer.marks} lang={answer.language} turns={answer.turns} />
-          <AfterMarks jobId={round.jobId} attempt={answer} />
+          <AfterMarks jobId={round.jobId} attempt={answer} state={state} />
         </>
       ) : (
         state !== 'checking' && <p class="mt-2 text-note text-ink-muted">{t(short ? 'round.report.tooShort' : state === 'failed' ? 'round.report.failed' : 'round.report.notChecked')}</p>

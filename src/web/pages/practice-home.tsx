@@ -2,14 +2,13 @@
 import type { FC } from 'hono/jsx';
 import { formatList } from '../../i18n/format';
 import { t } from '../../i18n/t';
-import type { MarkedAnswer, Skill } from '../../practice/progress';
+import type { Skill } from '../../practice/progress';
 import type { StoredRound } from '../../practice/store';
 import type { FlashMessage } from '../flash';
-import { jobHref } from '../job-tabs';
 import { Layout } from '../layout';
 import { roundFor, type PracticeJob } from '../practice-jobs';
 import { Button, Card, CardHeader, ConfirmAction, Empty, Flash, Hint, PageHeader, Select } from '../ui';
-import { PART_LABEL, questionAnchor } from './practice-answer';
+import { answerHref, PART_LABEL } from './practice-answer';
 import { RoundFields, RoundList } from './practice-rounds-card';
 
 /* The Practice page (ADR 0074): one press to a round, the rounds held, and where all of it is kept. */
@@ -58,7 +57,7 @@ export const PracticeHomePage: FC<{
             {t('practice.home.noJobsWhy')}
           </Empty>
         )}
-        {first && <HabitsCard habits={habits} jobId={first.id} />}
+        {first && <HabitsCard habits={habits} job={first} />}
         {rounds.length > 0 && (
           <Card>
             <CardHeader title={t('practice.home.rounds')} />
@@ -82,11 +81,8 @@ export const PracticeHomePage: FC<{
   );
 };
 
-const answerHref = (answer: MarkedAnswer): string =>
-  answer.sessionId === null ? jobHref(answer.jobId, 'interview', { q: answer.questionKey }, questionAnchor(answer.questionKey)) : `/practice/${answer.sessionId}#a-${answer.id}`;
-
 /** What the answers so far say to work on, and a short round on it. Nothing until there are enough of them. */
-const HabitsCard: FC<{ habits: { weak: Skill[]; holds: Skill[] }; jobId: number }> = ({ habits: { weak, holds }, jobId }) =>
+const HabitsCard: FC<{ habits: { weak: Skill[]; holds: Skill[] }; job: PracticeJob }> = ({ habits: { weak, holds }, job }) =>
   weak.length + holds.length === 0 ? null : (
     <Card>
       <CardHeader title={t('practice.habits.title')} />
@@ -96,7 +92,7 @@ const HabitsCard: FC<{ habits: { weak: Skill[]; holds: Skill[] }; jobId: number 
             <li>
               <span class="font-medium text-ink">{t(PART_LABEL[skill.part])}</span> — {t('practice.habits.weak', { n: skill.weak, of: skill.of })}{' '}
               {skill.lastWeak && (
-                <a href={answerHref(skill.lastWeak)} class="text-accent-strong hover:underline">
+                <a href={answerHref(skill.lastWeak)} aria-label={`${t('practice.habits.see')}: ${t(PART_LABEL[skill.part])}`} class="text-accent-strong hover:underline">
                   {t('practice.habits.see')}
                 </a>
               )}
@@ -108,10 +104,12 @@ const HabitsCard: FC<{ habits: { weak: Skill[]; holds: Skill[] }; jobId: number 
       )}
       {holds.length > 0 && <p class="mt-2 text-note text-ink-muted">{t('practice.habits.holds', { skills: formatList(holds.map((skill) => t(PART_LABEL[skill.part]))) })}</p>}
       <form method="post" action="/practice" class="mt-4 space-y-2">
-        <input type="hidden" name="jobId" value={jobId} />
+        <input type="hidden" name="jobId" value={job.id} />
         <input type="hidden" name="round" value="warmup" />
         <Button variant="secondary">{t('practice.habits.warmUp')}</Button>
-        <Hint>{t('practice.habits.warmUpHint')}</Hint>
+        <Hint>
+          {t('practice.habits.warmUpHint')} {t('practice.habits.keptWith')} <span translate="no">{job.name}</span>.
+        </Hint>
       </form>
     </Card>
   );

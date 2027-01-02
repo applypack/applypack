@@ -891,9 +891,9 @@ async function main(): Promise<void> {
       expect: (res) => res.status === 200 && res.headers.get('content-security-policy') === "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
     },
     {
-      name: 'POST /practice/answers/:id/objection with no engine (refused, and the marks stay)',
+      name: 'POST /practice/answers/:id/objection with no engine (kept, and the marks stay)',
       init: form({ objection: 'There is no number in this story.' }),
-      expect: async (res) => res.status === 303 && (await prisma.practiceAnswer.count({ where: { id: f.practiceAnswerId, objection: null, checkedAt: { not: null } } })) === 1,
+      expect: async (res) => res.status === 303 && (await prisma.practiceAnswer.count({ where: { id: f.practiceAnswerId, objection: { not: null }, checkedAt: { not: null } } })) === 1,
     },
     {
       name: 'GET /practice/export.md (everything practised, the follow-ups and the marks in it)',

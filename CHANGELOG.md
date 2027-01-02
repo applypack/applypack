@@ -7,8 +7,8 @@ All notable changes to this project are documented here. The format follows
 ## [2.82.0] — 2027-01-02
 
 ### Added
-- **What your answers show.** After three checked answers the Practice page
-  says what keeps coming out weak, with a link to the latest one, and what
+- **What your answers show.** Once three checked answers show the same thing,
+  the Practice page says what keeps coming out weak, with a link to the latest one, and what
   goes well ([ADR 0075](./docs/adr/0075-what-practice-shows-is-counted-from-the-answers.md)).
 - **A warm-up.** Three common questions on what was weak, or what you have
   not practised for the longest.
@@ -18,7 +18,8 @@ All notable changes to this project are documented here. The format follows
   checked again with that in sight, now and later.
 
 ### Changed
-- A name you put right in a spoken answer is heard right the next time.
+- A name you put right in a spoken answer is one the speech model expects the
+  next time.
 
 ## [2.81.0] — 2027-01-02
 
