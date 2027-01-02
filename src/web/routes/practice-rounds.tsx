@@ -48,8 +48,8 @@ async function begin(c: Context, jobId: number, back: string): Promise<Response>
   const [job, prep, answers] = await Promise.all([prisma.job.findUnique({ where: { id: jobId }, select: { id: true } }), getInterviewPrep(jobId), listPracticeAnswers(jobId)]);
   if (!job) return c.text(t('http.notFound'), 404);
   const marked = round === 'warmup' ? await listMarkedAnswers() : [];
-  // A warm-up asks for no language: it goes on in the one practised last.
-  const language = spokenLanguage(form.language) ?? spokenLanguage(marked.at(-1)?.language) ?? 'en';
+  // A warm-up asks for no language: it goes on in the one practised last that can be spoken.
+  const language = spokenLanguage(form.language) ?? marked.map((a) => spokenLanguage(a.language)).filter((l) => l !== null).at(-1) ?? 'en';
   // Questions prepared in another language are not read out by this one's voice.
   const prepared = prep && prep.language === language ? readQuestions(prep.questions) : [];
   const questions = round === 'warmup' ? warmUp(skillsOf(marked), await listAskedQuestions(), language) : planRound(round, minutes, prepared, new Set(answers.map((a) => a.questionKey)), language);

@@ -25,6 +25,10 @@ Ukrainian voice:
 Telling the long words of the question, which helps in English, made it
 worse: 11.4 % against 7.8 % on another set.
 
+Ukrainian takes about two and a half of the model's tokens a word, twice what
+English does, so the longest piece said fast needs more than the 200 it was
+allowed: the limit is 300.
+
 ## Decision
 
 1. **Ukrainian is offered beside English**, for a single answer and for a
@@ -37,8 +41,11 @@ worse: 11.4 % against 7.8 % on another set.
 3. **Written, not translated on the way.** The common questions, the
    greetings, the follow-ups and the rules that choose a follow-up exist in
    each language (`practice/rounds.ts`, `session.ts`, `followups.ts`). The
-   rules read Ukrainian by its own grammar: "I" is dropped after the first
-   verb, and a past verb says who did it. A model still asks nothing.
+   rules read Ukrainian by its own grammar: "I" is often left out, before the
+   first verb too, a past verb says who did it, and a present one says "I" by
+   itself. Three things one did in a row are one story, whatever it is called.
+   Somebody telling of themselves is never asked where they used it. A model
+   still asks nothing.
 4. **Only names are told to the speech model** in Ukrainian, with the
    keywords and skills, never the question's long words.
 5. **The interviewer speaks with a Ukrainian voice of the computer or the
@@ -64,5 +71,7 @@ worse: 11.4 % against 7.8 % on another set.
   the same model on Ukrainian recordings report far more mistakes. That is
   why the words stay in the box to be read before anything is checked, and
   why a round's report lets each answer be mended.
-- A story told without a single "I" gets one follow-up too many.
+- The rules are patterns, tried on some twenty-five written answers and on no
+  recorded conversation. One they misread costs one question too many, never
+  a mark.
 - Windows and Linux have no Ukrainian voice until the person installs one.

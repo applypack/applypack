@@ -131,7 +131,7 @@ export const PracticeCallPage: FC<{
         </div>
       </div>
     </Card>
-    <script type="module" dangerouslySetInnerHTML={{ __html: boot({ round, asked, speech, terms, voice }) }} />
+    <script type="module" dangerouslySetInnerHTML={{ __html: boot({ round, asked, speech, terms, voice: round.language === 'en' ? voice : { ...voice, use: 'computer' } }) }} />
   </Layout>
 );
 

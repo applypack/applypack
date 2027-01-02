@@ -1178,8 +1178,8 @@ Under each prepared question: **Answer this question** opens a text box.
 
 ### Spoken answers (ADR 0071)
 
-Shown above the answer box when the interview language is English and the
-browser can run the speech model (WebGPU with `shader-f16`, a microphone);
+Shown above the answer box when the interview language is English or
+Ukrainian (ADR 0076) and the browser can run the speech model (WebGPU with `shader-f16`, a microphone);
 elsewhere one line says why not.
 
 - **Answer out loud** the first time offers **Download · 595 MB** or **Type

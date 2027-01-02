@@ -302,7 +302,7 @@ run, and is never run on this machine.
   (`app.ts`); the pages' policy stays as it is.
   A round with an interviewer (ADR 0072): `rounds.ts` (the kinds, lengths and
   common questions; `planRound`), `followups.ts` (what is asked again, by
-  counting — English patterns), `session.ts` (what the interviewer says now;
+  counting, in each language's own grammar), `session.ts` (what the interviewer says now;
   the turns of an answer; `cameLater`) and `report.ts` (the marks put in
   order) are pure (tested): a round spends AI on marking and nothing else.
   The server holds the place (`store.ts:keepTurn`), the page
