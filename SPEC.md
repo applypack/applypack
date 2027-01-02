@@ -1220,6 +1220,17 @@ the preparation once there is one, under it before that.
   words and checks them again. **Check them** appears when answers have no
   marks. **Delete this round** removes it with its answers.
 
+**The interviewer's voice** (ADR 0073) is a list on the round's start page,
+shown to a browser that can hear: this computer's, a natural one (Ollama's
+`phonon`; Apple silicon, Ollama 0.40.9 or later), the browser's online one.
+
+- `POST /practice/voice` keeps the choice and the speed in
+  `AppSettings.practice`; `POST /practice/voice/install`, `/cancel` and
+  `/remove` work on the natural voice through the person's Ollama;
+  `GET /practice/voice/state` says where it stands.
+- `GET /practice/:sid/voice` is the line the round stands at, as WAV, or 404
+  when the voice did not answer; the page then uses the computer's.
+
 ## Link safety (ADR 0068, 0069)
 
 A link from outside (a feed's apply link, a verifier's finding, a careers

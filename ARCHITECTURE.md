@@ -332,7 +332,7 @@ src/
 
   starter-packs/               ← web-only curated company packs (ADR 0017)
   interview/                   ← interview preparation for one posting (ADR 0065): languages, figures, prompts are pure; prep.ts spends the AI, store.ts owns career_note and interview_prep
-  practice/                    ← practice answers under the prepared questions (ADR 0070): rubric, prompts, anchor, view are pure; review.ts spends the AI, store.ts owns practice_answer; the spoken half (ADR 0071): speech-pack, terms, delivery are pure, speech-store.ts fetches and keeps the speech model, the browser's half is web/public/practice-*.mjs; a round (ADR 0072): rounds, followups, session, report are pure, store.ts owns practice_session
+  practice/                    ← practice answers under the prepared questions (ADR 0070): rubric, prompts, anchor, view are pure; review.ts spends the AI, store.ts owns practice_answer; the spoken half (ADR 0071): speech-pack, terms, delivery are pure, speech-store.ts fetches and keeps the speech model, the browser's half is web/public/practice-*.mjs; a round (ADR 0072): rounds, followups, session, report are pure, store.ts owns practice_session; the interviewer's voice (ADR 0073): voice-plan is pure, natural-voice.ts talks to the person's Ollama
   pack/                        ← the application pack (ADR 0063): settings, trigger, gate, policy, tailor, view are pure; prepare.ts spends the AI, store.ts owns the rows
     catalog.json               ← segments + hand-verified (atsType, atsToken) per company
     catalog.ts                 ← zod-validated load + segment lookups (pure)

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.80.0] — 2027-01-02
+
+### Added
+- **Choose how the interviewer sounds.** A practice round now lists the voices
+  you can have, what each takes and where its words go, and plays the same
+  sentence in each. On a Mac with Apple silicon and Ollama, **A natural
+  voice** is one press and 113 MB: free, and it stays on your computer. With
+  nothing chosen, the best voice already on your computer speaks. Three
+  speeds ([ADR 0073](./docs/adr/0073-the-interviewers-voice-is-picked-from-what-is-here.md)).
+
 ## [2.79.0] — 2027-01-02
 
 ### Added

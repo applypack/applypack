@@ -294,6 +294,11 @@ network — ADR 0057. No key, no bill, and the text never leaves.
   keeps meaning hosted calls. Its calls get three times the usual time.
 - **Docker:** `http://host.docker.internal:11434` as the address; on Linux
   Ollama must also listen beyond loopback (`OLLAMA_HOST=0.0.0.0`).
+- **The voice of the practice interviewer** comes from the same Ollama, at
+  the same address: `phonon`, 113 MB, on a Mac with Apple silicon and Ollama
+  0.40.9 or later. The practice page downloads it on a press. In Docker on a
+  Mac, run `ollama pull phonon` on the Mac and reload the page. It is a
+  speech model, so it is never offered for AI tasks.
 
 ## Codex CLI (ChatGPT subscription)
 

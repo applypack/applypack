@@ -74,6 +74,8 @@ const MAY_404 = new Set([
   '/jobs/:id/copy/file',
   // Nor a state to ask for until a pack is queued; the queued one is asked below.
   '/jobs/:id/pack/state',
+  // The line as sound only where the person's Ollama has the voice (ADR 0073); CI has none.
+  '/practice/:sid/voice',
   // The fixture company is a pasted job's, not a folder; the folder walk below asks a real one.
   '/companies/:id/files',
 ]);
@@ -886,6 +888,30 @@ async function main(): Promise<void> {
       expect: (res) => res.status === 200 && res.headers.get('content-security-policy') === "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
     },
     {
+      name: 'POST /practice/voice (the choice kept)',
+      init: json({ voice: 'online', speed: 'slower' }),
+      expect: async (res) => {
+        const state = (await res.json()) as { use?: unknown; speed?: unknown };
+        return res.status === 200 && state.use === 'online' && state.speed === 'slower';
+      },
+    },
+    {
+      name: 'POST /practice/voice with no such voice (refused)',
+      init: json({ voice: 'robot' }),
+      expect: (res) => res.status === 400,
+    },
+    {
+      // A voice the person put in their Ollama themselves is never removed from here.
+      name: 'POST /practice/voice/remove with nothing fetched (the choice stands)',
+      init: json({}),
+      expect: async (res) => ((await res.json()) as { voice?: unknown }).voice === 'online',
+    },
+    {
+      name: 'GET /practice/:sid/voice (the line as sound where the voice is, else not here)',
+      init: { headers: ORIGIN },
+      expect: (res) => (res.status === 200 ? res.headers.get('content-type') === 'audio/wav' : res.status === 404),
+    },
+    {
       name: 'POST /practice/:sid/turns (the answer kept, the next question back)',
       init: json({ topic: 0, turn: 0, text: 'We fixed it.', heard: null, speech: null, seconds: 20 }),
       expect: async (res) => {
@@ -1010,6 +1036,10 @@ async function main(): Promise<void> {
     '/practice/speech/state',
     '/practice/speech/files/..%2f..%2fdb.json',
     '/static/practice-ears-worker.mjs',
+    '/practice/voice',
+    '/practice/voice',
+    '/practice/voice/remove',
+    `/practice/${f.openRoundId}/voice`,
     `/practice/${f.openRoundId}/turns`,
     `/practice/${f.openRoundId}/turns`,
     `/practice/${f.openRoundId}/turns`,

@@ -12,6 +12,7 @@ import { APP_VERSION } from './app-version';
 import { isLocale, languageKeptAtSetup, type Locale } from './i18n/locale';
 import { t } from './i18n/t';
 import { telegramFailure, telegramReason, type TelegramFailure } from './notify/telegram-check';
+import { readVoiceSettings, type VoiceSettings } from './practice/voice-plan';
 
 export const SETTINGS_ID = 1;
 const TELEGRAM_API = 'https://api.telegram.org';
@@ -406,6 +407,24 @@ export async function setLinkList(enabled: boolean): Promise<void> {
     update: { linkList: enabled },
     create: { id: SETTINGS_ID, linkList: enabled },
   });
+}
+
+/** ADR 0073: how a practice round's interviewer sounds. */
+export async function getVoiceSettings(): Promise<VoiceSettings> {
+  const row = await prisma.appSettings.findUnique({ where: { id: SETTINGS_ID }, select: { practice: true } });
+  return readVoiceSettings(row?.practice);
+}
+
+let voiceWrites: Promise<void> = Promise.resolve();
+
+/** One write at a time: a download that ends while the speed is changed loses neither. */
+export function updateVoiceSettings(change: Partial<VoiceSettings>): Promise<void> {
+  const write = voiceWrites.then(async () => {
+    const practice = { ...(await getVoiceSettings()), ...change };
+    await prisma.appSettings.upsert({ where: { id: SETTINGS_ID }, update: { practice }, create: { id: SETTINGS_ID, practice } });
+  });
+  voiceWrites = write.catch(() => undefined);
+  return write;
 }
 
 /** TASKS S1: the OpenAI-compatible engine's server, or null for the .env one. The route checks the address. */

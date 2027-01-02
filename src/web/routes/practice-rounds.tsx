@@ -7,6 +7,7 @@ import { interviewLanguage } from '../../interview/languages';
 import { readQuestions } from '../../interview/prompts';
 import { getInterviewPrep } from '../../interview/store';
 import { readSpans } from '../../practice/delivery';
+import { sayNaturally } from '../../practice/natural-voice';
 import { MIN_ANSWER_WORDS } from '../../practice/prompts';
 import { isRound, planRound, roundMinutes, suggestRound } from '../../practice/rounds';
 import { readTurns } from '../../practice/session';
@@ -24,6 +25,7 @@ import type { RoundsProps } from '../pages/practice-rounds-card';
 import { idParam } from '../params';
 import { checkState } from '../practice-checks';
 import { answerOf, answerPrivacy, beginCheck, loadSpeaking, SPOKEN_LANGUAGE } from './practice';
+import { loadVoice } from './practice-voice';
 
 /*
  * A practice round (ADR 0072): started on a job's Interview tab, held on a
@@ -83,9 +85,16 @@ practiceRoundsRoute.get('/practice/:sid', async (c) => {
     const beside = prep?.language === round.language ? readQuestions(prep.questions).flatMap((q) => q.answer) : [];
     const speaking = await loadSpeaking(round.jobId, round.questions, round.language, beside);
     const terms = round.questions.map((q) => speaking?.terms.get(questionKeyOf(q.question)) ?? []);
-    return c.html(<PracticeCallPage round={round} jobTitle={job.title} asked={roundAsks(round)} speech={speaking?.state ?? null} terms={terms} privacy={await answerPrivacy()} flash={flash} />);
+    return c.html(<PracticeCallPage round={round} jobTitle={job.title} asked={roundAsks(round)} speech={speaking?.state ?? null} terms={terms} voice={await loadVoice()} privacy={await answerPrivacy()} flash={flash} />);
   }
   return c.html(<PracticeReportPage round={round} jobTitle={job.title} checks={new Map(round.answers.map((a) => [a.id, checkState(a.id)]))} canCheck={round.answers.some(unmarked)} flash={flash} />);
+});
+
+/** What the interviewer says now, in the natural voice (ADR 0073). The page names no words: only a round's own lines are ever said. */
+practiceRoundsRoute.get('/practice/:sid/voice', async (c) => {
+  const found = await load(c.req.param('sid'));
+  const sound = found && (await sayNaturally(roundAsks(found.round).say, found.round.round));
+  return sound ? c.body(sound, 200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' }) : c.text(t('http.notFound'), 404);
 });
 
 const TurnSchema = z.object({
