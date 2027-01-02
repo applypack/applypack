@@ -4,12 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.83.0] — 2027-01-02
+
+### Added
+- **Practise in Ukrainian.** A practice interview can be held in Ukrainian:
+  the questions, the follow-ups and the interviewer's voice, and an answer
+  said aloud is written down by the same speech model. Choose the language
+  beside the kind of interview; the remarks come in it too
+  ([ADR 0076](./docs/adr/0076-a-round-can-be-held-in-ukrainian.md)).
+
 ## [2.82.0] — 2027-01-02
 
 ### Added
 - **What your answers show.** Once three checked answers show the same thing,
-  the Practice page says what keeps coming out weak, with a link to the latest one, and what
-  goes well ([ADR 0075](./docs/adr/0075-what-practice-shows-is-counted-from-the-answers.md)).
+  the Practice page says what keeps coming out weak, with a link to the latest
+  one, and what goes well ([ADR 0075](./docs/adr/0075-what-practice-shows-is-counted-from-the-answers.md)).
 - **A warm-up.** Three common questions on what was weak, or what you have
   not practised for the longest.
 - **Save this story to my history.** A story you told well becomes a note, in

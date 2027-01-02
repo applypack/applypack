@@ -4,6 +4,7 @@ import type { MessageKey } from '../../i18n/catalog';
 import { formatNumber } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import { DEFAULT_MINUTES, INTERVIEWS, ROUND_MINUTES, type Interview, type Round } from '../../practice/rounds';
+import { SPOKEN, spokenName, type Spoken } from '../../practice/spoken';
 import type { StoredRound } from '../../practice/store';
 import { Button, Card, CardHeader, Hint, Select, When } from '../ui';
 
@@ -13,8 +14,10 @@ export interface RoundsProps {
   jobId: number;
   rounds: StoredRound[];
   suggested: Interview;
-  /** The job has questions prepared in English: a round asks those first. */
-  ownQuestions: boolean;
+  /** The language offered first. */
+  language: Spoken;
+  /** The language the job's own questions were prepared in, when a round can be held in it: it asks those first. */
+  prepared: Spoken | null;
   costHint: string;
   privacy: string;
 }
@@ -26,13 +29,13 @@ export const ROUND_LABEL = {
   warmup: 'round.kind.warmup',
 } as const satisfies Record<Round, MessageKey>;
 
-export const RoundsCard: FC<RoundsProps> = ({ jobId, rounds, suggested, ownQuestions, costHint, privacy }) => (
+export const RoundsCard: FC<RoundsProps> = ({ jobId, rounds, suggested, language, prepared, costHint, privacy }) => (
   <Card id="rounds">
     <CardHeader title={t('round.title')} />
-    <Hint class="mb-3">{t(ownQuestions ? 'round.intro.own' : 'round.intro.stock')}</Hint>
+    <Hint class="mb-3">{prepared ? t('round.intro.own', { language: spokenName(prepared) }) : t('round.intro.stock')}</Hint>
     <form method="post" action={`/jobs/${jobId}/practice`} class="space-y-2">
       <div class="flex flex-wrap items-end gap-3">
-        <RoundFields suggested={suggested} />
+        <RoundFields suggested={suggested} language={language} />
         <Button variant="violet">{t('round.start')}</Button>
       </div>
       <Hint>{privacy ? [t('round.cost'), costHint, privacy].filter(Boolean).join(' ') : t('round.noEngine')}</Hint>
@@ -43,8 +46,8 @@ export const RoundsCard: FC<RoundsProps> = ({ jobId, rounds, suggested, ownQuest
   </Card>
 );
 
-/** Which kind, and how long. */
-export const RoundFields: FC<{ suggested: Interview }> = ({ suggested }) => (
+/** Which kind, in which language, and how long. */
+export const RoundFields: FC<{ suggested: Interview; language: Spoken }> = ({ suggested, language }) => (
   <>
     <label class="block min-w-0">
       <span class="block text-label text-ink">{t('round.kind')}</span>
@@ -52,6 +55,16 @@ export const RoundFields: FC<{ suggested: Interview }> = ({ suggested }) => (
         {INTERVIEWS.map((round) => (
           <option value={round} selected={round === suggested}>
             {t(ROUND_LABEL[round])}
+          </option>
+        ))}
+      </Select>
+    </label>
+    <label class="block">
+      <span class="block text-label text-ink">{t('interview.language')}</span>
+      <Select name="language" class="mt-1.5">
+        {SPOKEN.map((code) => (
+          <option value={code} selected={code === language} lang={code} translate="no">
+            {spokenName(code)}
           </option>
         ))}
       </Select>

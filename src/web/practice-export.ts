@@ -2,6 +2,7 @@ import { followupLine } from '../practice/followups';
 import { LEVELS, partName } from '../practice/rubric';
 import type { Round } from '../practice/rounds';
 import { cameLater } from '../practice/session';
+import { spokenLanguage } from '../practice/spoken';
 import type { Attempt } from '../practice/view';
 import { dayIn } from '../zoned-day';
 import { mdText } from './applications-export';
@@ -13,7 +14,7 @@ import { mdText } from './applications-export';
 
 const ROUND_NAME: Record<Round, string> = { recruiter: 'Recruiter screen', behavioral: 'Your past work', technical: 'Technical conversation', warmup: 'Warm-up' };
 
-type ExportAnswer = Pick<Attempt, 'question' | 'answer' | 'turns' | 'marks' | 'objection' | 'createdAt'>;
+type ExportAnswer = Pick<Attempt, 'question' | 'answer' | 'language' | 'turns' | 'marks' | 'objection' | 'createdAt'>;
 
 export interface ExportRound {
   round: Round;
@@ -24,8 +25,8 @@ export interface ExportRound {
 
 const quoted = (text: string): string[] => text.split('\n').map((line) => `> ${mdText(line)}`.trimEnd());
 
-function answerLines({ question, answer, turns, marks, objection }: ExportAnswer): string[] {
-  const said = (turns ?? [{ asked: null, text: answer }]).flatMap((turn) => [...(turn.asked ? [`*${followupLine(turn.asked)}*`, ''] : []), ...quoted(turn.text), '']);
+function answerLines({ question, answer, language, turns, marks, objection }: ExportAnswer): string[] {
+  const said = (turns ?? [{ asked: null, text: answer }]).flatMap((turn) => [...(turn.asked ? [`*${followupLine(turn.asked, spokenLanguage(language) ?? 'en')}*`, ''] : []), ...quoted(turn.text), '']);
   return [
     `### ${mdText(question)}`,
     '',

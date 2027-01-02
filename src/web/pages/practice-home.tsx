@@ -3,6 +3,7 @@ import type { FC } from 'hono/jsx';
 import { formatList } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import type { Skill } from '../../practice/progress';
+import type { Spoken } from '../../practice/spoken';
 import type { StoredRound } from '../../practice/store';
 import type { FlashMessage } from '../flash';
 import { Layout } from '../layout';
@@ -16,6 +17,8 @@ import { RoundFields, RoundList } from './practice-rounds-card';
 export const PracticeHomePage: FC<{
   /** In the order they are offered. */
   jobs: PracticeJob[];
+  /** The language offered first. */
+  language: Spoken;
   /** What keeps coming out weak in the answers so far, and what holds. */
   habits: { weak: Skill[]; holds: Skill[] };
   /** The latest ones, newest first. */
@@ -25,7 +28,7 @@ export const PracticeHomePage: FC<{
   costHint: string;
   privacy: string;
   flash?: FlashMessage | null;
-}> = ({ jobs, habits, rounds, anything, costHint, privacy, flash }) => {
+}> = ({ jobs, language, habits, rounds, anything, costHint, privacy, flash }) => {
   const [first] = jobs;
   return (
     <Layout title={t('nav.practice')} active="practice">
@@ -46,7 +49,7 @@ export const PracticeHomePage: FC<{
                     ))}
                   </Select>
                 </label>
-                <RoundFields suggested={roundFor(first)} />
+                <RoundFields suggested={roundFor(first)} language={language} />
                 <Button>{t('round.start')}</Button>
               </div>
               <Hint>{privacy ? [t('round.cost'), costHint, privacy].filter(Boolean).join(' ') : t('round.noEngine')}</Hint>

@@ -4,6 +4,7 @@ import type { QuestionKind } from '../interview/prompts';
 import { fence, untrustedDirective } from '../prompt-fence';
 import { extractJson, firstOf, jsonFailure, type ParseResult } from '../text-utils';
 import { followupLine } from './followups';
+import { spokenLanguage } from './spoken';
 import { rubricLines } from './rubric';
 import type { Turns } from './session';
 
@@ -147,9 +148,10 @@ function notesBlock(notes: PracticeInput['notes']): string {
   return out.join('\n\n');
 }
 
-function answerBlock({ answer, turns }: PracticeInput): string {
+function answerBlock({ answer, turns, language }: PracticeInput): string {
   if (!turns) return answer;
-  return turns.map((turn) => (turn.asked ? `[${followupLine(turn.asked)}]\n${turn.text}` : turn.text)).join('\n\n');
+  const spoken = spokenLanguage(language.code) ?? 'en';
+  return turns.map((turn) => (turn.asked ? `[${followupLine(turn.asked, spoken)}]\n${turn.text}` : turn.text)).join('\n\n');
 }
 
 export function buildPracticePrompt(input: PracticeInput): { system: string; user: string } {

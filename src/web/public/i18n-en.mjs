@@ -208,7 +208,7 @@ export const ENGLISH = {
   "browser.round.gap": "Part of your answer could not be made out. Fill in the gap in the box, or delete it, then press Send.",
   "browser.round.movedOn": "The round had already moved on, so this answer was not kept. Your words are still in the box.",
   "browser.round.gone": "This round is over or was deleted in another window, so this was not saved. Your words are in the box: copy them if you need them.",
-  "browser.voice.none": "This browser has no English voice of its own: the questions are shown and not read out.",
+  "browser.voice.none": "This browser has no voice of its own for this language: the questions are shown and not read out.",
   "browser.voice.online": "Ready now. Free. What the interviewer says is sent to {company}; your voice is not.",
   "browser.voice.maker": "the browser’s maker",
   "browser.voice.failed": "The download stopped. Check that Ollama is running, load this page again and press Download: it goes on from there.",

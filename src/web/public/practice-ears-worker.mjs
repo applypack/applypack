@@ -14,7 +14,7 @@ import { chosen, doubtful, promptText } from './practice-heard.mjs';
 import { RATE } from './practice-pieces.mjs';
 
 /** whisper-large-v3-turbo's own markers: the library's ready-made pipeline takes no prompt, so the start is built by hand. */
-const TOKEN = { prev: 50362, start: 50258, en: 50259, transcribe: 50360, notimestamps: 50364 };
+const TOKEN = { prev: 50362, start: 50258, en: 50259, uk: 50280, transcribe: 50360, notimestamps: 50364 };
 const MAX_NEW_TOKENS = 200;
 /** A second of silence costs what a piece costs to read. Over this a machine falls behind the person. */
 const TOO_SLOW_MS = 3000;
@@ -42,9 +42,9 @@ async function load() {
     dtype: { encoder_model: 'q4f16', decoder_model_merged: 'q4f16' },
     device: 'webgpu',
   });
-  return async (samples, prompt) => {
+  return async (samples, language, prompt) => {
     const told = prompt ? [TOKEN.prev, ...tokenizer.encode(` ${prompt}`, { add_special_tokens: false })] : [];
-    const init = [...told, TOKEN.start, TOKEN.en, TOKEN.transcribe, TOKEN.notimestamps];
+    const init = [...told, TOKEN.start, TOKEN[language], TOKEN.transcribe, TOKEN.notimestamps];
     const out = await model.generate({ ...(await processor(samples)), decoder_input_ids: init, max_new_tokens: MAX_NEW_TOKENS });
     return tokenizer.decode(Array.from(out.tolist()[0], Number).slice(init.length), { skip_special_tokens: true }).trim();
   };
@@ -54,16 +54,16 @@ async function load() {
 async function fastEnough() {
   for (let attempt = 0; attempt < 2; attempt++) {
     const started = performance.now();
-    await hear(new Float32Array(RATE), '');
+    await hear(new Float32Array(RATE), 'en', '');
     if (performance.now() - started <= TOO_SLOW_MS) return true;
   }
   return false;
 }
 
-async function hearPiece({ samples, terms }) {
+async function hearPiece({ samples, terms, language }) {
   const seconds = samples.length / RATE;
-  const prompted = await hear(samples, promptText(terms, before));
-  return doubtful(prompted, seconds) ? chosen(prompted, await hear(samples, ''), seconds) : prompted;
+  const prompted = await hear(samples, language, promptText(terms, before));
+  return doubtful(prompted, seconds) ? chosen(prompted, await hear(samples, language, ''), seconds) : prompted;
 }
 
 async function answer(message) {

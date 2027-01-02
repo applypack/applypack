@@ -14,8 +14,8 @@ import { createCutter } from './practice-pieces.mjs';
 /** An interview answer runs one to three minutes; at four the recorder stops by itself. */
 const MAX_SECONDS = 240;
 
-/** Fills every place on the page. `speech` is the model's state as the server drew it. */
-export async function init(speech) {
+/** Fills every place on the page. `speech` is the model's state as the server drew it, `language` the interview's. */
+export async function init(speech, language) {
   const template = document.getElementById('speak-template');
   const places = [...document.querySelectorAll('[data-speak]')];
   if (!template || places.length === 0) return;
@@ -123,7 +123,7 @@ export async function init(speech) {
 
     function hear(samples) {
       if (!samples) return;
-      ears.hear({ kind: 'hear', run, n: pieces.length, samples, terms });
+      ears.hear({ kind: 'hear', run, n: pieces.length, samples, terms, language });
       pieces.push('');
       waiting++;
     }

@@ -49,13 +49,13 @@ test('a habit is counted over the latest ten answers', () => {
 });
 
 test('a warm-up asks three common questions, the kind most due first and the one asked longest ago', () => {
-  const behavioral = commonQuestions('behavioral').map((q) => q.question);
+  const behavioral = commonQuestions('behavioral', 'en').map((q) => q.question);
   const answers = [answer(1, 0, behavioral[0]!, { result: 0 }), answer(2, 20, 'Ours?', { mechanism: 2 })];
-  const asked = warmUp(skillsOf(answers), answers);
+  const asked = warmUp(skillsOf(answers), answers, 'en');
   assert.deepEqual(asked.map((q) => q.kind), ['behavioral', 'technical', 'behavioral']);
   assert.ok(!asked.some((q) => q.question === behavioral[0]));
   assert.equal(new Set(asked.map((q) => q.question)).size, 3);
-  assert.deepEqual(warmUp([], []), []);
+  assert.deepEqual(warmUp([], [], 'en'), []);
 });
 
 test('practised every day, a question still counts once a week, so a skill mended since is no longer named', () => {
@@ -66,5 +66,5 @@ test('practised every day, a question still counts once a week, so a skill mende
 
 test('questions about the person and about the company are one line of a warm-up', () => {
   const answers = [answer(1, 0, 'A?', { result: 0, answers_question: 2 })];
-  assert.deepEqual(warmUp(skillsOf(answers), answers).map((q) => q.kind).filter((k) => k === 'behavioral').length, 2);
+  assert.deepEqual(warmUp(skillsOf(answers), answers, 'en').map((q) => q.kind).filter((k) => k === 'behavioral').length, 2);
 });

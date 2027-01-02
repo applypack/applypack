@@ -68,7 +68,8 @@ test('an answer given in a round carries the follow-ups in brackets, and only th
     { asked: null, text: 'We moved billing to Stripe.' },
     { asked: 'own_part' as const, text: 'I wrote the migration.' },
   ];
-  const { system, user } = buildPracticePrompt({ ...INPUT, turns });
+  const { system, user } = buildPracticePrompt({ ...INPUT, turns, language: { code: 'en', name: 'English', english: 'English' } });
+  assert.ok(buildPracticePrompt({ ...INPUT, turns }).user.includes('[А що саме зробили ви, а не команда?]'));
   assert.ok(user.includes('We moved billing to Stripe.\n\n[What was your own part in that, rather than the team’s?]\nI wrote the migration.'));
   assert.ok(system.includes('[square brackets]'));
   assert.ok(!buildPracticePrompt({ ...INPUT, turns: turns.slice(0, 1) }).system.includes('[square brackets]'));

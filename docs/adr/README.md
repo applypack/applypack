@@ -89,6 +89,7 @@ gets a dated addendum at the end of the ADR.
 - [0073 — The interviewer's voice is the best one already on the computer](./0073-the-interviewers-voice-is-picked-from-what-is-here.md)
 - [0074 — Practice has a page of its own, and one way to take it away](./0074-practice-has-a-page-of-its-own.md)
 - [0075 — What practice shows about a person is counted from the answers, never stored](./0075-what-practice-shows-is-counted-from-the-answers.md)
+- [0076 — A practice interview can be held in Ukrainian](./0076-a-round-can-be-held-in-ukrainian.md)
 
 ## When to write a new one
 

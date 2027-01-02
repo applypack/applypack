@@ -4,7 +4,9 @@ import { prisma } from '../../db';
 import { companyForPage } from '../../employer';
 import { t } from '../../i18n/t';
 import { withLocale } from '../../i18n/locale';
+import { lastInterviewLanguage } from '../../interview/store';
 import { isRound } from '../../practice/rounds';
+import { spokenLanguage } from '../../practice/spoken';
 import { habitsOf, skillsOf } from '../../practice/progress';
 import { deleteAllPractice, listMarkedAnswers, listRecentRounds, listSingleAnswers, type JobName } from '../../practice/store';
 import { dayIn } from '../../zoned-day';
@@ -27,14 +29,14 @@ const ROUNDS_SHOWN = 20;
 
 const nameOf = (job: JobName): string => `${job.title} — ${companyForPage(job.employer, job.company)}`;
 
-async function loadJobs(): Promise<PracticeJob[]> {
+async function loadJobs(): Promise<(PracticeJob & { language: string | null })[]> {
   const select = {
     id: true,
     title: true,
     employer: true,
     pipelineStage: true,
     company: { select: { name: true, atsType: true } },
-    interviewPrep: { select: { id: true } },
+    interviewPrep: { select: { language: true } },
     practiceSessions: { select: { round: true, createdAt: true }, orderBy: { id: 'desc' as const } },
   };
   const theirs = { OR: [{ pipelineStage: { not: null } }, { interviewPrep: { isNot: null } }, { practiceSessions: { some: {} } }, { status: { in: ['APPLIED' as const, 'SAVED' as const] } }] };
@@ -52,6 +54,7 @@ async function loadJobs(): Promise<PracticeJob[]> {
       name: nameOf(job),
       stage: job.pipelineStage,
       prepared: job.interviewPrep !== null,
+      language: job.interviewPrep?.language ?? null,
       practisedAt: job.practiceSessions[0]?.createdAt ?? null,
       held: job.practiceSessions.map((s) => s.round).filter(isRound),
     })),
@@ -61,9 +64,9 @@ async function loadJobs(): Promise<PracticeJob[]> {
 practiceHomeRoute.get('/practice', async (c) => {
   const flash = parseFlashCookie(c.req.header('cookie'));
   c.header('Set-Cookie', clearFlashCookie());
-  const [jobs, marked, rounds, single, costHint, privacy] = await Promise.all([loadJobs(), listMarkedAnswers(), listRecentRounds(ROUNDS_SHOWN), prisma.practiceAnswer.count({ where: { sessionId: null } }), spendHint('practice-review'), answerPrivacy()]);
+  const [jobs, last, marked, rounds, single, costHint, privacy] = await Promise.all([loadJobs(), lastInterviewLanguage(), listMarkedAnswers(), listRecentRounds(ROUNDS_SHOWN), prisma.practiceAnswer.count({ where: { sessionId: null } }), spendHint('practice-review'), answerPrivacy()]);
   return c.html(
-    <PracticeHomePage jobs={jobs} habits={habitsOf(skillsOf(marked))} rounds={rounds.map((round) => ({ ...round, jobName: nameOf(round.job) }))} anything={rounds.length > 0 || single > 0} costHint={costHint} privacy={privacy} flash={flash} />,
+    <PracticeHomePage jobs={jobs} language={spokenLanguage(jobs[0]?.language) ?? spokenLanguage(last) ?? 'en'} habits={habitsOf(skillsOf(marked))} rounds={rounds.map((round) => ({ ...round, jobName: nameOf(round.job) }))} anything={rounds.length > 0 || single > 0} costHint={costHint} privacy={privacy} flash={flash} />,
   );
 });
 

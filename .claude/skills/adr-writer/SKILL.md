@@ -134,6 +134,7 @@ of truth when the two disagree.
 - 0073 The interviewer's voice is the best one already on the computer
 - 0074 Practice has a page of its own, and one way to take it away
 - 0075 What practice shows about a person is counted from the answers, never stored
+- 0076 A practice interview can be held in Ukrainian
 
 Check a proposal against these before touching process layout, sources,
 scheduling, profiles, how the AI is called, the resume score or employer

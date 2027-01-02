@@ -9,20 +9,24 @@ import { companyOf, createVoice, findVoice } from './practice-voice.mjs';
 const POLL_MS = 1000;
 const MB = 1e6;
 /** The same words from every card, so two can be compared. */
-const SAMPLE = 'Hello, and thanks for making the time. What did you work on last?';
+const SAMPLE = {
+  en: 'Hello, and thanks for making the time. What did you work on last?',
+  uk: 'Вітаю, і дякую, що знайшли час. Над чим ви працювали останнім часом?',
+};
 
 const post = async (path, body) =>
   (await fetch(`/practice/voice${path}`, { method: 'POST', ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) })).json();
 
 /** `state` is routes/practice-voice.ts:loadVoice; `onUse` hears about every change of what speaks. Gives back what plays the samples. */
-export async function initVoices(state, onUse) {
+export async function initVoices(state, language, onUse) {
   const root = document.querySelector('[data-voices]');
   const one = (selector) => root.querySelector(selector);
   // The natural voice's sample is a recording, so it is heard before it is fetched.
-  const sample = createVoice({ url: '/static/practice-voice-sample.mp3' });
+  const sample = createVoice({ url: '/static/practice-voice-sample.mp3', language });
 
   function draw(next) {
-    state = next;
+    // The natural voice speaks English alone.
+    state = language !== 'en' && next.use === 'natural' ? { ...next, use: 'computer' } : next;
     const held = root.contains(document.activeElement) ? document.activeElement : null;
     const { natural } = state;
     onUse(state);
@@ -93,14 +97,14 @@ export async function initVoices(state, onUse) {
     if (button?.dataset.voiceDo) change(`/${button.dataset.voiceDo}`);
     if (button?.dataset.voiceListen) {
       sample.use({ use: button.dataset.voiceListen, rate: state.rate });
-      void sample.say(SAMPLE);
+      void sample.say(SAMPLE[language]);
     }
   });
 
   const facts = one('[data-voice-facts="computer"]');
   const ready = facts.textContent;
   async function drawOwn() {
-    const [computer, online] = [await findVoice(false), await findVoice(true)];
+    const [computer, online] = [await findVoice(language, false), await findVoice(language, true)];
     facts.textContent = computer ? ready : t('browser.voice.none');
     one('[data-voice-listen="computer"]').hidden = !computer;
     one('[data-voice="online"]').hidden = !online;

@@ -118,7 +118,7 @@ const Answer: FC<{ round: StoredRound; answer: StoredAnswer; state: CheckState |
           <div>
             {turn.asked && (
               <div lang={round.language} translate="no" class="text-note font-medium text-ink-muted">
-                {followupLine(turn.asked)}
+                {followupLine(turn.asked, round.language)}
               </div>
             )}
             <blockquote translate="no" class="whitespace-pre-wrap break-words text-sm text-ink">
@@ -140,7 +140,7 @@ const Answer: FC<{ round: StoredRound; answer: StoredAnswer; state: CheckState |
         <Disclosure summary={t('round.report.mend')} class="mt-3">
           <form method="post" action={`/practice/${round.id}/answers/${answer.id}`} class="mt-2 space-y-2">
             {turns.map((turn) => (
-              <Textarea name="turn" rows={4} required maxlength={MAX_ANSWER_CHARS} lang={round.language} aria-label={turn.asked ? followupLine(turn.asked) : t('practice.answerLabel')}>
+              <Textarea name="turn" rows={4} required maxlength={MAX_ANSWER_CHARS} lang={round.language} aria-label={turn.asked ? followupLine(turn.asked, round.language) : t('practice.answerLabel')}>
                 {turn.text}
               </Textarea>
             ))}

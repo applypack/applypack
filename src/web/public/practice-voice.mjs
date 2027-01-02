@@ -12,13 +12,14 @@ const NOT_A_PERSON =
 /** The better recordings a system offers, best first, then the plain voices that read well. */
 const BETTER = [/premium|natural/i, /enhanced/i, /^(?:Samantha|Ava|Allison|Daniel|Karen|Moira)\b|^Microsoft/];
 
-/** The best English voice of this computer, or with `online` of a company's server; null when there is none. */
-export function pickVoice(voices, online = false) {
+/** The best voice of this computer for a language, or with `online` of a company's server; null when there is none. */
+export function pickVoice(voices, language, online = false) {
+  const speaks = (voice) => voice.lang.replace('_', '-').toLowerCase().split('-')[0] === language;
   const rank = (voice) => {
     const better = BETTER.findIndex((pattern) => pattern.test(voice.name));
-    return (better === -1 ? BETTER.length : better) + (/^en[-_]US/i.test(voice.lang) ? 0 : 0.5);
+    return (better === -1 ? BETTER.length : better) + (language !== 'en' || /^en[-_]US/i.test(voice.lang) ? 0 : 0.5);
   };
-  return voices.filter((v) => v.localService !== online && /^en\b/i.test(v.lang.replace('_', '-')) && !NOT_A_PERSON.test(v.name)).sort((a, b) => rank(a) - rank(b))[0] ?? null;
+  return voices.filter((v) => v.localService !== online && speaks(v) && !NOT_A_PERSON.test(v.name)).sort((a, b) => rank(a) - rank(b))[0] ?? null;
 }
 
 /** Whose server speaks an online voice, when its name says. */
@@ -44,10 +45,10 @@ async function voices() {
   return speechSynthesis.getVoices();
 }
 
-export const findVoice = async (online) => pickVoice(await voices(), online);
+export const findVoice = async (language, online) => pickVoice(await voices(), language, online);
 
 /** `url` answers with the line in the natural voice; `onFallback` is told when it did not. */
-export function createVoice({ url, onFallback = () => {} }) {
+export function createVoice({ url, language, onFallback = () => {} }) {
   /** The line being said; a new one, or a stop, ends it. */
   let line = 0;
   let choice = { use: 'computer', rate: 1 };
@@ -82,7 +83,7 @@ export function createVoice({ url, onFallback = () => {} }) {
     });
 
   async function speak(text, online, mine) {
-    const voice = (await findVoice(online)) ?? (await findVoice(false));
+    const voice = (await findVoice(language, online)) ?? (await findVoice(language, false));
     if (!voice) return;
     for (const sentence of sentencesOf(text)) {
       if (mine !== line) return;

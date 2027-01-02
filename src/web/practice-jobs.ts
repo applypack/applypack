@@ -22,7 +22,7 @@ export interface PracticeJob {
 }
 
 /** Interviewing first, then practised lately, then prepared, then the order given; the closed ones last. */
-export function rankPracticeJobs(jobs: readonly PracticeJob[]): PracticeJob[] {
+export function rankPracticeJobs<T extends PracticeJob>(jobs: readonly T[]): T[] {
   const step = (job: PracticeJob): number => {
     if (job.stage && OVER.has(job.stage)) return 4;
     if (job.stage && !NO_INTERVIEW.has(job.stage)) return 0;

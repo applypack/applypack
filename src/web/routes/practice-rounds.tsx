@@ -5,13 +5,14 @@ import { prisma } from '../../db';
 import { t } from '../../i18n/t';
 import { interviewLanguage } from '../../interview/languages';
 import { readQuestions } from '../../interview/prompts';
-import { getInterviewPrep } from '../../interview/store';
+import { getInterviewPrep, lastInterviewLanguage } from '../../interview/store';
 import { readSpans } from '../../practice/delivery';
 import { sayNaturally } from '../../practice/natural-voice';
 import { MIN_ANSWER_WORDS } from '../../practice/prompts';
 import { skillsOf, warmUp } from '../../practice/progress';
 import { isRound, planRound, roundMinutes, suggestRound } from '../../practice/rounds';
 import { readTurns } from '../../practice/session';
+import { spokenLanguage } from '../../practice/spoken';
 import { answerTo, deleteRound, endRound, getRound, keepTurn, listAskedQuestions, listMarkedAnswers, listPracticeAnswers, listRounds, mendTurns, roundAsks, startRound, type StoredAnswer, type StoredRound } from '../../practice/store';
 import { questionKeyOf } from '../../practice/view';
 import { countWords } from '../../resume/prompts';
@@ -25,7 +26,7 @@ import { PracticeReportPage } from '../pages/practice-report';
 import type { RoundsProps } from '../pages/practice-rounds-card';
 import { idParam } from '../params';
 import { checkState } from '../practice-checks';
-import { answerOf, answerPrivacy, beginCheck, loadSpeaking, SPOKEN_LANGUAGE } from './practice';
+import { answerOf, answerPrivacy, beginCheck, loadSpeaking } from './practice';
 import { loadVoice } from './practice-voice';
 
 /*
@@ -46,13 +47,15 @@ async function begin(c: Context, jobId: number, back: string): Promise<Response>
   const minutes = roundMinutes(form.minutes);
   const [job, prep, answers] = await Promise.all([prisma.job.findUnique({ where: { id: jobId }, select: { id: true } }), getInterviewPrep(jobId), listPracticeAnswers(jobId)]);
   if (!job) return c.text(t('http.notFound'), 404);
-  // Questions prepared in another language are not read out by an English voice.
-  const prepared = prep?.language === SPOKEN_LANGUAGE ? readQuestions(prep.questions) : [];
   const marked = round === 'warmup' ? await listMarkedAnswers() : [];
-  const questions = round === 'warmup' ? warmUp(skillsOf(marked), await listAskedQuestions()) : planRound(round, minutes, prepared, new Set(answers.map((a) => a.questionKey)));
+  // A warm-up asks for no language: it goes on in the one practised last.
+  const language = spokenLanguage(form.language) ?? spokenLanguage(marked.at(-1)?.language) ?? 'en';
+  // Questions prepared in another language are not read out by this one's voice.
+  const prepared = prep && prep.language === language ? readQuestions(prep.questions) : [];
+  const questions = round === 'warmup' ? warmUp(skillsOf(marked), await listAskedQuestions(), language) : planRound(round, minutes, prepared, new Set(answers.map((a) => a.questionKey)), language);
   // Everything practised was deleted since the page was drawn.
   if (questions.length === 0) return c.redirect(back, 303);
-  const id = await once(`practice-round:${jobId}`, () => startRound({ jobId, round, minutes, language: SPOKEN_LANGUAGE, questions }), () => null);
+  const id = await once(`practice-round:${jobId}`, () => startRound({ jobId, round, minutes, language, questions }), () => null);
   return c.redirect(id === null ? back : `/practice/${id}`, 303);
 }
 
@@ -104,7 +107,7 @@ practiceRoundsRoute.get('/practice/:sid', async (c) => {
 /** What the interviewer says now, in the natural voice (ADR 0073). The page names no words: only a round's own lines are ever said. */
 practiceRoundsRoute.get('/practice/:sid/voice', async (c) => {
   const found = await load(c.req.param('sid'));
-  const sound = found && (await sayNaturally(roundAsks(found.round).say, found.round.round));
+  const sound = found?.round.language === 'en' && (await sayNaturally(roundAsks(found.round).say, found.round.round));
   return sound ? c.body(sound, 200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' }) : c.text(t('http.notFound'), 404);
 });
 
@@ -195,12 +198,14 @@ practiceRoundsRoute.post('/practice/:sid/delete', async (c) => {
 
 /** What the Interview tab shows of a job's rounds. */
 export async function loadRounds(job: { id: number; pipelineStage: string | null }, prepLanguage: string | null): Promise<RoundsProps> {
-  const [rounds, costHint, privacy] = await Promise.all([listRounds(job.id), spendHint('practice-review'), answerPrivacy()]);
+  const prepared = spokenLanguage(prepLanguage);
+  const [last, rounds, costHint, privacy] = await Promise.all([lastInterviewLanguage(), listRounds(job.id), spendHint('practice-review'), answerPrivacy()]);
   return {
     jobId: job.id,
     rounds,
     suggested: suggestRound(job.pipelineStage, rounds.map((r) => r.round)),
-    ownQuestions: prepLanguage === SPOKEN_LANGUAGE,
+    language: prepared ?? spokenLanguage(last) ?? 'en',
+    prepared,
     costHint,
     privacy,
   };

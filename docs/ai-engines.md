@@ -296,7 +296,8 @@ network — ADR 0057. No key, no bill, and the text never leaves.
   Ollama must also listen beyond loopback (`OLLAMA_HOST=0.0.0.0`).
 - **The voice of the practice interviewer** comes from the same Ollama, at
   the same address: `phonon`, 113 MB, on a Mac with Apple silicon and Ollama
-  0.40.9 or later. The practice page downloads it on a press. In Docker on a
+  0.40.9 or later, for interviews in English. The practice page downloads it
+  on a press. In Docker on a
   Mac, run `ollama pull phonon` on the Mac and reload the page. It is a
   speech model, so it is never offered for AI tasks.
 
@@ -337,7 +338,7 @@ to your engine when you press **Check my answer**, like a typed answer.
 - A browser gives a page the microphone only on `localhost` or over https.
   Open the dashboard at `http://127.0.0.1:4747`, not by the computer's
   address on your network.
-- Interviews in English only, for now.
+- Interviews in English and in Ukrainian.
 - The files are in `speech` in the data folder; on Docker in the volume
   `speech` of the `web` service. `APPLYPACK_SPEECH_DIR` in `.env` names
   another folder. Settings → General → **Speech model** → **Remove**

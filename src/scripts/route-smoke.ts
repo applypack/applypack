@@ -343,7 +343,7 @@ async function fixtures(): Promise<Fixtures> {
 
 /** ADR 0072: one answer marked and given in two parts, one too short to mark, two questions skipped. */
 async function rounds(jobId: number): Promise<Pick<Fixtures, 'roundId' | 'openRoundId' | 'emptyRoundId'>> {
-  const start = (minutes: 5 | 10) => startRound({ jobId, round: 'technical', minutes, language: 'en', questions: planRound('technical', minutes, [], new Set()) });
+  const start = (minutes: 5 | 10, language: 'en' | 'uk' = 'en') => startRound({ jobId, round: 'technical', minutes, language, questions: planRound('technical', minutes, [], new Set(), language) });
   const roundId = await start(10);
   const answer = async (topic: number, turn: number, text: string | null) => {
     const round = await getRound(roundId);
@@ -969,13 +969,13 @@ async function main(): Promise<void> {
       },
     },
     {
-      // ADR 0072: a round starts with no AI call, on a job nothing is prepared in English for.
-      name: 'POST /jobs/:id/practice (a round, asked from the list)',
-      init: form({ round: 'technical', minutes: '5' }),
+      // ADR 0072, 0076: a round starts with no AI call, in the language picked.
+      name: 'POST /jobs/:id/practice (a round in Ukrainian, asked from the list)',
+      init: form({ round: 'technical', language: 'uk', minutes: '5' }),
       expect: async (res) => {
         const id = Number(/^\/practice\/(\d+)$/.exec(res.headers.get('location') ?? '')?.[1]);
         const round = res.status === 303 ? await getRound(id) : null;
-        return round?.questions.length === 2 && round.topic === 0 && round.endedAt === null;
+        return round?.questions.length === 2 && round.language === 'uk' && round.questions.every((q) => /[а-яіїєґ]/i.test(q.question)) && round.topic === 0 && round.endedAt === null;
       },
     },
     {
