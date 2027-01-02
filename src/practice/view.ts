@@ -1,6 +1,7 @@
 import type { PrepQuestion } from '../interview/prompts';
 import { hashShortId } from '../text-utils';
 import type { AnswerMarks } from './anchor';
+import type { SpeechSpans } from './delivery';
 import type { Level, PartKey } from './rubric';
 
 /*
@@ -23,6 +24,9 @@ export interface Attempt {
   kind: string;
   language: string;
   answer: string;
+  /** A spoken answer: what the speech model wrote of it, and when the person was speaking. Null when it was typed. */
+  heard: string | null;
+  speech: SpeechSpans | null;
   /** Null until a check has answered. */
   marks: AnswerMarks | null;
   createdAt: Date;

@@ -129,6 +129,10 @@ or `Copy-Item .env.example .env` in PowerShell) and set:
   home folder needs no entry. See
   [A folder of job files](#a-folder-of-job-files).
 
+- `APPLYPACK_SPEECH_DIR=/path/to/folder` — to keep the speech model for
+  spoken interview answers (600 MB, downloaded only when you ask for it)
+  somewhere else than the data folder.
+
 Everything else — AI keys, models, Telegram or Discord, the search profile —
 is set in the dashboard, not in files.
 

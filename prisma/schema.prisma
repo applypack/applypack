@@ -980,6 +980,10 @@ model PracticeAnswer {
   kind          String
   language      String
   answer        String    @db.Text
+  // ADR 0071, a spoken answer only: what the speech model wrote before the
+  // person mended it, and when they were speaking (practice/delivery.ts).
+  heard         String?   @db.Text
+  speech        Json?
   marks         Json?
   model         String?
   promptVersion Int?

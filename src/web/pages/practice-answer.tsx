@@ -1,12 +1,16 @@
 /** @jsxImportSource hono/jsx */
 import type { FC } from 'hono/jsx';
 import type { MessageKey } from '../../i18n/catalog';
-import { formatList } from '../../i18n/format';
+import { formatList, formatNumber } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import type { AnswerMarks } from '../../practice/anchor';
+import { deliveryOf } from '../../practice/delivery';
 import { MAX_ANSWER_CHARS, MIN_ANSWER_WORDS } from '../../practice/prompts';
 import type { Level, PartKey } from '../../practice/rubric';
+import { PACK_MB } from '../../practice/speech-pack';
+import type { SpeechState } from '../../practice/speech-store';
 import { changedParts, partsShown, type Attempt, type AttemptGroups } from '../../practice/view';
+import { countWords } from '../../resume/prompts';
 import type { Tone } from '../format';
 import type { CheckState } from '../practice-checks';
 import { Badge, Button, ConfirmAction, Disclosure, Hint, Notice, Textarea, When } from '../ui';
@@ -29,6 +33,8 @@ export interface PracticeProps extends AttemptGroups {
   costHint: string;
   /** Where an answer's words go when it is checked; empty while no engine is available. */
   privacy: string;
+  /** Answering out loud; null where the interview is in a language the speech model was not measured in. */
+  speaking: { state: SpeechState; /** The words to expect under each question, by its key. */ terms: Map<string, string[]> } | null;
 }
 
 /** Where a question sits on the tab; every form of it leads back there. */
@@ -91,10 +97,10 @@ export const PracticeBlock: FC<{ practice: PracticeProps; questionKey: string; l
         {state !== 'checking' &&
           (latest?.marks ? (
             <Disclosure summary={t('practice.tryAgain')} variant="button">
-              <AnswerForm practice={practice} questionKey={questionKey} lang={lang} value={latest.answer} />
+              <AnswerForm practice={practice} questionKey={questionKey} lang={lang} value={latest.answer} spoken={null} />
             </Disclosure>
           ) : (
-            <AnswerForm practice={practice} questionKey={questionKey} lang={lang} value={latest?.answer ?? ''} />
+            <AnswerForm practice={practice} questionKey={questionKey} lang={lang} value={latest?.answer ?? ''} spoken={latest ?? null} />
           ))}
         {older.length > 0 && (
           <Disclosure summary={t('practice.earlierAttempts', { n: older.length })}>
@@ -130,9 +136,24 @@ export const EarlierQuestions: FC<{ practice: PracticeProps }> = ({ practice }) 
     </Disclosure>
   );
 
-const AnswerForm: FC<{ practice: PracticeProps; questionKey: string; lang: string | undefined; value: string }> = ({ practice, questionKey, lang, value }) => (
+const AnswerForm: FC<{
+  practice: PracticeProps;
+  questionKey: string;
+  lang: string | undefined;
+  value: string;
+  /** An answer no check has read yet: mended and sent again, it is still the spoken one. */
+  spoken: Pick<Attempt, 'heard' | 'speech'> | null;
+}> = ({ practice, questionKey, lang, value, spoken }) => (
   <form method="post" action={`/jobs/${practice.jobId}/interview/answers`} class="mt-2 space-y-2">
     <input type="hidden" name="question" value={questionKey} />
+    {practice.speaking && practice.speaking.state.status !== 'nowhere' && (
+      <>
+        <input type="hidden" name="heard" value={spoken?.heard ?? ''} />
+        <input type="hidden" name="speech" value={spoken?.speech ? JSON.stringify(spoken.speech) : ''} />
+        <div data-speak={JSON.stringify(practice.speaking.terms.get(questionKey) ?? [])} class="text-meta text-ink-faint" />
+      </>
+    )}
+    {practice.speaking?.state.status === 'nowhere' && <Hint>{t('speech.noFolder')}</Hint>}
     <label class="block">
       <span class="block text-label text-ink">{t('practice.answerLabel')}</span>
       <Textarea name="answer" rows={6} required maxlength={MAX_ANSWER_CHARS} lang={lang} class="mt-1.5">
@@ -145,6 +166,82 @@ const AnswerForm: FC<{ practice: PracticeProps; questionKey: string; lang: strin
   </form>
 );
 
+/**
+ * What public/practice-answer.mjs puts into each answer form where the browser
+ * can hear: one on the page, cloned per question. Every view but one is hidden.
+ */
+export const SpeakTemplate: FC = () => (
+  <template id="speak-template">
+    <div class="space-y-2">
+      <div data-view="offer">
+        <Button type="button" variant="secondary" data-part="speak">
+          {t('speech.speak')}
+        </Button>
+      </div>
+      <div data-view="get" hidden class="space-y-2 rounded-md border border-line bg-surface-overlay/50 px-3.5 py-3">
+        <p class="text-sm text-ink">{t('speech.needsModel')}</p>
+        <Hint>{t('speech.needsModelHint', { mb: PACK_MB })}</Hint>
+        <div class="flex flex-wrap gap-2">
+          <Button type="button" data-part="download">
+            {t('speech.download', { mb: PACK_MB })}
+          </Button>
+          <Button type="button" variant="secondary" data-part="later">
+            {t('speech.typeInstead')}
+          </Button>
+        </div>
+      </div>
+      <div data-view="downloading" hidden class="space-y-2">
+        <progress data-part="bar" aria-label={t('speech.model')} class="block h-2 w-full max-w-md accent-accent-strong" />
+        <div class="flex flex-wrap items-center gap-3 text-note tabular-nums text-ink-muted">
+          <span data-part="progress" />
+          <Button type="button" size="sm" variant="secondary" data-part="cancelDownload">
+            {t('speech.cancel')}
+          </Button>
+        </div>
+      </div>
+      <div data-view="starting" hidden>
+        <Button type="button" variant="ghost" data-part="cancelStart">
+          {t('speech.cancel')}
+        </Button>
+      </div>
+      <div data-view="listening" hidden class="space-y-2">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink">
+          <span class="inline-flex items-center gap-2 font-medium">
+            <span aria-hidden="true" class="h-2.5 w-2.5 rounded-full bg-danger" />
+            {t('speech.listening')}
+          </span>
+          <span data-part="clock" class="tabular-nums text-ink-muted" />
+          <span aria-hidden="true" class="h-1.5 w-24 overflow-hidden rounded-full bg-line">
+            <span data-part="level" class="block h-full w-0 bg-ok" />
+          </span>
+          <Button type="button" data-part="done">
+            {t('speech.done')}
+          </Button>
+          <Button type="button" variant="secondary" data-part="again">
+            {t('speech.startOver')}
+          </Button>
+          <Button type="button" variant="ghost" data-part="cancel">
+            {t('speech.cancel')}
+          </Button>
+        </div>
+        <Hint>{t('speech.listeningHint')}</Hint>
+      </div>
+      <p data-part="line" role="status" class="text-note text-ink-muted empty:hidden" />
+    </div>
+  </template>
+);
+
+/** How a spoken answer was given, in plain figures: counted, not judged. */
+const DeliveryLine: FC<{ attempt: Attempt }> = ({ attempt }) => {
+  if (!attempt.heard || !attempt.speech) return null;
+  const { seconds, wordsPerMinute, longestPauseSeconds } = deliveryOf(attempt.speech, countWords(attempt.heard));
+  return (
+    <div class="mt-1 text-meta tabular-nums text-ink-faint">
+      {t('practice.delivery', { length: seconds < 60 ? 'short' : 'long', m: Math.floor(seconds / 60), s: seconds % 60, pace: wordsPerMinute, pause: formatNumber(longestPauseSeconds) })}
+    </div>
+  );
+};
+
 const AttemptView: FC<{ attempt: Attempt; state: CheckState | null | undefined; practice: PracticeProps }> = ({ attempt, state, practice }) => (
   <div>
     <div class="flex flex-wrap items-baseline gap-x-2 text-meta text-ink-faint">
@@ -154,6 +251,7 @@ const AttemptView: FC<{ attempt: Attempt; state: CheckState | null | undefined; 
     <blockquote translate="no" class="mt-1 whitespace-pre-wrap text-sm text-ink">
       {attempt.answer}
     </blockquote>
+    <DeliveryLine attempt={attempt} />
     {attempt.marks ? (
       <Marks marks={attempt.marks} lang={attempt.language} />
     ) : state === 'checking' ? (

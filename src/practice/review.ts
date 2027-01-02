@@ -16,7 +16,7 @@ import { partsShown } from './view';
  * when no engine answered — the answer itself is already kept.
  */
 export async function checkPracticeAnswer(
-  attempt: { id: number; jobId: number; answer: string },
+  attempt: { id: number; jobId: number; answer: string; heard: string | null },
   question: PrepQuestion,
   language: InterviewLanguage,
   jobDescription: string,
@@ -32,6 +32,7 @@ export async function checkPracticeAnswer(
         question: { kind: question.kind, question: question.question, why: question.why, points: question.answer },
         notes: notes.filter((n) => cited.has(n.title.trim())),
         answer: attempt.answer,
+        spoken: attempt.heard !== null,
         language,
       }),
       maxTokens: PRACTICE_MAX_TOKENS,

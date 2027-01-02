@@ -44,7 +44,7 @@ const UNIT = 'applypack.service';
  * and never WEB_HOST: an address off this machine is guarded by
  * WEB_BASIC_AUTH, and the entry would carry the one without the other.
  */
-const CARRIED_SETTINGS = ['APPLYPACK_DATA_DIR', 'WEB_PORT', 'TZ', 'APPLYPACK_SNAPSHOTS', 'APPLYPACK_INBOX_ROOTS'] as const;
+const CARRIED_SETTINGS = ['APPLYPACK_DATA_DIR', 'WEB_PORT', 'TZ', 'APPLYPACK_SNAPSHOTS', 'APPLYPACK_INBOX_ROOTS', 'APPLYPACK_SPEECH_DIR'] as const;
 
 /**
  * What the launcher is started with: no browser tab at login, the PATH the

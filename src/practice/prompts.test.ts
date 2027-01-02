@@ -6,6 +6,7 @@ const INPUT: PracticeInput = {
   question: { kind: 'behavioral', question: 'Tell me about a migration you led.', why: 'The posting asks for ownership.', points: ['I moved billing to Stripe.', 'Deploys went from 40 to 12 minutes.'] },
   notes: [{ title: 'Billing migration', text: 'We moved billing in 2024.' }],
   answer: 'In my last project I moved billing to Stripe and cut deploy time.',
+  spoken: false,
   language: { code: 'uk', name: 'Українська', english: 'Ukrainian' },
 };
 
@@ -53,4 +54,9 @@ test('a reply is read with its loose ends tied: a level out of range, a missing 
 test('a reply with no marks, or no JSON, is a failure with a reason', () => {
   assert.equal(parsePracticeResponse('{"marks": []}').ok, false);
   assert.equal(parsePracticeResponse('I cannot mark this.').ok, false);
+});
+
+test('a spoken answer says so: a misheard term is not the candidate’s mistake', () => {
+  assert.ok(buildPracticePrompt({ ...INPUT, spoken: true }).system.includes('is a mishearing'));
+  assert.ok(!buildPracticePrompt(INPUT).system.includes('mishearing'));
 });

@@ -287,8 +287,9 @@ async function fixtures(): Promise<Fixtures> {
     promptVersion: INTERVIEW_PROMPT_VERSION,
   });
   // ADR 0070: a checked answer under that question, an unchecked one to a question of an earlier preparation, and one to delete.
-  const practised = { jobId: job.job.id, question: PRACTICE_QUESTION, questionKey: questionKeyOf(PRACTICE_QUESTION), kind: 'technical' as const, language: 'uk' };
-  const checked = await keepPracticeAnswer({ ...practised, answer: PRACTICE_ANSWER });
+  const practised = { jobId: job.job.id, question: PRACTICE_QUESTION, questionKey: questionKeyOf(PRACTICE_QUESTION), kind: 'technical' as const, language: 'uk', spoken: null };
+  // Spoken, so its figures are drawn too (ADR 0071).
+  const checked = await keepPracticeAnswer({ ...practised, answer: PRACTICE_ANSWER, spoken: { heard: PRACTICE_ANSWER, speech: [{ from: 400, to: 9_000 }, { from: 10_200, to: 31_000 }] } });
   await savePracticeMarks(
     checked,
     settleReview(
@@ -772,20 +773,6 @@ async function main(): Promise<void> {
         (await prisma.careerNote.count({ where: { title: 'Переписав чергу бронювань.' } })) === 1,
     },
     {
-      // ADR 0070: an answer too short to mark is refused before it is kept, and no call is spent.
-      name: 'POST /jobs/:id/interview/answers with a few words (refused, nothing stored)',
-      init: form({ question: questionKeyOf(PRACTICE_QUESTION), answer: 'Не знаю.' }),
-      expect: async (res) => {
-        const key = questionKeyOf(PRACTICE_QUESTION);
-        return (
-          res.status === 303 &&
-          res.headers.get('location') === `/jobs/${f.jobId}?tab=interview&q=${key}#q-${key}` &&
-          flashOf(res).includes('too short') &&
-          (await prisma.practiceAnswer.count({ where: { answer: 'Не знаю.' } })) === 0
-        );
-      },
-    },
-    {
       name: 'POST /jobs/:id/interview/answers with the answer already checked (no second row, no second call)',
       init: form({ question: questionKeyOf(PRACTICE_QUESTION), answer: `${PRACTICE_ANSWER}\r\n` }),
       expect: async (res) => res.status === 303 && flashOf(res).includes('already been checked') && (await prisma.practiceAnswer.count({ where: { answer: PRACTICE_ANSWER } })) === 1,
@@ -806,8 +793,41 @@ async function main(): Promise<void> {
       init: { headers: ORIGIN },
       expect: async (res) => {
         const html = res.status === 200 ? await res.text() : '';
-        return html.includes('Solid') && html.includes('Not shown') && html.includes('Check this yourself') && html.includes('Try again') && !html.includes('pack-tab.mjs');
+        return html.includes('Solid') && html.includes('Not shown') && html.includes('Check this yourself') && html.includes('Try again') && html.includes('longest pause 1.2 s') && !html.includes('pack-tab.mjs');
       },
+    },
+    {
+      // ADR 0070: an answer too short to mark is kept as a draft, and no call is spent.
+      name: 'POST /jobs/:id/interview/answers with a few words (kept, not checked)',
+      init: form({ question: questionKeyOf(PRACTICE_QUESTION), answer: 'Не знаю.' }),
+      expect: async (res) => {
+        const key = questionKeyOf(PRACTICE_QUESTION);
+        return (
+          res.status === 303 &&
+          res.headers.get('location') === `/jobs/${f.jobId}?tab=interview&q=${key}#q-${key}` &&
+          flashOf(res).includes('too short') &&
+          (await prisma.practiceAnswer.count({ where: { answer: 'Не знаю.' } })) === 1
+        );
+      },
+    },
+    {
+      // ADR 0071: nothing is downloaded by looking, and only the model's own files are served.
+      name: 'GET /practice/speech/state (the speech model is not here, and nothing started)',
+      init: { headers: ORIGIN },
+      expect: async (res) => {
+        const state = res.status === 200 ? ((await res.json()) as { status?: unknown }) : {};
+        return (state.status === 'absent' || state.status === 'nowhere' || state.status === 'installed') && res.headers.get('cache-control') === 'no-store';
+      },
+    },
+    {
+      name: 'GET /practice/speech/files/:name for a file that is not the model’s (404)',
+      init: { headers: ORIGIN },
+      expect: (res) => res.status === 404,
+    },
+    {
+      name: 'GET /static/practice-ears-worker.mjs (its own policy: WebAssembly, and this dashboard alone)',
+      init: { headers: ORIGIN },
+      expect: (res) => res.status === 200 && res.headers.get('content-security-policy') === "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
     },
     {
       name: 'POST /career/notes with no text (refused, nothing stored)',
@@ -872,9 +892,12 @@ async function main(): Promise<void> {
     '/career/notes',
     `/jobs/${f.jobId}/interview/answers`,
     `/jobs/${f.jobId}/interview/answers`,
-    `/jobs/${f.jobId}/interview/answers`,
     `/jobs/${f.jobId}/interview/answers/${f.doomedAnswerId}/delete`,
     `/jobs/${f.jobId}?tab=interview&q=${questionKeyOf(PRACTICE_QUESTION)}`,
+    `/jobs/${f.jobId}/interview/answers`,
+    '/practice/speech/state',
+    '/practice/speech/files/..%2f..%2fdb.json',
+    '/static/practice-ears-worker.mjs',
     '/career/notes',
   ];
   for (const [i, p] of posts.entries()) {

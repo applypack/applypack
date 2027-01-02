@@ -70,6 +70,8 @@ import type { MessageKey } from '../../i18n/catalog';
 import { weekdayName } from '../../i18n/format';
 import { countryChip, placeName, workplaceName } from '../../i18n/places';
 import type { LinkListState } from '../../link-list-store';
+import { PACK_MB } from '../../practice/speech-pack';
+import type { SpeechState } from '../../practice/speech-store';
 import { LINK_LIST_HOME, LINK_LIST_NAME } from '../../link-list';
 import { t } from '../../i18n/t';
 import { LanguageSettings } from '../language-menu';
@@ -239,6 +241,8 @@ export interface SettingsProps {
   linkList: { enabled: boolean; state: LinkListState | null };
   /** TASKS S5: the system's login entry for `npm start`; unavailable in Docker and dev. */
   loginItem: LoginItemState;
+  /** ADR 0071: the model that hears spoken practice answers. */
+  speech: SpeechState;
   logs: LogView;
   sourceHealthAlerts: boolean;
   disabledSources: string[];
@@ -337,6 +341,11 @@ const Section: FC<PropsWithChildren<{ title: string; desc?: string | Child; more
   </Card>
 );
 
+
+/** ADR 0071: a row for the speech model only where somebody has asked for it. */
+function speechShown(speech: SpeechState): boolean {
+  return speech.status === 'installed' || speech.status === 'downloading' || (speech.status === 'absent' && speech.partly);
+}
 
 /** What the last update check saw, in one sentence. */
 const UpdateLine: FC<{ current: string; latest: string | null; checkedAt: Date }> = ({ current, latest, checkedAt }) => (
@@ -655,6 +664,7 @@ export const SettingsPage: FC<SettingsProps> = ({
   pack,
   updates,
   linkList,
+  speech,
   loginItem,
   logs,
   sourceHealthAlerts,
@@ -1601,6 +1611,19 @@ export const SettingsPage: FC<SettingsProps> = ({
         {linkList.enabled && linkList.state && (
           <Hint>{t('settings.links.state', { n: linkList.state.count, at: formatDate(linkList.state.fetchedAt), checked: formatDate(linkList.state.checkedAt) })}</Hint>
         )}
+      </Section>
+      )}
+
+      {activeTab === 'general' && speechShown(speech) && (
+      <Section id="speech" title={t('speech.model')} desc={t('speech.settingsDesc')}>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm text-ink">
+            {t(speech.status === 'installed' ? 'speech.installed' : speech.status === 'downloading' ? 'speech.downloadingNow' : 'speech.partly', { mb: PACK_MB })}
+          </p>
+          {speech.status !== 'downloading' && (
+            <ConfirmAction action="/practice/speech/remove" label={t('speech.remove')} confirm={t('speech.removeConfirm')} variant="danger" />
+          )}
+        </div>
       </Section>
       )}
 

@@ -84,6 +84,7 @@ gets a dated addendum at the end of the ADR.
 - [0068 — A link that deceives is blocked where links are drawn](./0068-dangerous-links-are-blocked-where-links-are-drawn.md)
 - [0069 — Known phishing hosts are an opt-in download, checked locally](./0069-known-phishing-hosts-are-an-opt-in-download.md)
 - [0070 — A practice answer is marked by a model and held to the person's own words by code](./0070-practice-answers-are-marked-on-the-persons-own-words.md)
+- [0071 — A spoken answer is heard by a model in the person's own browser](./0071-a-spoken-answer-is-heard-in-the-browser.md)
 
 ## When to write a new one
 

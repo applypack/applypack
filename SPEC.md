@@ -1153,8 +1153,8 @@ in hand. Nothing runs on a visit.
 
 Under each prepared question: **Answer this question** opens a text box.
 
-- **Check my answer** (`POST /jobs/:id/interview/answers`): the answer (25
-  words at least, 12 000 characters at most) is stored as an attempt
+- **Check my answer** (`POST /jobs/:id/interview/answers`): the answer (12 000
+  characters at most; under 25 words it is kept and not marked) is stored as an attempt
   (`practice_answer`) and one AI call (`practice-review`, Resume analysis)
   marks it. The call reads the question with its prepared points, the notes
   those points name and the answer. The tab stays where it is and asks
@@ -1175,6 +1175,27 @@ Under each prepared question: **Answer this question** opens a text box.
   marked is replaced by the next one. When no engine answers, the answer is
   kept and the tab says so. Attempts at questions a later
   preparation dropped are listed at the foot of the card.
+
+### Spoken answers (ADR 0071)
+
+Shown above the answer box when the interview language is English and the
+browser can run the speech model (WebGPU with `shader-f16`, a microphone);
+elsewhere one line says why not.
+
+- **Answer out loud** the first time offers **Download · 595 MB** or **Type
+  my answers instead**. `POST /practice/speech/install` starts the download,
+  `GET /practice/speech/state` follows it, `POST /practice/speech/cancel`
+  stops it (finished files are kept, so the next press goes on from there).
+- **Listening**: a clock and a level meter; the words appear in the answer
+  box about every fifteen seconds. **Done** ends it, **Start over** begins
+  again, **Cancel** gives back what was typed. Four minutes at most.
+- The person mends the text and presses **Check my answer**. The attempt
+  keeps what was heard (`practice_answer.heard`) and when the voice was
+  there (`speech`: spans in milliseconds); the sound is not kept. Under the
+  attempt: its length, words a minute, longest pause.
+- The model's files: `speech/` in the data folder, or
+  `APPLYPACK_SPEECH_DIR`. Settings → General → **Speech model** removes them
+  (the row is there only when there is something to remove).
 
 ## Link safety (ADR 0068, 0069)
 

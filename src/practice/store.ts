@@ -1,7 +1,8 @@
-import type { PracticeAnswer, Prisma } from '@prisma/client';
+import { Prisma, type PracticeAnswer } from '@prisma/client';
 import { prisma } from '../db';
 import type { QuestionKind } from '../interview/prompts';
 import { readMarks, type AnswerMarks } from './anchor';
+import { readSpans, type SpeechSpans } from './delivery';
 import type { Attempt } from './view';
 
 /* The only file that touches `practice_answer` (ADR 0070). */
@@ -11,7 +12,7 @@ export interface StoredAnswer extends Attempt {
 }
 
 function toAnswer(row: PracticeAnswer): StoredAnswer {
-  return { ...row, marks: readMarks(row.marks) };
+  return { ...row, marks: readMarks(row.marks), speech: readSpans(row.speech) };
 }
 
 /** Every answer practised on this job's questions, newest first. */
@@ -33,12 +34,16 @@ export async function keepPracticeAnswer(input: {
   kind: QuestionKind;
   language: string;
   answer: string;
+  /** A spoken answer: what the speech model wrote, and when there was speech. */
+  spoken: { heard: string; speech: SpeechSpans } | null;
 }): Promise<StoredAnswer> {
-  const { jobId, questionKey, answer } = input;
+  const { spoken, ...typed } = input;
+  const { jobId, questionKey, answer } = typed;
+  const how = { heard: spoken?.heard ?? null, speech: spoken?.speech ?? Prisma.DbNull };
   const latest = await prisma.practiceAnswer.findFirst({ where: { jobId, questionKey }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
   if (latest?.answer === answer) return toAnswer(latest);
-  if (latest && latest.marks === null) return toAnswer(await prisma.practiceAnswer.update({ where: { id: latest.id }, data: { answer, createdAt: new Date() } }));
-  return toAnswer(await prisma.practiceAnswer.create({ data: input }));
+  if (latest && latest.marks === null) return toAnswer(await prisma.practiceAnswer.update({ where: { id: latest.id }, data: { answer, ...how, createdAt: new Date() } }));
+  return toAnswer(await prisma.practiceAnswer.create({ data: { ...typed, ...how } }));
 }
 
 /** False when the attempt was deleted, or its words were changed, while the check ran: marks belong to the words they read. */

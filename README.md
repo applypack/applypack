@@ -122,6 +122,9 @@ install, unchanged.
   Every mark quotes your own words, one thing to change is named, and a
   second try shows what moved
   ([ADR 0070](./docs/adr/0070-practice-answers-are-marked-on-the-persons-own-words.md)).
+  Or say it out loud: a speech model in your own browser writes it down, and
+  your voice never leaves that browser
+  ([ADR 0071](./docs/adr/0071-a-spoken-answer-is-heard-in-the-browser.md)).
 - **💌 A cover letter that cannot invent.** Drafted from the posting, your
   resume and the facts you confirmed, nothing else. A fact gate reads every
   claim back against that evidence; a number that is not in your resume
